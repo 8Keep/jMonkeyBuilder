@@ -6,6 +6,7 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,6 +79,49 @@ class TexturePreviewTest {
         Arrays.fill(file, file.length - 6, file.length, (byte) 0xff);
         int pixel = DDSReader.read(file, DDSReader.ARGB, 0)[0];
         assertEquals(format == 1 ? 0 : 0xffaaaaaa, pixel);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "16, 0x7c00,   0x03e0, 0x001f,   0x8000",
+            "16, 0x7c00,   0x03e0, 0x001f,   0",
+            "16, 0x0f00,   0x00f0, 0x000f,   0xf000",
+            "16, 0x0f00,   0x00f0, 0x000f,   0",
+            "16, 0xf800,   0x07e0, 0x001f,   0",
+            "24, 0xff0000, 0xff00, 0x0000ff, 0",
+            "32, 0xff0000, 0xff00, 0x0000ff, 0xff000000",
+            "32, 0xff0000, 0xff00, 0x0000ff, 0",
+            "32, 0x0000ff, 0xff00, 0xff0000, 0xff000000",
+            "32, 0x0000ff, 0xff00, 0xff0000, 0"
+    })
+    void ddsUsesPixelMasksForBothColorAndAlpha(int bits, int red, int green, int blue, long alpha) {
+        var bytes = dds(4, 1, 1, bits / 2);
+        var file = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        file.putInt(80, alpha == 0 ? 64 : 65).putInt(88, bits);
+        file.putInt(92, red).putInt(96, green).putInt(100, blue).putInt(104, (int) alpha);
+        file.position(128);
+        for (int pixel : new int[]{red | (int) alpha, green | (int) alpha, blue | (int) alpha, red}) {
+            for (int bit = 0; bit < bits; bit += 8) file.put((byte) (pixel >>> bit));
+        }
+        assertArrayEquals(new int[]{0xffff0000, 0xff00ff00, 0xff0000ff, alpha == 0 ? 0xffff0000 : 0x00ff0000},
+                DDSReader.read(bytes, DDSReader.ARGB, 0));
+    }
+
+    @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7})
+    void dxt5UsesTheCorrectAlphaTableAtBothEndsOfTheBlock(int selector) {
+        int[] ascending = {10, 60, 20, 30, 40, 50, 0, 255};
+        int[] descending = {80, 10, 70, 60, 50, 40, 30, 20};
+        for (int[] table : new int[][]{ascending, descending}) {
+            var file = dds(4, 4, 5, 16);
+            file[128] = (byte) table[0];
+            file[129] = (byte) table[1];
+            file[130] = (byte) selector;
+            file[135] = (byte) (selector << 5);
+            int[] colors = DDSReader.read(file, DDSReader.ARGB, 0);
+            assertEquals(table[selector], colors[0] >>> 24);
+            assertEquals(table[selector], colors[15] >>> 24);
+            assertEquals(table[0], colors[7] >>> 24);
+        }
     }
 
     @Test void narrowMipmapChainKeepsOneBlockPerLevel() {
