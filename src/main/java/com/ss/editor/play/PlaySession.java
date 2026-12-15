@@ -30,10 +30,7 @@ public final class PlaySession implements AutoCloseable {
     public void start(SceneSnapshot snapshot) throws IOException {
         try {
             if (active()) throw new IllegalStateException("A preview is already running");
-            var builder = new ProcessBuilder(command(snapshot)).redirectErrorStream(true);
-            // A preview need not inhibit the desktop. Releasing the inhibitor can stall SDL_DestroyWindow on X11.
-            builder.environment().putIfAbsent("SDL_VIDEO_ALLOW_SCREENSAVER", "1");
-            process = builder.start();
+            process = new ProcessBuilder(command(snapshot)).redirectErrorStream(true).start();
         } catch (IOException | RuntimeException ex) {
             snapshot.close();
             throw ex;

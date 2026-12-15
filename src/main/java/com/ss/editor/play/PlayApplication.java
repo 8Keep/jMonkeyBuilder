@@ -121,6 +121,16 @@ public final class PlayApplication extends SimpleApplication {
         }
     }
 
+    @Override public void destroy() {
+        // jME 3.10 unregisterInput() hides the cursor when drag-to-rotate is set.
+        // Keep relative mouse mode off so SDL won't try to grab a disappearing X11 window.
+        if (flyCam != null) {
+            flyCam.setEnabled(false);
+            flyCam.setDragToRotate(false);
+        }
+        super.destroy();
+    }
+
     @Override public void handleError(String message, Throwable failure) {
         System.err.println(message);
         if (failure != null) failure.printStackTrace();
