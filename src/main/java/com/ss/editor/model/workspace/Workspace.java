@@ -4,27 +4,17 @@ import static com.ss.editor.util.EditorUtil.getAssetFile;
 import static com.ss.editor.util.EditorUtil.toAssetPath;
 import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import static com.ss.rlib.util.ObjectUtils.notNull;
-import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.ui.component.editor.EditorDescription;
 import com.ss.editor.ui.component.editor.FileEditor;
 import com.ss.editor.ui.component.editor.state.EditorState;
-import com.ss.editor.util.EditorUtil;
-import com.ss.rlib.logging.Logger;
-import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.util.StringUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
 import java.io.Serializable;
-import java.nio.ByteBuffer;
-import java.nio.channels.SeekableByteChannel;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,9 +33,6 @@ public class Workspace implements Serializable {
      * The constant serialVersionUID.
      */
     public static final long serialVersionUID = 63;
-
-    @NotNull
-    private static final Logger LOGGER = LoggerManager.getLogger(Workspace.class);
 
     /**
      * The changes counter.
@@ -345,61 +332,5 @@ public class Workspace implements Serializable {
      */
     public void clear() {
         getOpenedFiles().clear();
-    }
-
-    /**
-     * Save this workspace.
-     *
-     * @param force the force
-     */
-    public void save(final boolean force) {
-        if (!force && changes.get() == 0) return;
-
-        final Path assetFolder = getAssetFolder();
-        if (!Files.exists(assetFolder)) return;
-
-        final Path workspaceFile = assetFolder.resolve(WorkspaceManager.FOLDER_EDITOR)
-                .resolve(WorkspaceManager.FILE_WORKSPACE);
-
-        try {
-
-            if (!Files.exists(workspaceFile)) {
-                Files.createDirectories(workspaceFile.getParent());
-                Files.createFile(workspaceFile);
-            }
-
-        } catch (final IOException e) {
-            LOGGER.warning(e);
-        }
-
-        try {
-
-            final Boolean hidden = (Boolean) Files.getAttribute(workspaceFile, "dos:hidden", LinkOption.NOFOLLOW_LINKS);
-
-            if (hidden != null && !hidden) {
-                Files.setAttribute(workspaceFile, "dos:hidden", Boolean.TRUE, LinkOption.NOFOLLOW_LINKS);
-            }
-
-        } catch (final UnsupportedOperationException | IllegalArgumentException e) {
-            // we can igone that
-        } catch (final IOException e) {
-            LOGGER.warning(e);
-        }
-
-        changes.set(0);
-
-        final byte[] serialize = EditorUtil.serialize(this);
-
-        try (final SeekableByteChannel channel = Files.newByteChannel(workspaceFile, StandardOpenOption.WRITE)) {
-
-            final ByteBuffer buffer = ByteBuffer.wrap(serialize);
-            buffer.position(serialize.length);
-            buffer.flip();
-
-            channel.write(buffer);
-
-        } catch (final IOException e) {
-            LOGGER.warning(e);
-        }
     }
 }

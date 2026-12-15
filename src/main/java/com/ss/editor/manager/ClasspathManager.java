@@ -65,12 +65,7 @@ public class ClasspathManager {
     @FromAnyThread
     public synchronized void updateAdditionalCL() {
 
-        final URLClassLoader currentCL = getAdditionalCL();
-
-        if (currentCL != null) {
-            ASSET_MANAGER.removeClassLoader(currentCL);
-            setAdditionalCL(null);
-        }
+        close();
 
         final Path path = EDITOR_CONFIG.getAdditionalClasspath();
         if (path == null) return;
@@ -102,5 +97,17 @@ public class ClasspathManager {
     @FromAnyThread
     public URLClassLoader getAdditionalCL() {
         return additionalCL;
+    }
+
+    public synchronized void close() {
+        if (additionalCL == null) return;
+        ASSET_MANAGER.removeClassLoader(additionalCL);
+        try {
+            additionalCL.close();
+        } catch (java.io.IOException e) {
+            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "Cannot close class loader", e);
+        } finally {
+            additionalCL = null;
+        }
     }
 }

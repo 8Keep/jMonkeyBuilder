@@ -104,6 +104,7 @@ public class JFXApplication extends Application {
             }
         } finally {
             ResourceManager.shutdown();
+            if (sceneProcessor != null) ClasspathManager.getInstance().close();
             ExecutorManager.getInstance().shutdown();
         }
     }

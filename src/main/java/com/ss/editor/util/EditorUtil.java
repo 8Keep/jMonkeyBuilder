@@ -10,7 +10,6 @@ import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.extension.scene.SceneNode;
 import com.ss.editor.manager.ClasspathManager;
 import com.ss.editor.manager.ExecutorManager;
-import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
 import com.ss.editor.model.undo.editor.SceneChangeConsumer;
 import com.ss.editor.ui.scene.EditorFXScene;
@@ -18,7 +17,6 @@ import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.util.ClassUtils;
 import com.ss.rlib.util.StringUtils;
-import com.ss.rlib.util.array.Array;
 import java.io.*;
 import java.net.MalformedURLException;
 import java.net.URLClassLoader;
@@ -484,24 +482,12 @@ public abstract class EditorUtil {
     public static <T> T tryToCreateUserObject(@NotNull final Object owner, @NotNull final String className,
                                               @NotNull final Class<T> resultType) {
 
-        final ResourceManager resourceManager = ResourceManager.getInstance();
         final ClasspathManager classpathManager = ClasspathManager.getInstance();
 
         Object newExample = null;
         try {
             newExample = ClassUtils.newInstance(className);
         } catch (final RuntimeException e) {
-
-            final Array<URLClassLoader> classLoaders = resourceManager.getClassLoaders();
-
-            for (final URLClassLoader classLoader : classLoaders) {
-                try {
-                    final Class<?> targetClass = classLoader.loadClass(className);
-                    newExample = ClassUtils.newInstance(targetClass);
-                } catch (final ClassNotFoundException ex) {
-                    LOGGER.warning(owner, e);
-                }
-            }
 
             final URLClassLoader additionalCL = classpathManager.getAdditionalCL();
             if (additionalCL != null) {

@@ -3,6 +3,8 @@ package com.ss.editor.ui.component.editor.area;
 import com.ss.editor.Editor;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.file.AtomicFiles.Revision;
+import com.ss.editor.file.ProjectPaths;
+import com.ss.editor.config.EditorConfig;
 import com.ss.editor.file.converter.FileConverterRegistry;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.FileIconManager;
@@ -249,6 +251,10 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
 
     private static Runnable prepare(FileEditor editor, Path file) {
         try {
+            Path root = EditorConfig.getInstance().getCurrentAsset();
+            if (root == null || ProjectPaths.existingFile(root, file) == null) {
+                throw new IOException("Missing asset or outside the project folder " + file);
+            }
             var original = Revision.read(file);
             if (!original.exists()) throw new IOException("Missing asset " + file);
             var show = editor.prepareOpen(file);

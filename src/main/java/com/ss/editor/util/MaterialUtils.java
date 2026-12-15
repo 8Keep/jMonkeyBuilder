@@ -18,6 +18,8 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import com.ss.editor.file.AtomicFiles;
+import com.ss.editor.file.ProjectPaths;
+import com.ss.editor.config.EditorConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -328,6 +330,10 @@ public class MaterialUtils {
         final BufferedImage bufferedImage = ImageToAwt.convert(image, false, true, 0);
 
         try {
+            var root = EditorConfig.getInstance().getCurrentAsset();
+            if (root == null || ProjectPaths.existingFile(root, file) == null) {
+                throw new IOException("Missing texture or outside the project folder " + file);
+            }
             AtomicFiles.replace(file, AtomicFiles.Revision.read(file), temporary -> {
                 try (var out = Files.newOutputStream(temporary)) {
                     if (!ImageIO.write(bufferedImage, "png", out)) throw new IOException("No PNG writer for " + file);

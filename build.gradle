@@ -118,3 +118,10 @@ startScripts {
         windowsScript.text = windowsScript.text.replace('-classpath "%CLASSPATH%"', '--module-path "%APP_HOME%\\javafx" -classpath "%CLASSPATH%"')
     }
 }
+
+tasks.register('assetIndexBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Measure a full scan and ranked search in a disposable 100,000-file project.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.ss.editor.file.AssetIndexBenchmark'
+}

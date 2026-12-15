@@ -1,143 +1,81 @@
 package com.ss.editor.manager;
 
-import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.config.EditorConfig;
+import com.ss.editor.file.AtomicFiles;
 import com.ss.editor.model.workspace.Workspace;
 import com.ss.editor.util.EditorUtil;
-import com.ss.rlib.util.dictionary.DictionaryFactory;
-import com.ss.rlib.util.dictionary.ObjectDictionary;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.Map;
 
-import static com.ss.rlib.util.Utils.get;
-import static java.util.Objects.requireNonNull;
+/** Private UI state belongs to the user. Opening an asset directory never imports workspace objects. */
+public final class WorkspaceManager {
+    private static final WorkspaceManager INSTANCE = new WorkspaceManager();
+    private static final System.Logger LOG = System.getLogger(WorkspaceManager.class.getName());
+    private final Map<Path, Workspace> workspaces = new HashMap<>();
 
-/**
- * The class to manage workspaces.
- *
- * @author JavaSaBr
- */
-public class WorkspaceManager {
+    private WorkspaceManager() {}
 
-    /**
-     * The constant FOLDER_EDITOR.
-     */
-    @NotNull
-    public static final String FOLDER_EDITOR = ".jme3-spaceshift-editor";
-
-    /**
-     * The constant FILE_WORKSPACE.
-     */
-    @NotNull
-    public static final String FILE_WORKSPACE = "workspace";
-
-    @Nullable
-    private static WorkspaceManager instance;
-
-    /**
-     * Gets instance.
-     *
-     * @return the instance
-     */
-    @NotNull
     public static WorkspaceManager getInstance() {
-        if (instance == null) instance = new WorkspaceManager();
-        return instance;
+        return INSTANCE;
     }
 
-    /**
-     * The table of workspaces.
-     */
-    @NotNull
-    private final ObjectDictionary<Path, Workspace> workspaces;
-
-    private WorkspaceManager() {
-        this.workspaces = DictionaryFactory.newObjectDictionary();
+    public synchronized Workspace getCurrentWorkspace() {
+        Path folder = EditorConfig.getInstance().getCurrentAsset();
+        return folder == null ? null : workspaces.computeIfAbsent(folder, this::load);
     }
 
-    /**
-     * @return the table of workspaces.
-     */
-    @NotNull
-    private ObjectDictionary<Path, Workspace> getWorkspaces() {
-        return workspaces;
-    }
-
-    /**
-     * Get the current workspace.
-     *
-     * @return the current workspace or null.
-     */
-    @Nullable
-    @FromAnyThread
-    public Workspace getCurrentWorkspace() {
-
-        final EditorConfig editorConfig = EditorConfig.getInstance();
-        final Path currentAsset = editorConfig.getCurrentAsset();
-        if (currentAsset == null) return null;
-
-        return getWorkspace(currentAsset);
-    }
-
-    /**
-     * Get the workspace for the asset folder.
-     *
-     * @return the workspace.
-     */
-    @NotNull
-    @FromAnyThread
-    private synchronized Workspace getWorkspace(@NotNull final Path assetFolder) {
-
-        final ObjectDictionary<Path, Workspace> workspaces = getWorkspaces();
-        final Workspace exists = workspaces.get(assetFolder);
-        if (exists != null) return exists;
-
-        final Path workspaceFile = assetFolder.resolve(FOLDER_EDITOR).resolve(FILE_WORKSPACE);
-
-        if (!Files.exists(workspaceFile)) {
-
-            final Workspace workspace = new Workspace();
-            workspace.notifyRestored();
-            workspace.setAssetFolder(assetFolder);
-            workspaces.put(assetFolder, workspace);
-
-            return workspace;
-        }
-
-        Workspace workspace;
-
+    static Path stateFile(Path folder) {
         try {
-            workspace = EditorUtil.deserialize(requireNonNull(get(workspaceFile, Files::readAllBytes)));
-        } catch (final RuntimeException e) {
-            workspace = new Workspace();
+            var digest = MessageDigest.getInstance("SHA-256");
+            String normalized = folder.toAbsolutePath().normalize().toString();
+            String id = HexFormat.of().formatHex(digest.digest(normalized.getBytes(StandardCharsets.UTF_8)));
+            return Path.of(System.getProperty("user.home"), ".jmonkeybuilder", "workspaces", id + ".bin");
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError(e);
         }
+    }
 
+    private Workspace load(Path folder) {
+        Path file = stateFile(folder);
+        if (Files.isRegularFile(file)) {
+            try {
+                Workspace workspace = EditorUtil.deserialize(Files.readAllBytes(file));
+                return initialize(workspace, folder);
+            } catch (IOException | RuntimeException error) {
+                LOG.log(System.Logger.Level.WARNING, "Resetting unreadable workspace " + file, error);
+            }
+        }
+        return initialize(new Workspace(), folder);
+    }
+
+    private static Workspace initialize(Workspace workspace, Path folder) {
         workspace.notifyRestored();
-        workspace.setAssetFolder(assetFolder);
-        workspaces.put(assetFolder, workspace);
-
+        workspace.setAssetFolder(folder);
         return workspace;
     }
 
-    /**
-     * Clear all workspaces.
-     */
-    @FromAnyThread
     public synchronized void clear() {
-        final ObjectDictionary<Path, Workspace> workspaces = getWorkspaces();
-        workspaces.forEach(Workspace::clear);
-        workspaces.forEach((path, workspace) -> workspace.save(true));
+        workspaces.values().forEach(Workspace::clear);
+        save();
     }
 
-    /**
-     * Save all workspaces.
-     */
-    @FromAnyThread
     public synchronized void save() {
-        final ObjectDictionary<Path, Workspace> workspaces = getWorkspaces();
-        workspaces.forEach((path, workspace) -> workspace.save(true));
+        workspaces.forEach((folder, workspace) -> {
+            Path file = stateFile(folder);
+            try {
+                Files.createDirectories(file.getParent());
+                byte[] bytes = EditorUtil.serialize(workspace);
+                AtomicFiles.replace(file, AtomicFiles.Revision.read(file), temporary -> Files.write(temporary, bytes));
+            } catch (IOException | RuntimeException error) {
+                LOG.log(System.Logger.Level.WARNING, "Cannot save workspace " + file, error);
+            }
+        });
     }
 }

@@ -12,7 +12,7 @@ import com.ss.editor.config.EditorConfig;
 
 import java.io.IOException;
 import java.net.URL;
-import java.nio.file.Files;
+import com.ss.editor.file.ProjectPaths;
 import java.nio.file.Path;
 
 import org.jetbrains.annotations.NotNull;
@@ -46,8 +46,13 @@ public class FolderAssetLocator implements AssetLocator {
         if (currentAsset == null) return null;
 
         final String name = key.getName();
-        final Path resolve = currentAsset.resolve(name);
-        if (!Files.exists(resolve)) return null;
+        final Path resolve;
+        try {
+            resolve = ProjectPaths.existingFile(currentAsset, Path.of(name));
+        } catch (IOException e) {
+            return null;
+        }
+        if (resolve == null) return null;
 
         final String extension = FileUtils.getExtension(resolve);
 
