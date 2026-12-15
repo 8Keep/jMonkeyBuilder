@@ -64,7 +64,7 @@ public class ModelEditorUtils {
             final EditorAudioNode audioNode = parent == null ? null : state.getAudioNode(parent);
             if (audioNode != null) return audioNode;
 
-            parent = NodeUtils.findParent(spatial, p -> p.getUserData(LOADED_MODEL_KEY) == Boolean.TRUE);
+            parent = NodeUtils.findParent(spatial, p -> Boolean.TRUE.equals(p.getUserData(LOADED_MODEL_KEY)));
             if (parent != null) return parent;
         }
 

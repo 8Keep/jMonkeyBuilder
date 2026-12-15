@@ -331,7 +331,7 @@ public abstract class EditorUtil {
         dialogPane.setExpandableContent(new VBox(textArea));
         dialogPane.expandedProperty().addListener((observable, oldValue, newValue) -> {
 
-            if (newValue == Boolean.TRUE) {
+            if (Boolean.TRUE.equals(newValue)) {
                 alert.setWidth(800);
                 alert.setHeight(400);
             } else {

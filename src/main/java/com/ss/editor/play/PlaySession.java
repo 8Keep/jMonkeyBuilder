@@ -1,5 +1,7 @@
 package com.ss.editor.play;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.ss.editor.manager.ClasspathManager;
 import java.io.File;
 import java.io.IOException;
@@ -37,7 +39,7 @@ public final class PlaySession implements AutoCloseable {
         }
         var child = process;
         frame = 0;
-        input = new PrintWriter(child.getOutputStream(), true);
+        input = new PrintWriter(child.getOutputStream(), true, UTF_8);
         state.set(State.STARTING);
         Thread.ofPlatform().name("play-log").daemon().start(() -> monitor(child, snapshot));
     }

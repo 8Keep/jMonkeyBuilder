@@ -88,7 +88,7 @@ public class RequestedOpenFileEvent extends SceneEvent {
      * @return true if need to show the editor.
      */
     public boolean isNeedShow() {
-        return get(NEED_SHOW) == Boolean.TRUE;
+        return Boolean.TRUE.equals(get(NEED_SHOW));
     }
 
     /**

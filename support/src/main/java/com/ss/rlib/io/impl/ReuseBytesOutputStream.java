@@ -1,5 +1,7 @@
 package com.ss.rlib.io.impl;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.ss.rlib.io.ReusableStream;
 import org.jetbrains.annotations.NotNull;
 
@@ -122,7 +124,7 @@ public final class ReuseBytesOutputStream extends OutputStream implements Reusab
 
     @Override
     public String toString() {
-        return new String(data, 0, size);
+        return new String(data, 0, size, UTF_8);
     }
 
     /**

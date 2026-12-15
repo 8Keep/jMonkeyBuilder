@@ -1,5 +1,7 @@
 package com.ss.rlib.util;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayComparator;
 import com.ss.rlib.util.array.ArrayFactory;
@@ -376,7 +378,7 @@ public class FileUtils {
 
         final StringBuilder content = new StringBuilder();
 
-        try (final BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
+        try (final BufferedReader reader = new BufferedReader(new InputStreamReader(in, UTF_8))) {
 
             final CharBuffer buffer = CharBuffer.allocate(512);
 

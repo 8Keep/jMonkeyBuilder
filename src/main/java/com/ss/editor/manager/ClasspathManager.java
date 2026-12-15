@@ -34,8 +34,9 @@ public class ClasspathManager {
     @NotNull
     private static final String[] EXTENSIONS = toArray(FileExtensions.JAVA_LIBRARY);
 
-    @Nullable
-    private static ClasspathManager instance;
+    private static final class Holder {
+        static final ClasspathManager INSTANCE = new ClasspathManager();
+    }
 
     /**
      * Gets instance.
@@ -44,8 +45,7 @@ public class ClasspathManager {
      */
     @NotNull
     public static ClasspathManager getInstance() {
-        if (instance == null) instance = new ClasspathManager();
-        return instance;
+        return Holder.INSTANCE;
     }
 
     /**

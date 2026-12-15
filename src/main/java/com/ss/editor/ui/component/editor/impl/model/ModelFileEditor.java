@@ -176,7 +176,7 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
 
         if (!geometries.isEmpty()) {
             geometries.forEach(geometry -> {
-                if (geometry.getUserData(SceneEditorControl.SKY_NODE_KEY) == Boolean.TRUE) {
+                if (Boolean.TRUE.equals(geometry.getUserData(SceneEditorControl.SKY_NODE_KEY))) {
                     editorState.addCustomSky(geometry);
                 }
             });
@@ -276,7 +276,7 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
         if (added instanceof Spatial) {
 
             final Spatial spatial = (Spatial) added;
-            final boolean isSky = spatial.getUserData(SceneEditorControl.SKY_NODE_KEY) == Boolean.TRUE;
+            final boolean isSky = Boolean.TRUE.equals(spatial.getUserData(SceneEditorControl.SKY_NODE_KEY));
 
             if (isSky) {
                 editorAppState.addCustomSky(spatial);
@@ -294,7 +294,7 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
         if (removed instanceof Spatial) {
 
             final Spatial spatial = (Spatial) removed;
-            final boolean isSky = spatial.getUserData(SceneEditorControl.SKY_NODE_KEY) == Boolean.TRUE;
+            final boolean isSky = Boolean.TRUE.equals(spatial.getUserData(SceneEditorControl.SKY_NODE_KEY));
 
             if (isSky) {
                 editorAppState.removeCustomSky(spatial);

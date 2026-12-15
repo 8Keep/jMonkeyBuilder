@@ -53,7 +53,7 @@ public class DeletedFileEvent extends SceneEvent {
      * @return true if the file is directory.
      */
     public boolean isDirectory() {
-        return get(IS_DIRECTORY) == Boolean.TRUE;
+        return Boolean.TRUE.equals(get(IS_DIRECTORY));
     }
 
     /**

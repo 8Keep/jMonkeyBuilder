@@ -36,7 +36,7 @@ public class WindowChangeFocusEvent extends SceneEvent {
      * @return true if a window has focus.
      */
     public boolean isFocused() {
-        return get(FOCUS) == Boolean.TRUE;
+        return Boolean.TRUE.equals(get(FOCUS));
     }
 
     /**

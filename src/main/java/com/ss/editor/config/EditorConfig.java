@@ -16,7 +16,6 @@ import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.Serializable;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +29,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import static com.ss.editor.util.OpenGLVersion.GL_32;
 import static com.ss.rlib.util.ObjectUtils.notNull;
-import static com.ss.rlib.util.Utils.get;
 
 /**
  * The user configuration of this editor.
@@ -78,39 +76,32 @@ public final class EditorConfig implements AssetEventListener {
     private static final String PREF_EDITING_DEFAULT_USE_FLIPPED_TEXTURE = EDITING_ALIAS + "." + "defaultUseFlippedTexture";
     private static final String PREF_EDITING_CAMERA_LAMP_ENABLED = EDITING_ALIAS + "." + "defaultCameraLampEnabled";
 
-    @Nullable
-    private static volatile EditorConfig instance;
+    private static final class Holder {
+        static final EditorConfig INSTANCE = load();
 
-    /**
-     * Gets instance.
-     *
-     * @return the instance
-     */
+        private static EditorConfig load() {
+            final var config = new EditorConfig();
+            config.init();
+            return config;
+        }
+    }
+
     @NotNull
     public static EditorConfig getInstance() {
-
-        if (instance == null) {
-
-            final EditorConfig config = new EditorConfig();
-            config.init();
-
-            instance = config;
-        }
-
-        return instance;
+        return Holder.INSTANCE;
     }
 
     /**
      * The list of last opened asset folders.
      */
     @NotNull
-    private final List<String> lastOpenedAssets;
+    private final ArrayList<String> lastOpenedAssets;
 
     /**
      * The current white point for the tone map filter.
      */
-    @Nullable
-    private volatile Vector3f toneMapFilterWhitePoint;
+    @NotNull
+    private volatile Vector3f toneMapFilterWhitePoint = new Vector3f(11, 11, 11);
 
     /**
      * The current asset folder.
@@ -241,7 +232,7 @@ public final class EditorConfig implements AssetEventListener {
     @NotNull
     @FromAnyThread
     public synchronized List<String> getLastOpenedAssets() {
-        return lastOpenedAssets;
+        return List.copyOf(lastOpenedAssets);
     }
 
     /**
@@ -254,7 +245,6 @@ public final class EditorConfig implements AssetEventListener {
 
         final String filePath = currentAsset.toString();
 
-        final List<String> lastOpenedAssets = getLastOpenedAssets();
         lastOpenedAssets.remove(filePath);
         lastOpenedAssets.add(0, filePath);
 
@@ -447,7 +437,7 @@ public final class EditorConfig implements AssetEventListener {
     @NotNull
     @FromAnyThread
     public Vector3f getToneMapFilterWhitePoint() {
-        return notNull(toneMapFilterWhitePoint);
+        return toneMapFilterWhitePoint.clone();
     }
 
     /**
@@ -457,7 +447,7 @@ public final class EditorConfig implements AssetEventListener {
      */
     @FromAnyThread
     public void setToneMapFilterWhitePoint(@NotNull final Vector3f toneMapFilterWhitePoint) {
-        this.toneMapFilterWhitePoint = toneMapFilterWhitePoint;
+        this.toneMapFilterWhitePoint = toneMapFilterWhitePoint.clone();
     }
 
     /**
@@ -781,6 +771,40 @@ public final class EditorConfig implements AssetEventListener {
         return settings;
     }
 
+    @NotNull
+    static Vector3f parseWhitePoint(@Nullable final String text) {
+        if (text != null) {
+            final String[] parts = text.split(",", 3);
+            if (parts.length == 3) {
+                try {
+                    final var point = new Vector3f(Float.parseFloat(parts[0]), Float.parseFloat(parts[1]),
+                            Float.parseFloat(parts[2]));
+                    if (Vector3f.isValidVector(point)) return point;
+                } catch (NumberFormatException ignored) {
+                    // Fall back as a unit. Never keep just the first one or two components.
+                }
+            }
+        }
+        return new Vector3f(11, 11, 11);
+    }
+
+    @Nullable
+    private static Path readPath(Preferences prefs, String key) {
+        final String value = prefs.get(key, null);
+        if (value == null) return null;
+        try {
+            return Paths.get(URI.create(value));
+        } catch (IllegalArgumentException | java.nio.file.FileSystemNotFoundException e) {
+            LOGGER.warning(e);
+            return null;
+        }
+    }
+
+    private static void writePath(Preferences prefs, String key, @Nullable Path path) {
+        if (path == null) prefs.remove(key);
+        else prefs.put(key, path.toUri().toString());
+    }
+
     /**
      * Load user settings.
      */
@@ -808,43 +832,14 @@ public final class EditorConfig implements AssetEventListener {
         this.theme = prefs.getInt(PREF_OTHER_THEME, CssColorTheme.DARK.ordinal());
         this.openGLVersion = OpenGLVersion.valueOf(prefs.getInt(PREF_GRAPHIC_OPEN_GL, GL_32.ordinal()));
 
-        final String currentAssetURI = prefs.get(PREF_ASSET_CURRENT_ASSET, null);
-
-        if (currentAssetURI != null) {
-            this.currentAsset = get(currentAssetURI, uri -> Paths.get(new URI(uri)));
-        }
-
-        final String classpathURI = prefs.get(PREF_OTHER_ADDITIONAL_CLASSPATH, null);
-
-        if (classpathURI != null) {
-            this.additionalClasspath = get(classpathURI, uri -> Paths.get(new URI(uri)));
-        }
-
-        final String envsURI = prefs.get(PREF_OTHER_ADDITIONAL_ENVS, null);
-
-        if (envsURI != null) {
-            this.additionalEnvs = get(envsURI, uri -> Paths.get(new URI(uri)));
-        }
-
-        this.toneMapFilterWhitePoint = new Vector3f(11, 11, 11);
-
-        final String whitePoint = prefs.get(PREF_GRAPHIC_TONEMAP_FILTER_WHITE_POINT, null);
-        final String[] coords = whitePoint == null ? null : whitePoint.split(",", 3);
-
-        if (coords != null && coords.length > 2) {
-            try {
-                toneMapFilterWhitePoint.setX(Float.parseFloat(coords[0]));
-                toneMapFilterWhitePoint.setY(Float.parseFloat(coords[1]));
-                toneMapFilterWhitePoint.setZ(Float.parseFloat(coords[2]));
-            } catch (NumberFormatException e) {
-                LOGGER.error(e);
-            }
-        }
+        currentAsset = readPath(prefs, PREF_ASSET_CURRENT_ASSET);
+        additionalClasspath = readPath(prefs, PREF_OTHER_ADDITIONAL_CLASSPATH);
+        additionalEnvs = readPath(prefs, PREF_OTHER_ADDITIONAL_ENVS);
+        toneMapFilterWhitePoint = parseWhitePoint(prefs.get(PREF_GRAPHIC_TONEMAP_FILTER_WHITE_POINT, null));
 
         final byte[] byteArray = prefs.getByteArray(PREF_ASSET_LAST_OPENED_ASSETS, null);
         if (byteArray == null) return;
 
-        final List<String> lastOpenedAssets = getLastOpenedAssets();
         try {
             lastOpenedAssets.addAll(EditorUtil.deserialize(byteArray));
         } catch (final RuntimeException e) {
@@ -883,35 +878,14 @@ public final class EditorConfig implements AssetEventListener {
 
         prefs.put(PREF_GRAPHIC_TONEMAP_FILTER_WHITE_POINT, whitePoint.getX() + "," + whitePoint.getY() + "," + whitePoint.getZ());
 
-        if (currentAsset != null && !Files.exists(currentAsset)) {
-            currentAsset = null;
-        }
+        final Path asset = currentAsset;
+        final Path classpath = additionalClasspath;
+        writePath(prefs, PREF_ASSET_CURRENT_ASSET, asset != null && Files.exists(asset) ? asset : null);
+        writePath(prefs, PREF_OTHER_ADDITIONAL_CLASSPATH,
+                classpath != null && Files.exists(classpath) ? classpath : null);
+        writePath(prefs, PREF_OTHER_ADDITIONAL_ENVS, additionalEnvs);
 
-        if (additionalClasspath != null && !Files.exists(additionalClasspath)) {
-            additionalClasspath = null;
-        }
-
-        if (currentAsset != null) {
-            prefs.put(PREF_ASSET_CURRENT_ASSET, currentAsset.toUri().toString());
-        } else {
-            prefs.remove(PREF_ASSET_CURRENT_ASSET);
-        }
-
-        if (additionalClasspath != null) {
-            prefs.put(PREF_OTHER_ADDITIONAL_CLASSPATH, additionalClasspath.toUri().toString());
-        } else {
-            prefs.remove(PREF_OTHER_ADDITIONAL_CLASSPATH);
-        }
-
-        if (additionalEnvs != null) {
-            prefs.put(PREF_OTHER_ADDITIONAL_ENVS, additionalEnvs.toUri().toString());
-        } else {
-            prefs.remove(PREF_OTHER_ADDITIONAL_ENVS);
-        }
-
-        final List<String> lastOpenedAssets = getLastOpenedAssets();
-
-        prefs.putByteArray(PREF_ASSET_LAST_OPENED_ASSETS, EditorUtil.serialize((Serializable) lastOpenedAssets));
+        prefs.putByteArray(PREF_ASSET_LAST_OPENED_ASSETS, EditorUtil.serialize(lastOpenedAssets));
         try {
             prefs.flush();
         } catch (final BackingStoreException e) {

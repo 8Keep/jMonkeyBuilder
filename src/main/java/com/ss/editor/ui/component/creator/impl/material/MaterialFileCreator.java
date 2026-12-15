@@ -21,7 +21,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -160,8 +159,8 @@ public class MaterialFileCreator extends AbstractFileCreator {
         final String materialContent = MaterialSerializer.serializeToString(material);
         final Path fileToCreate = notNull(getFileToCreate());
 
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(fileToCreate))) {
-            out.print(materialContent);
+        try {
+            Files.writeString(fileToCreate, materialContent);
         } catch (final IOException e) {
             EditorUtil.handleException(LOGGER, this, e);
             return;

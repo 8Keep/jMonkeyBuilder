@@ -710,7 +710,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
      * Handle changing model type.
      */
     private void changeModelType(@NotNull final ModelType modelType, @NotNull final Boolean newValue) {
-        if (newValue == Boolean.FALSE) return;
+        if (Boolean.FALSE.equals(newValue)) return;
 
         final MaterialEditorAppState editorAppState = getEditorAppState();
 

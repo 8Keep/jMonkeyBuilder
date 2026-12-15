@@ -1,5 +1,7 @@
 package com.ss.editor.play;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.jme3.app.SimpleApplication;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.export.binary.BinaryImporter;
@@ -81,7 +83,7 @@ public final class PlayApplication extends SimpleApplication {
     }
 
     private void listen() {
-        try (var input = new BufferedReader(new InputStreamReader(System.in))) {
+        try (var input = new BufferedReader(new InputStreamReader(System.in, UTF_8))) {
             String line;
             while ((line = input.readLine()) != null) {
                 if (line.equals("stop")) break;

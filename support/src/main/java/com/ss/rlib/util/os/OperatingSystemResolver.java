@@ -1,5 +1,7 @@
 package com.ss.rlib.util.os;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import static java.lang.Double.parseDouble;
 import static java.lang.Integer.parseInt;
 
@@ -223,7 +225,7 @@ public class OperatingSystemResolver {
 
         String lastLine = null;
 
-        try (Scanner scanner = new Scanner(file)) {
+        try (Scanner scanner = new Scanner(file, UTF_8.name())) {
 
             int lineNb = 0;
 
@@ -261,7 +263,7 @@ public class OperatingSystemResolver {
         String description = null;
         String codename = null;
 
-        try (Scanner scanner = new Scanner(file)) {
+        try (Scanner scanner = new Scanner(file, UTF_8.name())) {
 
             while (scanner.hasNextLine()) {
 

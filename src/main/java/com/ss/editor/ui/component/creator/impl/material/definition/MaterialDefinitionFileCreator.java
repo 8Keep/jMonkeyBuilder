@@ -31,7 +31,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -172,22 +171,10 @@ public class MaterialDefinitionFileCreator extends AbstractFileCreator {
         mdContent = mdContent.replace("${vertex-path}", pathToVertex.toString());
         mdContent = mdContent.replace("${fragment-path}", pathToFragment.toString());
 
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(matDefFile))) {
-            out.print(mdContent);
-        } catch (final IOException e) {
-            EditorUtil.handleException(LOGGER, this, e);
-            return;
-        }
-
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(fragmentFile))) {
-            out.print(FRAG_TEMPLATE);
-        } catch (final IOException e) {
-            EditorUtil.handleException(LOGGER, this, e);
-            return;
-        }
-
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(vertexFile))) {
-            out.print(VERT_TEMPLATE);
+        try {
+            Files.writeString(matDefFile, mdContent);
+            Files.writeString(fragmentFile, FRAG_TEMPLATE);
+            Files.writeString(vertexFile, VERT_TEMPLATE);
         } catch (final IOException e) {
             EditorUtil.handleException(LOGGER, this, e);
             return;

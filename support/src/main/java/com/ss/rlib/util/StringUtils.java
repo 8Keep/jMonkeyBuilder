@@ -1,11 +1,13 @@
 package com.ss.rlib.util;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.math.BigInteger;
+import java.util.HexFormat;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.ThreadLocalRandom;
@@ -202,7 +204,6 @@ public class StringUtils {
     @NotNull
     public static String toMD5(@NotNull final String string) {
         final MessageDigest hashMD5 = LOCAL_HASH_MD.get();
-        hashMD5.update(string.getBytes(), 0, string.length());
-        return new BigInteger(1, hashMD5.digest()).toString(16);
+        return HexFormat.of().formatHex(hashMD5.digest(string.getBytes(UTF_8)));
     }
 }

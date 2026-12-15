@@ -53,7 +53,7 @@ public class CreatedFileEvent extends SceneEvent {
      * @return true if need to select a file.
      */
     public boolean isNeedSelect() {
-        return get(NEED_SELECT) == Boolean.TRUE;
+        return Boolean.TRUE.equals(get(NEED_SELECT));
     }
 
     /**
@@ -62,7 +62,7 @@ public class CreatedFileEvent extends SceneEvent {
      * @return true if the file is directory.
      */
     public boolean isDirectory() {
-        return get(IS_DIRECTORY) == Boolean.TRUE;
+        return Boolean.TRUE.equals(get(IS_DIRECTORY));
     }
 
     /**

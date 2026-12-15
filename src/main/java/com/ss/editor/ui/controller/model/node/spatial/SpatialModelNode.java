@@ -82,7 +82,7 @@ public class SpatialModelNode<T extends Spatial> extends ModelNode<T> {
     @Override
     public boolean canRemove() {
         final Node parent = getElement().getParent();
-        return parent != null && parent.getUserData(SceneEditorControl.class.getName()) != Boolean.TRUE;
+        return parent != null && !Boolean.TRUE.equals(parent.getUserData(SceneEditorControl.class.getName()));
     }
 
     /**

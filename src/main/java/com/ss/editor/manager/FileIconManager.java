@@ -27,7 +27,6 @@ import javafx.scene.paint.Color;
 import org.apache.batik.transcoder.TranscoderException;
 import org.apache.batik.transcoder.TranscoderInput;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import static com.ss.editor.util.EditorUtil.toAssetPath;
 import static com.ss.rlib.util.ObjectUtils.notNull;
 
@@ -105,8 +104,9 @@ public class FileIconManager {
         MIME_TYPES_FOLDERS.add(Paths.get("/ui/icons/filetypes/"));
     }
 
-    @Nullable
-    private static FileIconManager instance;
+    private static final class Holder {
+        static final FileIconManager INSTANCE = new FileIconManager();
+    }
 
     /**
      * Gets instance.
@@ -115,8 +115,7 @@ public class FileIconManager {
      */
     @NotNull
     public static FileIconManager getInstance() {
-        if (instance == null) instance = new FileIconManager();
-        return instance;
+        return Holder.INSTANCE;
     }
 
     /**
