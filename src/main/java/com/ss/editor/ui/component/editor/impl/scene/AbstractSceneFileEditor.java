@@ -957,6 +957,23 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         selectObjects(List.copyOf(merged));
     }
 
+    public void groupSelection() {
+        var selection = selectedObjects();
+        editHierarchy(() -> HierarchyEdit.group(selection));
+    }
+
+    public void ungroupSelection() {
+        var selection = selectedObjects();
+        if (selection.size() != 1 || !(selection.getFirst() instanceof Node group)) return;
+        editHierarchy(() -> HierarchyEdit.ungroup(group));
+    }
+
+    public void reparent(Spatial item, Node parent) {
+        var selection = selectedObjects();
+        var moved = selection.contains(item) ? selection : List.of(item);
+        editHierarchy(() -> HierarchyEdit.reparent(moved, parent));
+    }
+
     public void duplicateSelection() {
         var selection = selectedObjects();
         if (!selection.isEmpty()) editHierarchy(() -> HierarchyEdit.duplicate(selection));

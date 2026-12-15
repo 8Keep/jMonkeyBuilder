@@ -30,6 +30,15 @@ final class SceneWorkflowSmoke {
         if (model.getQuantity() != 4 || editor.selectedObjects().size() != 2) throw new AssertionError("Restore group");
         editor.undo();
         editor.selectObjects(List.of(cube, copy));
+        command.accept("Group selection");
+        if (model.getQuantity() != 1 || !(model.getChild(0) instanceof Node group) || group.getQuantity() != 2) {
+            throw new AssertionError("Group");
+        }
+        command.accept("Ungroup");
+        if (editor.selectedObjects().size() != 2 || model.getChild(0) != cube) throw new AssertionError("Ungroup");
+        editor.undo();
+        editor.undo();
+        if (editor.selectedObjects().size() != 2 || model.getChild(1) != copy) throw new AssertionError("Group undo");
         command.accept("Toggle snapping");
         if (!editor.snapping().enabled()) throw new AssertionError("Snapping disabled");
         editor.transform(batch -> batch.transform(new Vector3f(2.2f, 0, 0), Axis.Y, 45, 2));

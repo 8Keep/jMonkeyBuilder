@@ -2,6 +2,7 @@ package com.ss.editor.ui.controller.model.tree;
 
 import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.scene.Node;
+import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
 import com.jme3.scene.Spatial;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.ui.controller.model.tree.action.operation.MoveChildOperation;
@@ -45,6 +46,10 @@ public class ModelNodeTreeCell extends AbstractNodeTreeCell<ModelChangeConsumer,
             final Spatial spatial = (Spatial) element;
             final Node prevParentNode = (Node) prevParent.getElement();
             final Node newParentNode = (Node) newParent.getElement();
+            if (changeConsumer instanceof AbstractSceneFileEditor<?, ?, ?, ?> scene) {
+                scene.reparent(spatial, newParentNode);
+                return false;
+            }
             final int childIndex = prevParentNode.getChildIndex(spatial);
 
             changeConsumer.execute(new MoveChildOperation(spatial, prevParentNode, newParentNode, childIndex));

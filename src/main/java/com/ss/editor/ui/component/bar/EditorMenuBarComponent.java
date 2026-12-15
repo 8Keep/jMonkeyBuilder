@@ -8,6 +8,7 @@ import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.scene.Prefabs;
+import com.ss.editor.model.scene.HierarchyEdit;
 import com.ss.editor.play.PlaySession;
 import com.ss.editor.preview.GameView;
 import com.ss.editor.ui.component.ScreenComponent;
@@ -167,16 +168,21 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Step paused scene", "Shift+F7", () -> level().playSession().step(),
                         () -> level() != null && level().playSession().state() == PlaySession.State.PAUSED),
                 new SeparatorMenuItem(),
+                action("Group selection", "Shortcut+G", () -> sceneEditor().groupSelection(),
+                        () -> hasObjects() && HierarchyEdit.siblings(sceneEditor().selectedObjects())),
+                action("Ungroup", "Shortcut+Shift+G", () -> sceneEditor().ungroupSelection(),
+                        () -> hasScene() && sceneEditor().selectedObjects().size() == 1
+                                && HierarchyEdit.canUngroup(sceneEditor().selectedObjects().getFirst())),
                 action("Duplicate selection", "Shortcut+D", () -> sceneEditor().duplicateSelection(), this::hasObjects),
                 action("Delete selection", null, () -> sceneEditor().deleteSelection(), this::hasObjects),
                 new SeparatorMenuItem(),
                 action("Transform selection…", "Shortcut+M", () -> SceneDialogs.transform(sceneEditor()), this::hasObjects),
                 action("Reset local transforms", null, () -> sceneEditor().transform(TransformBatch::reset), this::hasObjects),
-                action("Align selection to grid", "Shortcut+Shift+G", () -> {
+                action("Align selection to grid", "Shortcut+Alt+G", () -> {
                     float step = sceneEditor().snapping().move();
                     sceneEditor().transform(batch -> batch.align(step));
                 }, this::hasObjects),
-                action("Toggle snapping", "Shortcut+G", () -> sceneEditor().setSnapping(sceneEditor().snapping().toggle()), this::hasScene),
+                action("Toggle snapping", "Shortcut+Alt+S", () -> sceneEditor().setSnapping(sceneEditor().snapping().toggle()), this::hasScene),
                 action("Snap increments…", null, () -> SceneDialogs.snapping(sceneEditor()), this::hasScene),
                 action("Toggle local axes", null, () -> sceneEditor().setLocalAxes(!sceneEditor().localAxes()), this::hasScene),
                 new SeparatorMenuItem(),

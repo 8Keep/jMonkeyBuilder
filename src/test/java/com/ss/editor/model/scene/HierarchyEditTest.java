@@ -52,6 +52,62 @@ class HierarchyEditTest {
         assertSame(d, b.getChild(0));
     }
 
+    @Test void groupAndReparentPreserveWorldPoseAndExactHistory() {
+        var root = new Node();
+        var a = new Node();
+        var gap = new Node();
+        var b = new Node();
+        root.attachChild(a);
+        root.attachChild(gap);
+        root.attachChild(b);
+        root.rotate(.45f, .2f, 1);
+        root.setLocalScale(1, 2, 3);
+        a.setLocalTranslation(3, 4, 1);
+        b.setLocalTranslation(-1, 2, 3);
+        b.rotate(.1f, .4f, .5f);
+        var initial = b.getLocalTransform().clone();
+        var group = HierarchyEdit.group(List.of(b, a));
+        var world = b.getWorldTransform().clone();
+        var pivot = (Node) group.apply(true).selection().getFirst();
+        assertEquals(new Vector3f(1, 3, 2), pivot.getLocalTranslation());
+        assertEquals(List.of(a, b), pivot.getChildren());
+        samePose(world, b);
+        group.apply(false);
+        assertEquals(List.of(a, gap, b), root.getChildren());
+        assertEquals(initial, b.getLocalTransform());
+        group.apply(true);
+        pivot.rotate(.6f, 0, 0);
+        pivot.setLocalScale(2, 1, .5f);
+        var moved = b.getWorldTransform().clone();
+        var ungroup = HierarchyEdit.ungroup(pivot);
+        ungroup.apply(true);
+        samePose(moved, b);
+        assertEquals(List.of(a, b, gap), root.getChildren());
+        ungroup.apply(false);
+        assertEquals(List.of(a, b), pivot.getChildren());
+        gap.setLocalScale(-1, 2, 3);
+        gap.rotate(.1f, .8f, 0);
+        gap.move(10, 20, 30);
+        var reparent = HierarchyEdit.reparent(List.of(b), gap);
+        reparent.apply(true);
+        samePose(moved, b);
+        reparent.apply(false);
+        assertSame(pivot, b.getParent());
+        samePose(moved, b);
+        assertThrows(IllegalArgumentException.class, () -> HierarchyEdit.reparent(List.of(pivot), b));
+        pivot.setUserData("metadata", true);
+        assertFalse(HierarchyEdit.canUngroup(pivot));
+        gap.setLocalScale(0);
+        assertThrows(IllegalArgumentException.class, () -> HierarchyEdit.reparent(List.of(b), gap));
+        assertSame(pivot, b.getParent());
+    }
+
+    private static void samePose(com.jme3.math.Transform pose, Spatial item) {
+        assertEquals(0, item.getWorldTranslation().distance(pose.getTranslation()), .0001);
+        assertEquals(0, item.getWorldScale().distance(pose.getScale()), .0001);
+        assertEquals(1, Math.abs(item.getWorldRotation().dot(pose.getRotation())), .0001);
+    }
+
     @Test void duplicatesKeepLayerVisibilityAndPrefabsCannotFlattenHiddenObjects() {
         var level = new Node();
         var group = new Node("Group");

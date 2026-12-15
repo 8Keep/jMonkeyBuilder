@@ -25,6 +25,12 @@ record HierarchyOperation(HierarchyEdit edit) implements EditorOperation {
             throw new UncheckedIOException(error);
         }
         scene.selectObjects(List.of());
+        if (diff.rearranged()) {
+            // Existing children still own their light, sound and physics registrations.
+            scene.refreshTree();
+            scene.selectObjects(diff.selection());
+            return;
+        }
         diff.removed().forEach(slot -> scene.notifyRemovedChild(slot.parent(), slot.child()));
         diff.added().forEach(slot -> scene.notifyAddedChild(slot.parent(), slot.child(), slot.index()));
         if (!diff.added().isEmpty()) {
