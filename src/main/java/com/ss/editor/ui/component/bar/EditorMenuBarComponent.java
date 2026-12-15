@@ -8,6 +8,7 @@ import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.scene.Prefabs;
+import com.ss.editor.play.PlaySession;
 import com.ss.editor.preview.GameView;
 import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.component.bar.action.*;
@@ -84,9 +85,13 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         InvalidationListener dirty = observable -> refreshEnabled();
         area.getSelectionModel().selectedItemProperty().addListener((property, before, after) -> {
             if (before != null && before.getUserData() instanceof AbstractSceneFileEditor<?, ?, ?, ?> oldScene) {
-                oldScene.hierarchySelection().removeListener(dirty);
+                oldScene.selectedObjectsProperty().removeListener(dirty);
             }
-            if (hasScene()) sceneEditor().hierarchySelection().addListener(dirty);
+            if (before != null && before.getUserData() instanceof SceneFileEditor oldLevel) {
+                oldLevel.playSession().stateProperty().removeListener(dirty);
+            }
+            if (hasScene()) sceneEditor().selectedObjectsProperty().addListener(dirty);
+            if (level() != null) level().playSession().stateProperty().addListener(dirty);
             if (before != null) ((FileEditor) before.getUserData()).dirtyProperty().removeListener(dirty);
             if (after != null) area.getCurrentEditor().dirtyProperty().addListener(dirty);
             refreshEnabled();
@@ -155,9 +160,12 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         BooleanSupplier levelOpen = () -> level() != null;
         BooleanSupplier linked = () -> level() != null && level().selectedPrefab() != null;
         menu.getItems().addAll(
-                action("Play or stop scene", "F6", () -> level().togglePlay(), levelOpen),
-                action("Pause or resume play", "F7", () -> level().playSession().togglePause(), levelOpen),
-                action("Step paused scene", "Shift+F7", () -> level().playSession().step(), levelOpen),
+                action("Play or stop scene", "F6", () -> level().togglePlay(),
+                        () -> level() != null && level().playSession().state() != PlaySession.State.STOPPING),
+                action("Pause or resume play", "F7", () -> level().playSession().togglePause(),
+                        () -> level() != null && level().playSession().canPause()),
+                action("Step paused scene", "Shift+F7", () -> level().playSession().step(),
+                        () -> level() != null && level().playSession().state() == PlaySession.State.PAUSED),
                 new SeparatorMenuItem(),
                 action("Duplicate selection", "Shortcut+D", () -> sceneEditor().duplicateSelection(), this::hasObjects),
                 action("Delete selection", null, () -> sceneEditor().deleteSelection(), this::hasObjects),

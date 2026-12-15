@@ -79,49 +79,49 @@ public final class TransformBatch {
     }
 
     public void rotate(Vector3f worldAxis, float degrees) {
-        Quaternion rotation = new Quaternion().fromAngleAxis(degrees * FastMath.DEG_TO_RAD, worldAxis);
-        preview(p -> {
-            if (degrees % 360 == 0) return p.local;
-            var position = rotation.mult(p.world.getTranslation().subtract(pivot)).addLocal(pivot);
-            var orientation = rotation.mult(p.world.getRotation());
-            if (p.parent != null) orientation = p.parent.getWorldRotation().inverse().mult(orientation);
-            return p.local.clone().setTranslation(p.localPoint(position)).setRotation(orientation.normalizeLocal());
-        });
+        transform(Vector3f.ZERO, worldAxis, degrees, 1);
     }
 
-    /** Numeric entry applies one similarity transform to the group, then the world offset. */
     public void transform(Vector3f delta, Axis axis, float degrees, float factor) {
-        if (!Float.isFinite(factor) || factor <= 0) throw new IllegalArgumentException("Scale must be positive.");
-        if (factor == 1 && degrees % 360 == 0) {
+        transform(delta, axis.unit, degrees, factor);
+    }
+
+    /** Scale and rotate around the same world pivot, then apply the world offset. */
+    private void transform(Vector3f delta, Vector3f axis, float degrees, float factor) {
+        validateScale(factor);
+        boolean rotate = degrees % 360 != 0;
+        if (!rotate && factor == 1) {
             translate(delta);
             return;
         }
-        var rotation = new Quaternion().fromAngleAxis(degrees * FastMath.DEG_TO_RAD, axis.unit);
+        var rotation = new Quaternion().fromAngleAxis(degrees * FastMath.DEG_TO_RAD, axis);
         preview(p -> {
             var offset = p.world.getTranslation().subtract(pivot).multLocal(factor);
             var position = rotation.mult(offset).addLocal(pivot).addLocal(delta);
-            var orientation = rotation.mult(p.world.getRotation());
-            if (p.parent != null) orientation = p.parent.getWorldRotation().inverse().mult(orientation);
-            return p.local.clone().setTranslation(p.localPoint(position)).setRotation(orientation.normalizeLocal())
-                    .setScale(p.local.getScale().mult(factor));
+            var result = p.local.clone().setTranslation(p.localPoint(position));
+            if (rotate) {
+                var orientation = rotation.mult(p.world.getRotation());
+                if (p.parent != null) orientation = p.parent.getWorldRotation().inverse().mult(orientation);
+                result.setRotation(orientation.normalizeLocal());
+            }
+            result.getScale().multLocal(factor);
+            return result;
         });
     }
 
-    /** Uniform scale moves group origins. Per-axis stretch uses each local basis, avoiding shear. */
-    public void scale(Axis axis, float factor) {
+    private static void validateScale(float factor) {
         if (!Float.isFinite(factor) || factor <= 0) throw new IllegalArgumentException("Scale must be positive.");
+    }
+
+    /** Per-axis stretch uses each local basis, avoiding shear. */
+    public void scale(Axis axis, float factor) {
+        validateScale(factor);
         preview(p -> {
             if (factor == 1) return p.local;
             var transform = p.local.clone();
             var scale = transform.getScale();
-            if (axis != null) {
-                int i = axis.ordinal();
-                scale.set(i, scale.get(i) * factor);
-            } else {
-                scale.multLocal(factor);
-                var point = p.world.getTranslation().subtract(pivot).multLocal(factor).addLocal(pivot);
-                transform.setTranslation(p.localPoint(point));
-            }
+            int i = axis.ordinal();
+            scale.set(i, scale.get(i) * factor);
             return transform;
         });
     }

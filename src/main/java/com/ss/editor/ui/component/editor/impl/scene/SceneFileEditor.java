@@ -285,6 +285,7 @@ public class SceneFileEditor extends
         stepButton.setOnAction(event -> play.step());
         pauseButton.managedProperty().bind(pauseButton.visibleProperty());
         stepButton.managedProperty().bind(stepButton.visibleProperty());
+        FXUtils.addClassesTo(playButton, pauseButton, stepButton, "scene-control");
         container.getChildren().addAll(playButton, pauseButton, stepButton);
     }
 

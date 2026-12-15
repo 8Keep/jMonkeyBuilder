@@ -7,7 +7,9 @@ import com.ss.editor.ui.controller.tree.node.ModelNode;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
+import java.util.List;
 import java.util.function.Consumer;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
@@ -74,7 +76,11 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         treeView.prefWidthProperty().bind(widthProperty());
 
         final MultipleSelectionModel<TreeItem<ModelNode<?>>> selectionModel = treeView.getSelectionModel();
-        selectionModel.getSelectedItems().addListener((javafx.collections.ListChangeListener<TreeItem<ModelNode<?>>>) change -> {
+        selectionModel.selectedItemProperty().addListener((property, before, after) -> {
+            if (selectionModel.getSelectionMode() == SelectionMode.SINGLE) processSelect(after);
+        });
+        selectionModel.getSelectedItems().addListener((ListChangeListener<TreeItem<ModelNode<?>>>) change -> {
+            if (selectionModel.getSelectionMode() != SelectionMode.MULTIPLE) return;
             var items = change.getList();
             processSelect(items.isEmpty() ? null : items.getLast());
         });
@@ -490,13 +496,10 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
             selection.clearSelection();
             return;
         }
-        var item = findItemForValue(tree, createFor(object));
+        var item = reveal(object);
         if (item == null) {
             if (!toggle) selection.clearSelection();
             return;
-        }
-        for (var ancestor = item.getParent(); ancestor != null; ancestor = ancestor.getParent()) {
-            ancestor.setExpanded(true);
         }
         int row = tree.getRow(item);
         if (row < 0) return;
@@ -504,6 +507,29 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         else if (selection.isSelected(row)) selection.clearSelection(row);
         else selection.select(row);
         tree.scrollTo(row);
+    }
+
+    private TreeItem<ModelNode<?>> reveal(Object object) {
+        var item = findItemForValue(getTreeView(), createFor(object));
+        if (item != null) {
+            for (var ancestor = item.getParent(); ancestor != null; ancestor = ancestor.getParent()) {
+                ancestor.setExpanded(true);
+            }
+        }
+        return item;
+    }
+
+    /** Expand all paths before computing row numbers. Expanding an earlier branch shifts later rows. */
+    @FXThread
+    public void selectAll(List<?> objects) {
+        var tree = getTreeView();
+        var selection = tree.getSelectionModel();
+        var items = objects.stream().map(this::reveal).filter(java.util.Objects::nonNull).toList();
+        int[] rows = items.stream().mapToInt(tree::getRow).filter(row -> row >= 0).toArray();
+        selection.clearSelection();
+        if (rows.length == 0) return;
+        selection.selectIndices(rows[0], java.util.Arrays.copyOfRange(rows, 1, rows.length));
+        tree.scrollTo(rows[0]);
     }
 
     /**

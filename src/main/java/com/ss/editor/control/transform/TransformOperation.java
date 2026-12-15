@@ -14,7 +14,7 @@ public record TransformOperation(TransformBatch batch) implements EditorOperatio
         var scene = (AbstractSceneFileEditor<?, ?, ?, ?>) editor;
         ExecutorManager.getInstance().addEditorThreadTask(() -> {
             batch.apply(forward);
-            scene.notifyTransformed(batch.targets().getFirst());
+            scene.notifyTransformed();
         });
     }
 }

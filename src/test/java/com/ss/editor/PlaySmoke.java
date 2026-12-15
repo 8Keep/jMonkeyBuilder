@@ -38,13 +38,21 @@ final class PlaySmoke {
                 if (session.frame() != pausedAt + 1 || session.state() != PlaySession.State.PAUSED) {
                     throw new AssertionError("Step must advance exactly one tick");
                 }
-                command.accept("Pause or resume play");
+                // Three presses can arrive in one input poll. Each must advance the simulation.
+                for (int i = 0; i < 3; i++) command.accept("Step paused scene");
             }
             case 4 -> {
-                if (session.state() != PlaySession.State.RUNNING || session.frame() <= pausedAt + 1) return false;
-                command.accept("Play or stop scene");
+                if (session.frame() < pausedAt + 4) return false;
+                if (session.frame() != pausedAt + 4 || session.state() != PlaySession.State.PAUSED) {
+                    throw new AssertionError("Queued steps must advance exactly three ticks");
+                }
+                command.accept("Pause or resume play");
             }
             case 5 -> {
+                if (session.state() != PlaySession.State.RUNNING || session.frame() <= pausedAt + 4) return false;
+                command.accept("Play or stop scene");
+            }
+            case 6 -> {
                 if (session.active()) return false;
                 if (!editor.isDirty() || !Arrays.equals(saved, Files.readAllBytes(editor.getEditFile()))
                         || editor.getCurrentModel().getChild("Cube").getLocalTranslation().y != 1) {

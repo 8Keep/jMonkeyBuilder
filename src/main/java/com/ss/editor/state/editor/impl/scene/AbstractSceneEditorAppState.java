@@ -590,9 +590,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         updateEditorCamera(tpf);
         updateLightNodes();
         updateAudioNodes();
-        if (drag != null) {
-            drag.update(EDITOR.getInputManager().getCursorPosition(), isControlDown() ? snapping.toggle() : snapping);
-        }
+        updateDrag();
         updateUserSelections();
         updateHandles();
         if (isEditingMode()) {
@@ -1148,7 +1146,20 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      * Finish the transformation of the model.
      */
     @JMEThread
+    private void updateDrag() {
+        if (drag == null) return;
+        try {
+            drag.update(EDITOR.getInputManager().getCursorPosition(), isControlDown() ? snapping.toggle() : snapping);
+        } catch (IllegalArgumentException error) {
+            cancelDrag();
+            EditorUtil.handleException(LOGGER, this, error);
+        }
+    }
+
+    @JMEThread
     private void endTransform() {
+        // A release can arrive in the same input poll as the final pointer movement.
+        updateDrag();
         if (drag == null) return;
         var batch = drag.batch();
         drag = null;
@@ -1169,7 +1180,8 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
     @JMEThread
     private void startTransform() {
-        if (targets.isEmpty() || drag != null || transformToolNode.getParent() == null) return;
+        if (targets.isEmpty() || drag != null || isEditingMode() || transformType == TransformType.NONE
+                || transformToolNode.getParent() == null) return;
         Camera camera = EDITOR.getCamera();
         Vector2f cursor = EDITOR.getInputManager().getCursorPosition();
         var origin = camera.getWorldCoordinates(cursor, 0);

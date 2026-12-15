@@ -1,6 +1,5 @@
 package com.ss.editor.ui.controller.property;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
 import com.ss.editor.ui.FXConstants;
 import com.ss.editor.ui.controller.UpdatableControl;
@@ -13,6 +12,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The component to contains property controls in the editor.
@@ -82,8 +83,10 @@ public abstract class AbstractPropertyEditor<C extends ChangeConsumer> extends S
      * @param object the object
      */
     public void syncFor(@Nullable final Object object) {
-        if (!isNeedUpdate(object)) return;
+        if (isNeedUpdate(object)) syncCurrent();
+    }
 
+    public void syncCurrent() {
         final VBox container = getContainer();
         final ObservableList<Node> children = container.getChildren();
         children.forEach(node -> {

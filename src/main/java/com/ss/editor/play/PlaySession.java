@@ -100,8 +100,12 @@ public final class PlaySession implements AutoCloseable {
         });
     }
 
+    public boolean canPause() {
+        return state() == State.RUNNING || state() == State.PAUSED;
+    }
+
     public void togglePause() {
-        if (state() == State.RUNNING || state() == State.PAUSED) input.println("pause");
+        if (canPause()) input.println("pause");
     }
 
     public void step() {

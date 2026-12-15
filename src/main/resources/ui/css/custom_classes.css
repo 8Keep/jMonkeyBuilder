@@ -301,6 +301,26 @@
     -fx-max-width: -fx-min-width;
 }
 
+.file-editor-toolbar .scene-control {
+    -fx-font-family: "Ubuntu Condensed";
+    -fx-font-size: 14px;
+    -fx-min-height: -var-default-toolbar-button-size;
+    -fx-padding: 0 8;
+    -fx-border-color: -var-border-color;
+    -fx-background-color: -var-button-background-color;
+}
+
+.file-editor-toolbar .scene-control:hover {
+    -fx-border-color: -var-button-hover-border-color;
+    -fx-background-color: -var-button-hover-background-color;
+}
+
+.file-editor-toolbar .scene-control:selected {
+    -fx-background-color: -fx-focus-color;
+    -fx-border-color: -fx-focus-color;
+    -fx-text-fill: -var-font-focused-color;
+}
+
 .file-editor-toolbar-label {
     -fx-min-height: 24px;
     -fx-pref-height: -fx-min-height;

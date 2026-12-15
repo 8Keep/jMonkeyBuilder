@@ -22,7 +22,7 @@ public final class PlayApplication extends SimpleApplication {
     private final SceneSnapshot snapshot;
     private final ConcurrentLinkedQueue<String> commands = new ConcurrentLinkedQueue<>();
     private boolean frozen;
-    private boolean step;
+    private int pendingSteps;
     private boolean announce = true;
     private long frames;
 
@@ -95,11 +95,11 @@ public final class PlayApplication extends SimpleApplication {
         for (String command; (command = commands.poll()) != null; ) {
             switch (command) {
                 case "stop" -> { stop(); return; }
-                case "pause" -> { frozen = !frozen; announce = true; }
-                case "step" -> { frozen = true; step = true; announce = true; }
+                case "pause" -> { frozen = !frozen; pendingSteps = 0; announce = true; }
+                case "step" -> { frozen = true; pendingSteps++; }
             }
         }
-        if (frozen && !step) {
+        if (frozen && pendingSteps == 0) {
             // Keep input and presentation live without ticking app states or spatial controls.
             timer.update();
             inputManager.update(timer.getTimePerFrame());
@@ -107,7 +107,10 @@ public final class PlayApplication extends SimpleApplication {
         } else {
             super.update();
             frames++;
-            step = false;
+            if (pendingSteps > 0) {
+                pendingSteps--;
+                announce = true;
+            }
         }
         if (announce) {
             System.out.println("JMB_PLAY " + (frozen ? "PAUSED " : "RUNNING ") + frames);

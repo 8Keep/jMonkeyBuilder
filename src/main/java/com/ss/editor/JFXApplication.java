@@ -6,11 +6,15 @@ import com.ss.editor.executor.impl.GLTaskExecutor;
 import com.ss.editor.manager.*;
 import com.ss.editor.ui.builder.EditorFXSceneBuilder;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
+import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
+import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.editor.ui.scene.EditorFXScene;
 import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
 import io.tlf.jme.jfx.injfx.input.JfxMouseInput;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.WindowEvent;
@@ -66,6 +70,17 @@ public class JFXApplication extends Application {
             ClasspathManager.getInstance();
             scene.notifyFinishBuild();
             EditorAreaComponent area = scene.findComponent(EditorAreaComponent.ID);
+            Runnable cancelGesture = () -> {
+                if (area.getCurrentEditor() instanceof AbstractSceneFileEditor<?, ?, ?, ?> active) {
+                    active.cancelTransform();
+                }
+            };
+            stage.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) cancelGesture.run();
+            });
+            stage.focusedProperty().addListener((observable, before, focused) -> {
+                if (!focused) cancelGesture.run();
+            });
             stage.setOnCloseRequest(event -> {
                 if (!area.confirmClose()) event.consume();
             });
@@ -96,7 +111,7 @@ public class JFXApplication extends Application {
             if (sceneProcessor != null) {
                 EditorAreaComponent area = scene.findComponent(EditorAreaComponent.ID);
                 area.getTabs().forEach(tab -> {
-                    if (tab.getUserData() instanceof com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor level) {
+                    if (tab.getUserData() instanceof SceneFileEditor level) {
                         level.playSession().close();
                     }
                 });

@@ -54,12 +54,12 @@ class TransformBatchTest {
         near(new Vector3f(1, -1, 0), a.getWorldTranslation());
         near(new Vector3f(1, 1, 0), b.getWorldTranslation());
         near(Vector3f.UNIT_Y, b.getWorldRotation().mult(Vector3f.UNIT_Z));
-        batch.scale(null, 2);
+        batch.transform(Vector3f.ZERO, Axis.Z, 0, 2);
         near(new Vector3f(-1, 0, 0), a.getWorldTranslation());
         near(new Vector3f(3, 0, 0), b.getWorldTranslation());
         batch.scale(Axis.X, .5f);
         near(new Vector3f(.5f, 1, 1), a.getLocalScale());
-        assertThrows(IllegalArgumentException.class, () -> batch.scale(null, 0));
+        assertThrows(IllegalArgumentException.class, () -> batch.scale(Axis.X, 0));
     }
 
     @Test void invalidInputsCannotPartiallyChangeTheGroup() {
@@ -85,11 +85,13 @@ class TransformBatchTest {
         var batch = new TransformBatch(List.of(item));
         var drag = new GizmoDrag(batch, MOVE_TOOL, Axis.X, Quaternion.IDENTITY, cam, new Vector2f(400, 300));
         var snapped = SnapSettings.DEFAULT.toggle();
-        drag.update(new Vector2f(435, 300), snapped);
+        var cursor = new Vector2f(435, 300);
+        drag.update(cursor, snapped);
         near(Vector3f.UNIT_X, item.getLocalTranslation());
-        drag.update(new Vector2f(435, 300), snapped.toggle());
+        drag.update(cursor, snapped.toggle());
         assertEquals(.6736, item.getLocalTranslation().x, .001);
-        drag.update(new Vector2f(365, 300), snapped);
+        cursor.set(365, 300);
+        drag.update(cursor, snapped);
         near(Vector3f.UNIT_X.negate(), item.getLocalTranslation());
         assertEquals(-15, snapped.angle(-7.5f));
         assertEquals(1.1, snapped.factor(1.12f), .0001);

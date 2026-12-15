@@ -19,6 +19,8 @@ public final class GizmoDrag {
     private final Vector2f center;
     private final float orientation;
     private final float pixelsPerUnit;
+    private final Vector2f previous;
+    private SnapSettings previousSnap;
     private float lastAngle;
     private float angle;
 
@@ -28,6 +30,7 @@ public final class GizmoDrag {
         this.axis = axis;
         direction = axis.direction(basis);
         start = cursor.clone();
+        previous = cursor.clone();
         var pivot = batch.pivot();
         var screen = camera.getScreenCoordinates(pivot);
         center = new Vector2f(screen.x, screen.y);
@@ -48,6 +51,10 @@ public final class GizmoDrag {
     }
 
     public void update(Vector2f cursor, SnapSettings snap) {
+        // The input manager reuses the same mutable Vector2f. Copy its values, not its identity.
+        if (cursor.equals(previous) && (previousSnap == null || previousSnap.equals(snap))) return;
+        previous.set(cursor);
+        previousSnap = snap;
         float dx = cursor.x - start.x;
         float dy = cursor.y - start.y;
         float along = projected.x * dx + projected.y * dy;

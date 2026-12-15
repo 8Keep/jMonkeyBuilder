@@ -78,6 +78,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -277,9 +279,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public AbstractSceneFileEditor() {
         this.editorAppState = createEditorAppState();
         this.operationControl = new UndoRedoOperationControl(this);
-        getPage().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE) cancelTransform();
-        });
         this.statsAppState = new StatsAppState(statsContainer);
         addEditorState(editorAppState);
         addEditorState(statsAppState);
@@ -931,7 +930,12 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     protected void updateSelection(@Nullable final Spatial spatial) {
 
         Array<Spatial> selection = ArrayFactory.newArray(Spatial.class);
-        var items = hierarchySelection();
+        var items = getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems();
+        var objects = items.stream().filter(java.util.Objects::nonNull).map(item -> item.getValue().getElement())
+                .filter(Spatial.class::isInstance).map(Spatial.class::cast)
+                .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s))
+                .toList();
+        selectedObjects.set(TransformBatch.roots(objects));
         if (items.size() > 1) {
             selectedObjects().forEach(selection::add);
         } else if (spatial != null) {
@@ -941,22 +945,24 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         editorAppState.updateSelection(selection);
     }
 
-    /** Structural edits operate on the highest selected ancestor once. Never remove the document root. */
-    public javafx.collections.ObservableList<javafx.scene.control.TreeItem<ModelNode<?>>> hierarchySelection() {
-        return getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems();
+    private final ReadOnlyObjectWrapper<List<Spatial>> selectedObjects = new ReadOnlyObjectWrapper<>(List.of());
+
+    public ReadOnlyObjectProperty<List<Spatial>> selectedObjectsProperty() {
+        return selectedObjects.getReadOnlyProperty();
     }
 
+    /** Structural edits operate on the highest selected ancestor once. Never remove the document root. */
     public List<Spatial> selectedObjects() {
-        var items = hierarchySelection();
-        return TransformBatch.roots(items.stream().filter(java.util.Objects::nonNull).map(item -> item.getValue().getElement())
-                .filter(Spatial.class::isInstance).map(Spatial.class::cast)
-                .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s))
-                .toList());
+        return selectedObjects.get();
     }
 
     public void selectObjects(List<Spatial> objects) {
-        if (objects.isEmpty()) notifySelected(null);
-        for (int i = 0; i < objects.size(); i++) selectFromViewport(objects.get(i), i > 0);
+        setIgnoreCameraMove(true);
+        try {
+            getModelNodeTree().selectAll(objects);
+        } finally {
+            setIgnoreCameraMove(false);
+        }
     }
 
     public void duplicateSelection() {
@@ -992,7 +998,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public void commitTransform(TransformBatch batch) {
         if (!batch.changed()) return;
         operationControl.recordApplied(new TransformOperation(batch));
-        notifyTransformed(batch.targets().getFirst());
+        notifyTransformed();
     }
 
     public SceneSnapshot snapshot() throws IOException {
@@ -1194,6 +1200,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         localButton = new ToggleButton("Local");
         localButton.setTooltip(new Tooltip("Use the first selected object's axes for translation and rotation"));
         localButton.setOnAction(event -> setLocalAxes(localButton.isSelected()));
+        FXUtils.addClassesTo(snapButton, localButton, "scene-control");
         selectionCount = new Label();
         container.getChildren().addAll(snapButton, localButton, selectionCount);
     }
@@ -1460,31 +1467,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         if (editorState != null) editorState.setShowStatistics(newValue);
     }
 
-    /**
-     * Notify about transformed the object.
-     *
-     * @param spatial the spatial
-     */
+    /** A group gesture updates the inspector once, regardless of which member has focus. */
     @FromAnyThread
-    public void notifyTransformed(@NotNull final Spatial spatial) {
-        EXECUTOR_MANAGER.addFXTask(() -> notifyTransformedImpl(spatial));
-    }
-
-    /**
-     * Notify about transformed the object.
-     */
-    private void notifyTransformedImpl(@NotNull final Spatial spatial) {
-
-        Object toUpdate = spatial;
-
-        if (spatial instanceof EditorLightNode) {
-            toUpdate = ((EditorLightNode) spatial).getLight();
-        } else if (spatial.getParent() instanceof EditorAudioNode) {
-            toUpdate = ((EditorAudioNode) spatial.getParent()).getAudioNode();
-        }
-
-        final ModelPropertyEditor modelPropertyEditor = getModelPropertyEditor();
-        modelPropertyEditor.syncFor(toUpdate);
+    public void notifyTransformed() {
+        EXECUTOR_MANAGER.addFXTask(() -> getModelPropertyEditor().syncCurrent());
     }
 
     @NotNull
