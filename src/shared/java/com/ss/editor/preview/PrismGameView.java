@@ -7,6 +7,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Spatial;
+import com.ss.editor.extension.loader.SceneLoader;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.play.SceneSnapshot;
 import com.sun.prism.es2.SharedTextureView;
@@ -40,6 +41,7 @@ public final class PrismGameView implements GameView {
     private static Spatial load(SceneSnapshot snapshot) {
         try (snapshot) {
             var assets = new DesktopAssetManager(true);
+            SceneLoader.register(assets);
             assets.registerLocator(snapshot.project().toString(), FileLocator.class);
             var loader = new BinaryImporter();
             loader.setAssetManager(assets);

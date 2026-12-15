@@ -3,7 +3,9 @@ package com.ss.editor.model.scene;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.asset.DesktopAssetManager;
 import com.ss.editor.util.LayerVisibility;
+import com.ss.editor.extension.loader.SceneLoader;
 import com.ss.editor.extension.scene.SceneLayer;
+import com.ss.editor.extension.scene.SceneNode;
 import com.jme3.asset.ModelKey;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.export.binary.BinaryExporter;
@@ -91,6 +93,37 @@ class HierarchyEditTest {
         assertThrows(AssetNotFoundException.class, () -> Prefabs.refresh(assets, level));
         assertSame(a, first.getChild(0));
         assertSame(b, second.getChild(0));
+    }
+
+    @Test void coldSceneLoadResumesAfterEachNestedModel() throws IOException {
+        var exporter = BinaryExporter.getInstance();
+        var key = new ModelKey("tower.j3o");
+        exporter.save(new Node("Roof"), root.resolve(key.getName()).toFile());
+        var block = new Node("Block");
+        block.attachChild(new AssetLinkNode(key));
+        block.attachChild(new Node("Road"));
+        var blockKey = new ModelKey("block.j3o");
+        exporter.save(block, root.resolve(blockKey.getName()).toFile());
+        var scene = new SceneNode();
+        scene.attachChild(new AssetLinkNode(blockKey));
+        scene.attachChild(new AssetLinkNode(key));
+        scene.attachChild(new AssetLinkNode(blockKey));
+        scene.attachChild(new Node("Last sibling"));
+        exporter.save(scene, root.resolve("level.j3s").toFile());
+
+        // Use the editor's actual asset loader with no models cached, including the outer scene.
+        var assets = new DesktopAssetManager();
+        assets.registerLocator(root.toString(), FileLocator.class);
+        SceneLoader.register(assets);
+        var loaded = (SceneNode) assets.loadAsset(new ModelKey("level.j3s"));
+        assertEquals(4, loaded.getQuantity());
+        assertEquals("Last sibling", loaded.getChild(3).getName());
+        for (int i : new int[]{0, 2}) {
+            var instance = (AssetLinkNode) loaded.getChild(i);
+            assertNotNull(instance.getChild("Roof"));
+            assertNotNull(instance.getChild("Road"));
+        }
+        assertNotNull(((AssetLinkNode) loaded.getChild(1)).getChild("Roof"));
     }
 
     @Test void linkedSubtreeRoundTripsInAnUnmodifiedJmeLoader() throws IOException {
