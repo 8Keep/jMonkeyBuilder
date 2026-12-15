@@ -65,12 +65,7 @@ public class MaterialFileEditorState extends AbstractEditorState {
      * @param bucketType the bucket type.
      */
     public void setBucketType(@NotNull final RenderQueue.Bucket bucketType) {
-        final boolean changed = getBucketTypeId() != bucketType.ordinal();
         this.bucketTypeId = bucketType.ordinal();
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -97,12 +92,7 @@ public class MaterialFileEditorState extends AbstractEditorState {
      * @param openedTool the opened tool.
      */
     public void setOpenedTool(final int openedTool) {
-        final boolean changed = getOpenedTool() != openedTool;
         this.openedTool = openedTool;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -120,12 +110,7 @@ public class MaterialFileEditorState extends AbstractEditorState {
      * @param modelType the model type.
      */
     public void setModelType(@NotNull final MaterialEditorAppState.ModelType modelType) {
-        final boolean changed = getModelType() != modelType.ordinal();
         this.modelType = modelType.ordinal();
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -143,12 +128,7 @@ public class MaterialFileEditorState extends AbstractEditorState {
      * @param lightEnable true if the light is enabled.
      */
     public void setLightEnable(final boolean lightEnable) {
-        final boolean changed = isLightEnable() != lightEnable;
         this.lightEnable = lightEnable;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     @Override

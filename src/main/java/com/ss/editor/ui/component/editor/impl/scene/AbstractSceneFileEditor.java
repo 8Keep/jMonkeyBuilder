@@ -42,7 +42,6 @@ import com.ss.editor.ui.component.editing.EditingComponentContainer;
 import com.ss.editor.ui.component.editing.terrain.TerrainEditingComponent;
 import com.ss.editor.ui.component.editor.impl.AbstractFileEditor;
 import com.ss.editor.ui.component.editor.scripting.EditorScriptingComponent;
-import com.ss.editor.ui.component.editor.state.EditorState;
 import com.ss.editor.ui.component.editor.state.impl.AbstractModelFileEditorState;
 import com.ss.editor.ui.component.split.pane.EditorToolSplitPane;
 import com.ss.editor.ui.component.tab.EditorToolComponent;
@@ -71,7 +70,6 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import com.ss.editor.ui.component.editor.ViewportPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -487,7 +485,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         final Workspace currentWorkspace = notNull(workspaceManager.getCurrentWorkspace(),
                 "Current workspace can't be null.");
 
-        editorState = currentWorkspace.getEditorState(getEditFile(), getStateConstructor());
+        editorState = currentWorkspace.getEditorState(getEditFile(), defaultState());
         mainSplitContainer.updateFor(editorState);
         gridButton.setSelected(editorState.isEnableGrid());
         statisticsButton.setSelected(editorState.isShowStatistics());
@@ -831,13 +829,8 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         }
     }
 
-    /**
-     * Gets state constructor.
-     *
-     * @return the state constructor
-     */
     @NotNull
-    protected abstract Supplier<EditorState> getStateConstructor();
+    protected abstract ES defaultState();
 
     /**
      * Handle the selected object from the Tree.

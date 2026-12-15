@@ -1,7 +1,5 @@
 package com.ss.editor.ui.component.editor.state.impl;
 
-import static java.lang.Math.abs;
-
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.ss.editor.config.EditorConfig;
@@ -29,12 +27,6 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * The constant EDITOR_CONFIG.
      */
     protected static final EditorConfig EDITOR_CONFIG = EditorConfig.getInstance();
-
-    /**
-     * The change handler.
-     */
-    @Nullable
-    protected transient volatile Runnable changeHandler;
 
     /**
      * The camera location.
@@ -80,33 +72,13 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
     }
 
     @Override
-    public void setChangeHandler(@Nullable final Runnable changeHandler) {
-        this.changeHandler = changeHandler;
-    }
-
-    /**
-     * Gets change handler.
-     *
-     * @return the change handler.
-     */
-    @Nullable
-    protected Runnable getChangeHandler() {
-        return changeHandler;
-    }
-
-    @Override
     public int getToolWidth() {
         return toolWidth;
     }
 
     @Override
     public void setToolWidth(final int toolWidth) {
-        final boolean changed = abs(getToolWidth() - toolWidth) > 3;
         this.toolWidth = toolWidth;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     @Override
@@ -116,12 +88,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
 
     @Override
     public void setToolCollapsed(final boolean toolCollapsed) {
-        final boolean changed = isToolCollapsed() != toolCollapsed;
         this.toolCollapsed = toolCollapsed;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -130,12 +97,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * @param cameraHRotation the new horizontal rotation.
      */
     public void setCameraHRotation(final float cameraHRotation) {
-        final boolean changed = getCameraHRotation() != cameraHRotation;
         this.cameraHRotation = cameraHRotation;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -153,12 +115,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * @param cameraLocation the new camera position.
      */
     public void setCameraLocation(@NotNull final Vector3f cameraLocation) {
-        final boolean changed = !Objects.equals(getCameraLocation(), cameraLocation);
         getCameraLocation().set(cameraLocation);
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -178,12 +135,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * @param cameraTDistance the new camera zoom.
      */
     public void setCameraTDistance(final float cameraTDistance) {
-        final boolean changed = getCameraTDistance() != cameraTDistance;
         this.cameraTDistance = cameraTDistance;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -201,12 +153,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * @param cameraVRotation the new vertical rotation.
      */
     public void setCameraVRotation(final float cameraVRotation) {
-        final boolean changed = getCameraVRotation() != cameraVRotation;
         this.cameraVRotation = cameraVRotation;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**

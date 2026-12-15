@@ -38,12 +38,7 @@ public class SceneFileEditorState extends AbstractModelFileEditorState {
      * @param showedLight true if the light is showed.
      */
     public void setShowedLight(final boolean showedLight) {
-        final boolean changed = isShowedLight() != showedLight;
         this.showedLight = showedLight;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -61,12 +56,7 @@ public class SceneFileEditorState extends AbstractModelFileEditorState {
      * @param showedAudio true if the audio is showed.
      */
     public void setShowedAudio(final boolean showedAudio) {
-        final boolean changed = isShowedAudio() != showedAudio;
         this.showedAudio = showedAudio;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**

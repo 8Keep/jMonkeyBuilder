@@ -478,7 +478,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
         final Workspace currentWorkspace = notNull(workspaceManager.getCurrentWorkspace(),
                 "Current workspace can't be null.");
 
-        editorState = currentWorkspace.getEditorState(getEditFile(), MaterialFileEditorState::new);
+        editorState = currentWorkspace.getEditorState(getEditFile(), new MaterialFileEditorState());
 
         switch (ModelType.valueOf(editorState.getModelType())) {
             case BOX:

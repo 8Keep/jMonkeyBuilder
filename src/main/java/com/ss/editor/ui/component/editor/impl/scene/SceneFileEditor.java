@@ -18,7 +18,6 @@ import com.ss.editor.state.editor.impl.scene.SceneEditorAppState;
 import com.ss.editor.ui.Icons;
 import com.ss.editor.ui.component.editor.EditorDescription;
 import com.ss.editor.ui.component.editor.impl.AbstractFileEditor;
-import com.ss.editor.ui.component.editor.state.EditorState;
 import com.ss.editor.ui.component.editor.state.impl.SceneFileEditorState;
 import com.ss.editor.ui.component.tab.EditorToolComponent;
 import com.ss.editor.ui.controller.app.state.list.AppStateList;
@@ -34,7 +33,6 @@ import com.ss.editor.util.MaterialUtils;
 import com.ss.rlib.ui.util.FXUtils;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.function.Supplier;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
@@ -486,8 +484,8 @@ public class SceneFileEditor extends
 
     @NotNull
     @Override
-    protected Supplier<EditorState> getStateConstructor() {
-        return SceneFileEditorState::new;
+    protected SceneFileEditorState defaultState() {
+        return new SceneFileEditorState();
     }
 
     /**

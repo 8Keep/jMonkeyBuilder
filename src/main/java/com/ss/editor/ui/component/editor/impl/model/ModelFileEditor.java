@@ -18,7 +18,6 @@ import com.ss.editor.ui.Icons;
 import com.ss.editor.ui.component.editor.EditorDescription;
 import com.ss.editor.ui.component.editor.impl.AbstractFileEditor;
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
-import com.ss.editor.ui.component.editor.state.EditorState;
 import com.ss.editor.ui.component.editor.state.impl.ModelFileEditorState;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.util.DynamicIconSupport;
@@ -28,7 +27,6 @@ import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 import java.nio.file.Path;
-import java.util.function.Supplier;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
@@ -162,8 +160,8 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
 
     @NotNull
     @Override
-    protected Supplier<EditorState> getStateConstructor() {
-        return ModelFileEditorState::new;
+    protected ModelFileEditorState defaultState() {
+        return new ModelFileEditorState();
     }
 
     @Override

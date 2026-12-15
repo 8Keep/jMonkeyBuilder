@@ -47,12 +47,7 @@ public class ModelFileEditorState extends AbstractModelFileEditorState {
      * @param skyType the sky type.
      */
     public void setSkyType(final int skyType) {
-        final boolean changed = getSkyType() != skyType;
         this.skyType = skyType;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**
@@ -61,12 +56,7 @@ public class ModelFileEditorState extends AbstractModelFileEditorState {
      * @param enableLight true if the light is enabled.
      */
     public void setEnableLight(final boolean enableLight) {
-        final boolean changed = isEnableLight() != enableLight;
         this.enableLight = enableLight;
-        final Runnable changeHandler = getChangeHandler();
-        if (changed && changeHandler != null) {
-            changeHandler.run();
-        }
     }
 
     /**

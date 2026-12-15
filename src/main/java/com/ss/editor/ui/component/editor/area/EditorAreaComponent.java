@@ -161,17 +161,12 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
 
     private void relocate(Path from, Path to) {
         var workspace = workspaces.getCurrentWorkspace();
+        if (workspace != null) workspace.relocate(from, to);
         for (Tab tab : getTabs()) {
             var editor = editorOf(tab);
-            Path before = editor.getEditFile();
-            if (!before.startsWith(from)) continue;
+            if (!editor.getEditFile().startsWith(from)) continue;
             editor.onMoved(from, to);
             updateTitle(tab, editor);
-            if (workspace != null) {
-                workspace.removeOpenedFile(before);
-                workspace.addOpenedFile(editor.getEditFile(), editor);
-                if (editor == getCurrentEditor()) workspace.updateCurrentEditedFile(editor.getEditFile());
-            }
         }
     }
 
@@ -295,7 +290,7 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
         getTabs().add(tab);
         if (select) getSelectionModel().select(tab);
         var workspace = workspaces.getCurrentWorkspace();
-        if (workspace != null) workspace.addOpenedFile(file, editor);
+        if (workspace != null) workspace.addOpenedFile(file, editor.getDescription().id());
     }
 
     private static void updateTitle(Tab tab, FileEditor editor) {

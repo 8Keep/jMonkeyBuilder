@@ -85,23 +85,8 @@ public interface FileEditor {
     default void onClosed() {
     }
 
-    /**
-     * Notify about renamed files.
-     *
-     * @param prevFile the prev file
-     * @param newFile  the new file
-     */
-    default void onRenamed(@NotNull final Path prevFile, @NotNull final Path newFile) {
-    }
-
-    /**
-     * Notify about moved file.
-     *
-     * @param prevFile the prev file
-     * @param newFile  the new file
-     */
-    default void onMoved(@NotNull final Path prevFile, @NotNull final Path newFile) {
-    }
+    /** Follow a move or rename of this document or one of its parent folders. */
+    void onMoved(Path from, Path to);
 
     /**
      * Gets description.

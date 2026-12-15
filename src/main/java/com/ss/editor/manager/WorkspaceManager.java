@@ -62,7 +62,6 @@ public final class WorkspaceManager {
     }
 
     private static Workspace initialize(Workspace workspace, Path folder) {
-        workspace.notifyRestored();
         workspace.setAssetFolder(folder);
         return workspace;
     }

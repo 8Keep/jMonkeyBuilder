@@ -133,11 +133,6 @@ public class AssetComponent extends VBox implements ScreenComponent {
 
         final ResourceTree resourceTree = getResourceTree();
         resourceTree.notifyDeleted(file);
-
-        final WorkspaceManager workspaceManager = WorkspaceManager.getInstance();
-        final Workspace workspace = workspaceManager.getCurrentWorkspace();
-        if (workspace == null) return;
-        workspace.removeEditorState(file);
     }
 
     /**
@@ -190,8 +185,7 @@ public class AssetComponent extends VBox implements ScreenComponent {
         final Workspace workspace = workspaceManager.getCurrentWorkspace();
 
         if (finished && workspace != null) {
-            final Array<Path> expandedFolders = workspace.getExpandedAbsoluteFolders();
-            expandedFolders.forEach(getResourceTree()::markExpand);
+            workspace.getExpandedAbsoluteFolders().forEach(getResourceTree()::markExpand);
         }
 
         if (finished) {
@@ -229,14 +223,13 @@ public class AssetComponent extends VBox implements ScreenComponent {
         final Workspace workspace = workspaceManager.getCurrentWorkspace();
         if (workspace == null) return;
 
-        final Array<Path> expanded = ArrayFactory.newArray(Path.class);
         final Array<TreeItem<ResourceElement>> allItems = UIUtils.getAllItems(tree);
-        allItems.stream().filter(TreeItem::isExpanded)
+        var expanded = allItems.stream().filter(TreeItem::isExpanded)
                 .filter(treeItem -> !treeItem.isLeaf())
                 .map(TreeItem::getValue)
                 .filter(FolderElement.class::isInstance)
                 .map(ResourceElement::getFile)
-                .forEach(expanded::add);
+                .toList();
 
         workspace.updateExpandedFolders(expanded);
     }

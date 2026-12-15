@@ -327,37 +327,9 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     }
 
     @Override
-    public void onRenamed(@NotNull final Path prevFile, @NotNull final Path newFile) {
-        notifyChangedEditedFile(prevFile, newFile);
-    }
-
-    @Override
-    public void onMoved(@NotNull final Path prevFile, final @NotNull Path newFile) {
-        notifyChangedEditedFile(prevFile, newFile);
-    }
-
-    /**
-     * Notify about changed the edited file.
-     *
-     * @param prevFile the prev file.
-     * @param newFile  the new file.
-     */
     @FXThread
-    private void notifyChangedEditedFile(final @NotNull Path prevFile, final @NotNull Path newFile) {
-
-        final Path editFile = getEditFile();
-
-        if (editFile.equals(prevFile)) {
-            setEditFile(newFile);
-            return;
-        }
-
-        if (!editFile.startsWith(prevFile)) return;
-
-        final Path relativeFile = editFile.subpath(prevFile.getNameCount(), editFile.getNameCount());
-        final Path resultFile = newFile.resolve(relativeFile);
-
-        setEditFile(resultFile);
+    public void onMoved(Path from, Path to) {
+        setEditFile(to.resolve(from.relativize(getEditFile())));
     }
 
     /**
