@@ -1,82 +1,41 @@
 package com.ss.editor.ui.component.asset.tree.context.menu.action;
 
 import com.ss.editor.JFXApplication;
-import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
-import com.ss.editor.file.delete.handler.FileDeleteHandler;
-import com.ss.editor.file.delete.handler.FileDeleteHandlerFactory;
+import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.ui.Icons;
 import com.ss.editor.ui.component.asset.tree.resource.ResourceElement;
-import com.ss.editor.ui.dialog.ConfirmDialog;
-import com.ss.editor.ui.scene.EditorFXScene;
-import javafx.scene.control.MenuItem;
-import javafx.scene.image.ImageView;
-import org.jetbrains.annotations.NotNull;
-import com.ss.rlib.util.FileUtils;
-import com.ss.rlib.util.array.Array;
-
+import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
+import com.ss.editor.util.EditorUtil;
+import java.io.IOException;
 import java.nio.file.Path;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
 
-/**
- * The action for deleting a file.
- *
- * @author JavaSaBr
- */
-public class DeleteFileAction extends MenuItem {
-
-    @NotNull
-    private static final JFXApplication JFX_APPLICATION = JFXApplication.getInstance();
-
-    /**
-     * The node in the tree.
-     */
-    @NotNull
-    private final ResourceElement element;
-
-    /**
-     * Instantiates a new Delete file action.
-     *
-     * @param element the element
-     */
-    public DeleteFileAction(@NotNull final ResourceElement element) {
-        this.element = element;
-        setText(Messages.ASSET_COMPONENT_RESOURCE_TREE_CONTEXT_MENU_DELETE_FILE);
-        setOnAction(event -> processDelete());
-        setGraphic(new ImageView(Icons.REMOVE_12));
+/** Deleting a model never deletes materials that other models might share. */
+public final class DeleteFileAction extends MenuItem {
+    public DeleteFileAction(ResourceElement element) {
+        super("Move to editor trash…", new ImageView(Icons.REMOVE_12));
+        setOnAction(event -> remove(element.getFile()));
     }
 
-    /**
-     * Handle deleting.
-     */
-    private void processDelete() {
-
-        final EditorConfig editorConfig = EditorConfig.getInstance();
-        final Path currentAsset = editorConfig.getCurrentAsset();
-        if (currentAsset == null) return;
-
-        final Path file = element.getFile();
-
-        if (currentAsset.equals(file)) {
-            //TODO нужно варнинг показать
-            return;
+    private void remove(Path file) {
+        Path root = EditorConfig.getInstance().getCurrentAsset();
+        if (root == null || file.equals(root) || !file.startsWith(root)) return;
+        var scene = JFXApplication.getInstance().getScene();
+        EditorAreaComponent area = scene.findComponent(EditorAreaComponent.ID);
+        var move = new ButtonType("Move to trash");
+        var dialog = new Alert(Alert.AlertType.CONFIRMATION,
+                "Use File → Restore deleted asset to recover it. Referenced files stay in the project.",
+                ButtonType.CANCEL, move);
+        dialog.initOwner(scene.getWindow());
+        dialog.setHeaderText("Move " + root.relativize(file) + " to the editor trash?");
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != move || !area.confirmRemoval(file)) return;
+        try {
+            WorkspaceManager.trash(root).move(file);
+            area.closeRemoved(file);
+        } catch (IOException error) {
+            EditorUtil.handleException(null, this, error);
         }
-
-        String question = Messages.ASSET_COMPONENT_RESOURCE_TREE_CONTEXT_MENU_DELETE_FILE_QUESTION;
-        question = question.replace("%file_name%", file.getFileName().toString());
-
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-        final ConfirmDialog confirmDialog = new ConfirmDialog(result -> handle(file, result));
-        confirmDialog.show(scene.getWindow());
-    }
-
-    /**
-     * Handle the answer.
-     */
-    private void handle(@NotNull final Path file, @NotNull final Boolean result) {
-        if (!result) return;
-        final Array<FileDeleteHandler> handlers = FileDeleteHandlerFactory.findFor(file);
-        handlers.forEach(file, FileDeleteHandler::preDelete);
-        FileUtils.delete(file);
-        handlers.forEach(file, FileDeleteHandler::postDelete);
     }
 }

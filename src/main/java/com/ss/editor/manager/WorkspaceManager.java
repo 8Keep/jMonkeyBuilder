@@ -2,6 +2,7 @@ package com.ss.editor.manager;
 
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.file.AtomicFiles;
+import com.ss.editor.file.AssetTrash;
 import com.ss.editor.model.workspace.Workspace;
 import com.ss.editor.util.EditorUtil;
 import java.io.IOException;
@@ -29,6 +30,11 @@ public final class WorkspaceManager {
     public synchronized Workspace getCurrentWorkspace() {
         Path folder = EditorConfig.getInstance().getCurrentAsset();
         return folder == null ? null : workspaces.computeIfAbsent(folder, this::load);
+    }
+
+    public static AssetTrash trash(Path folder) {
+        Path state = stateFile(folder);
+        return new AssetTrash(folder, state.resolveSibling(state.getFileName() + ".trash"));
     }
 
     static Path stateFile(Path folder) {

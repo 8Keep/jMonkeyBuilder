@@ -115,6 +115,14 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
         return choice == discard || (choice == save && editors.stream().allMatch(FileEditor::save));
     }
 
+    public boolean confirmRemoval(Path path) {
+        return confirmClose(dirtyEditors().stream().filter(editor -> editor.getEditFile().startsWith(path)).toList());
+    }
+
+    public void closeRemoved(Path path) {
+        getTabs().removeIf(tab -> editorOf(tab).getEditFile().startsWith(path));
+    }
+
     public void closeCurrent() {
         var current = getCurrentEditor();
         if (current == null || (current.isDirty() && !confirmClose(List.of(current)))) return;

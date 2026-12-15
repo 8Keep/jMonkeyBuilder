@@ -5,6 +5,12 @@ import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
+import com.ss.editor.manager.WorkspaceManager;
+import com.ss.editor.util.EditorUtil;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.component.bar.action.*;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
@@ -42,6 +48,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Save", "Shortcut+S", () -> area.getCurrentEditor().save(),
                         () -> area.getCurrentEditor() != null && area.getCurrentEditor().isDirty()),
                 action("Save all", "Shortcut+Shift+S", area::saveAll, () -> !area.getTabs().isEmpty()),
+                action("Restore deleted asset", "Shortcut+Shift+T", this::restore, this::hasProject),
                 action("Close tab", "Shortcut+W", area::closeCurrent, () -> area.getCurrentEditor() != null),
                 action("Close all", "Shortcut+Shift+W", area::closeAll, () -> !area.getTabs().isEmpty()),
                 new SeparatorMenuItem(), new ExitAction());
@@ -128,6 +135,27 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
             menu.getItems().add(option);
         }
         return menu;
+    }
+
+    private void restore() {
+        var trash = WorkspaceManager.trash(EditorConfig.getInstance().getCurrentAsset());
+        var time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+        var entries = ExecutorManager.getInstance().supplyAsync(() -> {
+            try {
+                return trash.entries().stream().map(entry -> new Result(entry.original().toString(),
+                        time.format(entry.removed()), () -> {
+                            try {
+                                trash.restore(entry);
+                            } catch (IOException error) {
+                                EditorUtil.handleException(null, this, error);
+                            }
+                        })).toList();
+            } catch (IOException error) {
+                throw new UncheckedIOException(error);
+            }
+        });
+        new SearchPalette(getScene().getWindow(), "Restore deleted asset", "Search the editor trash…",
+                query -> entries.thenApply(items -> items.stream().filter(item -> item.matches(query)).toList())).show();
     }
 
     private void quickOpen() {
