@@ -1,413 +1,135 @@
 package com.ss.editor.manager;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.texture.Texture;
-import com.ss.editor.Editor;
-import com.ss.editor.FileExtensions;
-import com.ss.editor.annotation.FXThread;
-import com.ss.editor.config.Config;
+import com.ss.editor.file.AtomicFiles.Revision;
 import com.ss.editor.file.reader.DDSReader;
 import com.ss.editor.file.reader.TGAReader;
 import com.ss.editor.ui.Icons;
-import com.ss.editor.ui.event.FXEventManager;
-import com.ss.editor.ui.event.impl.DeletedFileEvent;
-import com.ss.editor.util.EditorUtil;
-import com.ss.rlib.logging.Logger;
-import com.ss.rlib.logging.LoggerManager;
-import com.ss.rlib.util.FileUtils;
-import com.ss.rlib.util.StringUtils;
-import com.ss.rlib.util.Utils;
-import com.ss.rlib.util.array.Array;
-import com.ss.rlib.util.array.ArrayFactory;
-import com.ss.rlib.util.dictionary.DictionaryFactory;
-import com.ss.rlib.util.dictionary.ObjectDictionary;
-import java.awt.*;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.metadata.IIOMetadata;
-import javax.imageio.stream.ImageInputStream;
-import jme3tools.converters.ImageToAwt;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import static com.ss.editor.util.EditorUtil.getAssetFile;
-import static com.ss.editor.util.EditorUtil.toAssetPath;
-import static com.ss.rlib.util.ObjectUtils.notNull;
-import static java.awt.Image.SCALE_DEFAULT;
 
-/**
- * The class to manage previews of images to JavaFX
- *
- * @author JavaSaBr
- */
-public class JavaFXImageManager {
+import static com.ss.editor.FileExtensions.*;
 
-    @NotNull
-    private static final Logger LOGGER = LoggerManager.getLogger(JavaFXImageManager.class);
+/** Worker-side decoding with a bounded cache. No disk intermediates or full-resolution FX copies. */
+public final class JavaFXImageManager {
+    private static final JavaFXImageManager INSTANCE = new JavaFXImageManager();
+    private static final System.Logger LOG = System.getLogger(JavaFXImageManager.class.getName());
+    private static final Set<String> FX = Set.of(IMAGE_PNG, IMAGE_JPG, IMAGE_JPEG, IMAGE_GIF, IMAGE_BMP);
+    private static final Set<String> OTHER = Set.of(IMAGE_TGA, IMAGE_DDS, IMAGE_HDR, IMAGE_TIFF);
+    private static final Object REQUEST = new Object();
+    private static final long PIXEL_BUDGET = 8L * 1024 * 1024;
 
-    @NotNull
-    private static final FXEventManager FX_EVENT_MANAGER = FXEventManager.getInstance();
+    private record Key(Path file, Revision revision, int width, int height) {}
 
-    @NotNull
-    private static final String PREVIEW_CACHE_FOLDER = "preview-cache";
+    private final LinkedHashMap<Key, Image> cache = new LinkedHashMap<>(64, .75f, true);
+    private long pixels;
 
-    @NotNull
-    private static final Array<String> FX_FORMATS = ArrayFactory.newArray(String.class);
+    private JavaFXImageManager() {}
 
-    @NotNull
-    private static final Array<String> JME_FORMATS = ArrayFactory.newArray(String.class);
+    public static JavaFXImageManager getInstance() { return INSTANCE; }
 
-    @NotNull
-    private static final Array<String> IMAGE_IO_FORMATS = ArrayFactory.newArray(String.class);
-
-    @NotNull
-    private static final Array<String> IMAGE_FORMATS = ArrayFactory.newArray(String.class);
-
-    static {
-        FX_FORMATS.add(FileExtensions.IMAGE_PNG);
-        FX_FORMATS.add(FileExtensions.IMAGE_JPG);
-        FX_FORMATS.add(FileExtensions.IMAGE_JPEG);
-        FX_FORMATS.add(FileExtensions.IMAGE_GIF);
-
-        JME_FORMATS.add(FileExtensions.IMAGE_BMP);
-
-        IMAGE_IO_FORMATS.add(FileExtensions.IMAGE_HDR);
-        IMAGE_IO_FORMATS.add(FileExtensions.IMAGE_TIFF);
-
-        IMAGE_FORMATS.addAll(FX_FORMATS);
-        IMAGE_FORMATS.addAll(JME_FORMATS);
-        IMAGE_FORMATS.addAll(IMAGE_IO_FORMATS);
-        IMAGE_FORMATS.add(FileExtensions.IMAGE_TGA);
-        IMAGE_FORMATS.add(FileExtensions.IMAGE_DDS);
+    private static String extension(Path file) {
+        String name = file.getFileName().toString();
+        return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
     }
 
-    /**
-     * Is image boolean.
-     *
-     * @param file the file
-     * @return true if the file is image.
-     */
-    public static boolean isImage(@Nullable final Path file) {
-        if (file == null) return false;
-        final String extension = FileUtils.getExtension(file);
-        return IMAGE_FORMATS.contains(extension);
+    public static boolean isImage(Path file) {
+        if (file == null || file.getFileName() == null) return false;
+        String extension = extension(file);
+        return FX.contains(extension) || OTHER.contains(extension);
     }
 
-    @Nullable
-    private static JavaFXImageManager instance;
-
-    /**
-     * Gets instance.
-     *
-     * @return the instance
-     */
-    @NotNull
-    public static JavaFXImageManager getInstance() {
-        if (instance == null) instance = new JavaFXImageManager();
-        return instance;
+    /** Clear any pending request before reusing a cell for a different kind of asset. */
+    public void clear(ImageView view) {
+        view.getProperties().remove(REQUEST);
+        view.setImage(null);
     }
 
-    /**
-     * The metadatas cache.
-     */
-    @NotNull
-    private final ObjectDictionary<Path, IIOMetadata> iioMetadatas;
-
-    /**
-     * The cache folder.
-     */
-    @NotNull
-    private final Path cacheFolder;
-
-    private JavaFXImageManager() {
-        final Path appFolder = Config.getAppFolderInUserHome();
-        this.cacheFolder = appFolder.resolve(PREVIEW_CACHE_FOLDER);
-        this.iioMetadatas = DictionaryFactory.newObjectDictionary();
-        if (Files.exists(cacheFolder)) FileUtils.delete(cacheFolder);
-        FX_EVENT_MANAGER.addEventHandler(DeletedFileEvent.EVENT_TYPE, event -> processEvent((DeletedFileEvent) event));
+    public void show(ImageView view, Path file, int width, int height) {
+        clear(view);
+        if (file == null || width < 1 || height < 1) return;
+        var task = preview(file, width, height);
+        view.getProperties().put(REQUEST, task);
+        task.thenAcceptAsync(image -> {
+            if (view.getProperties().remove(REQUEST, task)) view.setImage(image == null ? Icons.IMAGE_512 : image);
+        }, Platform::runLater);
     }
 
-    /**
-     * @return the cache folder.
-     */
-    @NotNull
-    private Path getCacheFolder() {
-        return cacheFolder;
-    }
-
-    /**
-     * Get image preview.
-     *
-     * @param file   the image file.
-     * @param width  the required width.
-     * @param height the required height.
-     * @return the image.
-     */
-    @NotNull
-    @FXThread
-    public Image getTexturePreview(@Nullable final Path file, final int width, final int height) {
-        if (file == null || !Files.exists(file)) return Icons.IMAGE_512;
-
-        final String absolutePath = file.toAbsolutePath().toString();
-        final String fileHash = StringUtils.toMD5(absolutePath) + ".png";
-
-        final Path cacheFolder = getCacheFolder();
-        final Path imageFolder = cacheFolder.resolve(String.valueOf(width)).resolve(String.valueOf(height));
-        final Path cacheFile = imageFolder.resolve(fileHash);
-
-        if (Files.exists(cacheFile)) {
-
+    public CompletableFuture<Image> preview(Path file, int width, int height) {
+        return ExecutorManager.getInstance().supplyAsync(() -> {
             try {
-
-                final FileTime lastModCacheFile = Files.getLastModifiedTime(cacheFile);
-                final FileTime lastModFile = Files.getLastModifiedTime(file);
-
-                if (lastModCacheFile.compareTo(lastModFile) >= 0) {
-                    return new Image(cacheFile.toUri().toString(), width, height, false, false);
+                var key = new Key(file, Revision.read(file), width, height);
+                if (!key.revision().exists()) return null;
+                synchronized (cache) {
+                    var previous = cache.get(key);
+                    if (previous != null) return previous;
                 }
-
-            } catch (final IOException e) {
-                LOGGER.warning(e);
+                Image image = decode(file, width, height);
+                if (image != null && !image.isError()) return remember(key, image);
+            } catch (IOException | RuntimeException error) {
+                LOG.log(System.Logger.Level.WARNING, "Cannot decode preview " + file, error);
             }
-        }
+            return null;
+        });
+    }
 
-        final Path parent = cacheFile.getParent();
-        try {
-            Files.createDirectories(parent);
-        } catch (final IOException e) {
-            LOGGER.warning(e);
-        }
-
-        final String extension = FileUtils.getExtension(file);
-
-        if (FX_FORMATS.contains(extension)) {
-
-            final String url = file.toUri().toString();
-
-            Image image = new Image(url);
-
-            final int imageWidth = (int) image.getWidth();
-            final int imageHeight = (int) image.getHeight();
-
-            if (imageWidth > width || imageHeight > height) {
-                if (imageWidth == imageHeight) {
-                    image = new Image(url, width, height, false, false);
-                } else if (imageWidth > imageHeight) {
-                    float mod = imageHeight * 1F / imageWidth;
-                    image = new Image(url, width, height * mod, false, false);
-                } else if (imageHeight > imageWidth) {
-                    float mod = imageWidth * 1F / imageHeight;
-                    image = new Image(url, width * mod, height, false, false);
-                }
-            }
-
-            final BufferedImage bufferedImage = SwingFXUtils.fromFXImage(image, null);
-
-            try (final OutputStream out = Files.newOutputStream(cacheFile)) {
-                ImageIO.write(bufferedImage, "png", out);
-            } catch (final IOException e) {
-                LOGGER.warning(e);
-            }
-
+    private Image remember(Key key, Image image) {
+        synchronized (cache) {
+            Image previous = cache.putIfAbsent(key, image);
+            if (previous != null) return previous;
+            pixels += size(image);
+            while (pixels > PIXEL_BUDGET || cache.size() > 1024) pixels -= size(cache.pollFirstEntry().getValue());
             return image;
-
-        } else if (JME_FORMATS.contains(extension)) {
-
-            final Path assetFile = notNull(getAssetFile(file));
-            final String assetPath = toAssetPath(assetFile);
-
-            final Editor editor = Editor.getInstance();
-            final AssetManager assetManager = editor.getAssetManager();
-            final Texture texture = assetManager.loadTexture(assetPath);
-            final BufferedImage textureImage;
-
-            try {
-                textureImage = ImageToAwt.convert(texture.getImage(), false, true, 0);
-            } catch (final UnsupportedOperationException e) {
-                EditorUtil.handleException(LOGGER, this, e);
-                return Icons.IMAGE_512;
-            }
-
-            final int imageWidth = textureImage.getWidth();
-            final int imageHeight = textureImage.getHeight();
-
-            final java.awt.Image newImage = scaleImage(width, height, textureImage, imageWidth, imageHeight);
-            final BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-
-            final Graphics2D g2d = bufferedImage.createGraphics();
-            g2d.drawImage(newImage, 0, 0, null);
-            g2d.dispose();
-
-            Image javaFXImage;
-
-            try (final OutputStream out = Files.newOutputStream(cacheFile)) {
-                ImageIO.write(bufferedImage, "png", out);
-                javaFXImage = new Image(cacheFile.toUri().toString());
-            } catch (final IOException e) {
-                LOGGER.warning(e);
-                javaFXImage = Icons.IMAGE_512;
-            }
-
-            return javaFXImage;
-
-        } else if (IMAGE_IO_FORMATS.contains(extension)) {
-
-            final BufferedImage read;
-            try {
-                read = ImageIO.read(file.toFile());
-            } catch (final IOException e) {
-                EditorUtil.handleException(LOGGER, this, e);
-                return Icons.IMAGE_512;
-            }
-
-            final int imageWidth = read.getWidth();
-            final int imageHeight = read.getHeight();
-
-            final java.awt.Image newImage = scaleImage(width, height, read, imageWidth, imageHeight);
-            final BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-
-            final Graphics2D g2d = bufferedImage.createGraphics();
-            g2d.drawImage(newImage, 0, 0, null);
-            g2d.dispose();
-
-            Image javaFXImage;
-
-            try (final OutputStream out = Files.newOutputStream(cacheFile)) {
-                ImageIO.write(bufferedImage, "png", out);
-                javaFXImage = new Image(cacheFile.toUri().toString());
-            } catch (final IOException e) {
-                LOGGER.warning(e);
-                javaFXImage = Icons.IMAGE_512;
-            }
-
-            return javaFXImage;
-
-        } else if (FileExtensions.IMAGE_DDS.equals(extension)) {
-
-            final byte[] content = notNull(Utils.get(file, Files::readAllBytes));
-            final int[] pixels = DDSReader.read(content, DDSReader.ARGB, 0);
-            final int currentWidth = DDSReader.getWidth(content);
-            final int currentHeight = DDSReader.getHeight(content);
-
-            final BufferedImage read = new BufferedImage(currentWidth, currentHeight, BufferedImage.TYPE_INT_ARGB);
-            read.setRGB(0, 0, currentWidth, currentHeight, pixels, 0, currentWidth);
-
-            final java.awt.Image newImage = scaleImage(width, height, read, currentWidth, currentHeight);
-            final BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-
-            final Graphics2D g2d = bufferedImage.createGraphics();
-            g2d.drawImage(newImage, 0, 0, null);
-            g2d.dispose();
-
-            Image javaFXImage;
-
-            try (final OutputStream out = Files.newOutputStream(cacheFile)) {
-                ImageIO.write(bufferedImage, "png", out);
-                javaFXImage = new Image(cacheFile.toUri().toString());
-            } catch (final IOException e) {
-                LOGGER.warning(e);
-                javaFXImage = Icons.IMAGE_512;
-            }
-
-            return javaFXImage;
-
-        } else if (FileExtensions.IMAGE_TGA.equals(extension)) {
-
-            final byte[] content = notNull(Utils.get(file, Files::readAllBytes));
-
-            final BufferedImage awtImage = (BufferedImage) TGAReader.getImage(content);
-            if (awtImage == null) return Icons.IMAGE_512;
-
-            final int imageWidth = awtImage.getWidth();
-            final int imageHeight = awtImage.getHeight();
-
-            final java.awt.Image newImage = scaleImage(width, height, awtImage, imageWidth, imageHeight);
-            final BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-
-            final Graphics2D g2d = bufferedImage.createGraphics();
-            g2d.drawImage(newImage, 0, 0, null);
-            g2d.dispose();
-
-            Image javaFXImage;
-
-            try (final OutputStream out = Files.newOutputStream(cacheFile)) {
-                ImageIO.write(bufferedImage, "png", out);
-                javaFXImage = new Image(cacheFile.toUri().toString());
-            } catch (final IOException e) {
-                LOGGER.warning(e);
-                javaFXImage = Icons.IMAGE_512;
-            }
-
-            return javaFXImage;
         }
-
-        return Icons.IMAGE_512;
     }
 
-    @NotNull
-    private java.awt.Image scaleImage(final int width, final int height, @NotNull final BufferedImage read,
-                                      final int imageWidth, final int imageHeight) {
-
-        java.awt.Image newImage = read;
-
-        if (imageWidth > width || imageHeight > height) {
-            if (imageWidth == imageHeight) {
-                newImage = read.getScaledInstance(width, height, SCALE_DEFAULT);
-            } else if (imageWidth > imageHeight) {
-                float mod = imageHeight * 1F / imageWidth;
-                newImage = read.getScaledInstance(width, (int) (height * mod), SCALE_DEFAULT);
-            } else if (imageHeight > imageWidth) {
-                float mod = imageWidth * 1F / imageHeight;
-                newImage = read.getScaledInstance((int) (width * mod), height, SCALE_DEFAULT);
-            }
-        }
-
-        return newImage;
+    private static long size(Image image) {
+        return (long) image.getWidth() * (long) image.getHeight();
     }
 
-    private void processEvent(@NotNull final DeletedFileEvent event) {
-        //TODO need to add remove from cache
+    private static Image decode(Path file, int width, int height) throws IOException {
+        String extension = extension(file);
+        if (FX.contains(extension)) {
+            return new Image(file.toUri().toString(), width, height, true, true);
+        }
+        BufferedImage original = switch (extension) {
+            case IMAGE_DDS -> readDds(Files.readAllBytes(file));
+            case IMAGE_TGA -> (BufferedImage) TGAReader.getImage(Files.readAllBytes(file));
+            case IMAGE_TIFF, IMAGE_HDR -> ImageIO.read(file.toFile());
+            default -> null;
+        };
+        if (original == null) return null;
+        double scale = Math.min((double) width / original.getWidth(), (double) height / original.getHeight());
+        int w = Math.max(1, (int) Math.round(original.getWidth() * scale));
+        int h = Math.max(1, (int) Math.round(original.getHeight() * scale));
+        var scaled = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        var graphics = scaled.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.drawImage(original, 0, 0, w, h, null);
+        } finally {
+            graphics.dispose();
+        }
+        return SwingFXUtils.toFXImage(scaled, null);
     }
 
-    /**
-     * Gets metadata.
-     *
-     * @param file the file
-     * @return the metadata
-     */
-    @Nullable
-    public synchronized IIOMetadata getMetadata(@NotNull final Path file) {
-
-        if (iioMetadatas.containsKey(file)) {
-            return iioMetadatas.get(file);
-        }
-
-        try (final ImageInputStream iis = ImageIO.createImageInputStream(file.toFile())) {
-
-            final Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
-
-            if (readers.hasNext()) {
-
-                final ImageReader reader = readers.next();
-                reader.setInput(iis, true);
-
-                final IIOMetadata imageMetadata = reader.getImageMetadata(0);
-                iioMetadatas.put(file, imageMetadata);
-                return imageMetadata;
-            }
-
-        } catch (final Exception e) {
-            iioMetadatas.put(file, null);
-        }
-
-        return null;
+    private static BufferedImage readDds(byte[] content) {
+        int w = DDSReader.getWidth(content);
+        int h = DDSReader.getHeight(content);
+        int[] pixels = DDSReader.read(content, DDSReader.ARGB, 0);
+        var original = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        original.setRGB(0, 0, w, h, pixels, 0, w);
+        return original;
     }
 }

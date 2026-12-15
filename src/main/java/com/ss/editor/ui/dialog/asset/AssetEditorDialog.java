@@ -34,7 +34,6 @@ import javafx.scene.control.*;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -422,6 +421,8 @@ public class AssetEditorDialog<C> extends EditorDialog {
         final int height = (int) imageView.getFitHeight();
 
         JMEFilePreviewManager.getInstance().clear();
+        imageView.imageProperty().unbind();
+        JAVA_FX_IMAGE_MANAGER.clear(imageView);
         if (JMEFilePreviewManager.isJmeFile(file)) {
 
             final JMEFilePreviewManager previewManager = JMEFilePreviewManager.getInstance();
@@ -430,8 +431,7 @@ public class AssetEditorDialog<C> extends EditorDialog {
 
         } else if (JavaFXImageManager.isImage(file)) {
 
-            final Image preview = JAVA_FX_IMAGE_MANAGER.getTexturePreview(file, width, height);
-            imageView.setImage(preview);
+            JAVA_FX_IMAGE_MANAGER.show(imageView, file, width, height);
             imageView.setVisible(true);
 
         } else if (JMEFilePreviewManager.isAudioFile(file)) {

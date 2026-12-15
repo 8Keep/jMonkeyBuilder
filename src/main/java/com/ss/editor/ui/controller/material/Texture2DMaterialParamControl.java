@@ -331,7 +331,7 @@ public class Texture2DMaterialParamControl extends MaterialParamControl {
         if (param == null) {
 
             final ImageView preview = getTexturePreview();
-            preview.setImage(null);
+            IMAGE_MANAGER.clear(preview);
 
             final CheckBox flipButton = getFlipButton();
             flipButton.setSelected(false);
@@ -361,7 +361,7 @@ public class Texture2DMaterialParamControl extends MaterialParamControl {
         final Path realFile = EditorUtil.getRealFile(textureKey.getName());
 
         final ImageView preview = getTexturePreview();
-        preview.setImage(IMAGE_MANAGER.getTexturePreview(realFile, 28, 28));
+        IMAGE_MANAGER.show(preview, realFile, 28, 28);
 
         textureTooltip.showImage(realFile);
     }

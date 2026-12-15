@@ -10,7 +10,6 @@ import com.ss.editor.ui.component.editor.EditorDescription;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.event.impl.FileChangedEvent;
 import com.ss.rlib.ui.util.FXUtils;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
@@ -87,9 +86,13 @@ public class ImageViewerEditor extends AbstractFileEditor<VBox> {
     }
 
     private void showImage(@NotNull final Path file) {
-        final Image preview = JAVA_FX_IMAGE_MANAGER.getTexturePreview(file, IMAGE_SIZE, IMAGE_SIZE);
-        final ImageView imageView = getImageView();
-        imageView.setImage(preview);
+        JAVA_FX_IMAGE_MANAGER.show(getImageView(), file, IMAGE_SIZE, IMAGE_SIZE);
+    }
+
+    @Override
+    public void onClosed() {
+        JAVA_FX_IMAGE_MANAGER.clear(getImageView());
+        super.onClosed();
     }
 
     @FXThread
