@@ -25,6 +25,7 @@ public final class EditorViewport {
     private volatile boolean enabled;
     private Size applied;
     private volatile boolean usingPbo;
+    private final boolean mapped;
     private FrameBuffer output;
     private volatile ViewportMetrics metrics;
 
@@ -46,8 +47,10 @@ public final class EditorViewport {
         this.editor = editor;
         this.view = view;
         filters = primary ? editor.getPostProcessor() : null;
-        var readback = Boolean.getBoolean("editor.syncReadback")
-                ? PixelBufferProcessor.Readback.SYNCHRONOUS : PixelBufferProcessor.Readback.PREFER_PBO;
+        // Both viewports are closed by Editor.destroy on the render thread before context teardown.
+        mapped = Boolean.getBoolean("editor.mappedPbo") && !Boolean.getBoolean("editor.syncReadback");
+        var readback = Boolean.getBoolean("editor.syncReadback") ? PixelBufferProcessor.Readback.SYNCHRONOUS
+                : mapped ? PixelBufferProcessor.Readback.PREFER_MAPPED_PBO : PixelBufferProcessor.Readback.PREFER_PBO;
         transfer = new PixelBufferProcessor(image, PixelBufferProcessor.Mode.CONTINUOUS, readback);
         if (primary) {
             image.fitWidthProperty().addListener(observable -> reshape());
@@ -73,6 +76,10 @@ public final class EditorViewport {
 
     public boolean isUsingPbo() {
         return usingPbo;
+    }
+
+    public String transferName() {
+        return usingPbo ? (mapped ? "Mapped PBO" : "PBO") : "Sync";
     }
 
     public long getReadbackCount() {

@@ -80,6 +80,7 @@ def fxJars = configurations.runtimeClasspath.filter { it.name.startsWith('javafx
 tasks.withType(JavaExec).configureEach {
     jvmArgs '--enable-native-access=javafx.graphics,ALL-UNNAMED'
     if (providers.gradleProperty('forceGpu').isPresent()) systemProperty 'prism.forceGPU', true
+    systemProperty 'editor.mappedPbo', providers.gradleProperty('mappedPbo').isPresent()
     systemProperty 'editor.syncReadback', providers.gradleProperty('syncReadback').isPresent()
     systemProperty 'editor.noAudio', providers.gradleProperty('noAudio').isPresent()
     systemProperty 'editor.glDebug', providers.gradleProperty('glDebug').isPresent()

@@ -43,7 +43,7 @@ public final class PerformanceMonitor extends Label {
         if (!viewport.isEnabled()) setText("Viewport idle");
         else if (sample == null) setText("Measuring viewport…");
         else setText(String.format(Locale.ROOT, "jME %.0f fps    p95 %.1f ms    %s → FX %.0f/s    %.1f MiB/s",
-                sample.framesPerSecond(), sample.p95Millis(), sample.asynchronous() ? "PBO" : "Sync",
+                sample.framesPerSecond(), sample.p95Millis(), viewport.transferName(),
                 sample.readbacksPerSecond(), sample.mebibytesPerSecond()));
     }
 }
