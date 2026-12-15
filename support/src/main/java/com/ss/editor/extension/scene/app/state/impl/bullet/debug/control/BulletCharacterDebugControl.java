@@ -34,7 +34,6 @@ package com.ss.editor.extension.scene.app.state.impl.bullet.debug.control;
 import static com.jme3.bullet.util.DebugShapeFactory.getDebugShape;
 import com.jme3.bullet.collision.shapes.CollisionShape;
 import com.jme3.bullet.objects.PhysicsCharacter;
-import com.jme3.bullet.util.DebugShapeFactory;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.RenderManager;
@@ -65,15 +64,15 @@ public class BulletCharacterDebugControl extends AbstractPhysicsDebugControl {
     /**
      * The geometry.
      */
-    @Nullable
-    protected Spatial geom;
+    @NotNull
+    private Spatial geom;
 
     public BulletCharacterDebugControl(@NotNull final BulletDebugAppState debugAppState,
                                        @NotNull final PhysicsCharacter body) {
         super(debugAppState);
         this.body = body;
         this.currentShape = body.getCollisionShape();
-        this.geom = DebugShapeFactory.getDebugShape(body.getCollisionShape());
+        this.geom = java.util.Objects.requireNonNull(getDebugShape(body.getCollisionShape()), "No debug geometry");
         this.geom.setMaterial(debugAppState.getDebugPink());
     }
 
@@ -109,8 +108,10 @@ public class BulletCharacterDebugControl extends AbstractPhysicsDebugControl {
 
         if (currentShape != shape) {
             final Node node = (Node) getSpatial();
+            final Spatial replacement = getDebugShape(shape);
+            if (replacement == null) return;
             node.detachChild(geom);
-            geom = getDebugShape(shape);
+            geom = replacement;
             geom.setMaterial(debugAppState.getDebugPink());
             node.attachChild(geom);
             currentShape = shape;

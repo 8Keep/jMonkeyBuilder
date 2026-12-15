@@ -47,16 +47,6 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
     protected static final Logger LOGGER = LoggerManager.getLogger(EditableBulletSceneAppState.class);
 
     /**
-     * The Physics update task.
-     */
-    protected final Callable<Boolean> physicsUpdateTask = () -> {
-        final PhysicsSpace physicsSpace = getPhysicsSpace();
-        if (physicsSpace == null) return false;
-        physicsSpace.update(getTpf() * getSpeed());
-        return true;
-    };
-
-    /***
      * The physics space.
      */
     @Nullable
@@ -71,19 +61,13 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
      * The executor.
      */
     @Nullable
-    protected ScheduledExecutorService executor;
+    private ExecutorService executor;
 
     /**
      * The state manager.
      */
     @Nullable
     protected AppStateManager stateManager;
-
-    /**
-     * The application.
-     */
-    @Nullable
-    protected Application application;
 
     /**
      * The debug state.
@@ -102,12 +86,6 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
      */
     @NotNull
     protected ThreadingType threadingType;
-
-    /**
-     * The prev threading type.
-     */
-    @Nullable
-    protected ThreadingType prevThreadingType;
 
     /**
      * The broadphase type.
@@ -130,7 +108,8 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
     /**
      * The reference to background physics updating.
      */
-    protected Future<?> physicsFuture;
+    @Nullable
+    private CompletableFuture<Void> physicsFuture;
 
     /**
      * The speed.
@@ -175,7 +154,7 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
      */
     public void setDebugEnabled(final boolean debugEnabled) {
         this.debugEnabled = debugEnabled;
-        rebuildState();
+        refreshDebugState();
     }
 
     /**
@@ -236,7 +215,7 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
      * @param threadingType the threading type
      */
     public void setThreadingType(@NotNull final ThreadingType threadingType) {
-        this.prevThreadingType = getPhysicsSpace() != null ? getThreadingType() : null;
+        if (this.threadingType == threadingType) return;
         this.threadingType = threadingType;
         rebuildState();
     }
@@ -315,27 +294,26 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
     public void initialize(@NotNull final AppStateManager stateManager, @NotNull final Application app) {
         super.initialize(stateManager, app);
         this.stateManager = stateManager;
-        this.application = app;
-
         startPhysics();
+    }
 
-        if (isDebugEnabled()) {
-            debugAppState = new BulletDebugAppState(physicsSpace);
-            stateManager.attach(debugAppState);
-        }
-
-        final SceneNode sceneNode = getSceneNode();
-        if (sceneNode != null) {
-            updateNode(sceneNode, physicsSpace);
+    private void refreshDebugState() {
+        final var manager = stateManager;
+        final var space = physicsSpace;
+        final var debug = debugAppState;
+        if (manager == null) return;
+        if (debugEnabled && space != null) {
+            if (debug == null) {
+                final var overlay = new BulletDebugAppState(space);
+                manager.attach(overlay);
+                debugAppState = overlay;
+            }
+        } else if (debug != null) {
+            manager.detach(debug);
+            debugAppState = null;
         }
     }
 
-    /**
-     * Update a spatial.
-     *
-     * @param spatial      the spatial.
-     * @param physicsSpace the new physical space or null.
-     */
     private void updateNode(@NotNull final Spatial spatial, @Nullable final PhysicsSpace physicsSpace) {
         spatial.depthFirstTraversal(sp -> {
 
@@ -352,142 +330,98 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
 
     @Override
     public void cleanup() {
-        super.cleanup();
-
-        if (debugAppState != null) {
-            stateManager.detach(debugAppState);
-            debugAppState = null;
-        }
-
-        final SceneNode sceneNode = getSceneNode();
-        if (sceneNode != null) {
-            updateNode(sceneNode, null);
-        }
-
         stopPhysics();
-
-        this.stateManager = null;
-        this.application = null;
+        stateManager = null;
+        super.cleanup();
     }
 
-    /**
-     * Start physics.
-     */
+    /** Lifecycle and frame callbacks run on the application thread. */
     public void startPhysics() {
-        if (physicsSpace != null) return;
-
-        if (threadingType == ThreadingType.PARALLEL) {
-            startBackgroundPhysics();
-        } else {
-            physicsSpace = new PhysicsSpace(worldMin, worldMax, broadphaseType);
-            physicsSpace.addTickListener(this);
+        if (physicsSpace == null) {
+            final PhysicsSpace space;
+            if (threadingType == ThreadingType.PARALLEL) {
+                final var worker = Executors.newSingleThreadExecutor();
+                try {
+                    // jBullet initializes thread-local state on its simulation thread.
+                    space = CompletableFuture.supplyAsync(this::createSpace, worker).join();
+                } catch (RuntimeException | Error failure) {
+                    worker.shutdown();
+                    throw failure;
+                }
+                executor = worker;
+                PhysicsSpace.setLocalThreadPhysicsSpace(space);
+            } else {
+                space = createSpace();
+            }
+            space.addTickListener(this);
+            physicsSpace = space;
         }
-
-        if (threadingType == ThreadingType.PARALLEL) {
-            PhysicsSpace.setLocalThreadPhysicsSpace(physicsSpace);
-        }
+        refreshDebugState();
+        final var scene = getSceneNode();
+        if (scene != null) updateNode(scene, physicsSpace);
     }
 
-    /**
-     * Start background physics.
-     *
-     * @return the boolean
-     */
-    protected boolean startBackgroundPhysics() {
-
-        if (executor == null) {
-            executor = Executors.newSingleThreadScheduledExecutor();
-        }
-
-        try {
-            return executor.submit(() -> {
-                physicsSpace = new PhysicsSpace(worldMin, worldMax, broadphaseType);
-                physicsSpace.addTickListener(this);
-                return true;
-            })
-                           .get();
-        } catch (final InterruptedException | ExecutionException e) {
-            LOGGER.warning(e);
-            return false;
-        }
+    private PhysicsSpace createSpace() {
+        return new PhysicsSpace(worldMin, worldMax, broadphaseType);
     }
 
-    /**
-     * Rebuild this state.
-     */
     protected void rebuildState() {
-        if (!isInitialized()) return;
-
-        final SceneNode sceneNode = getSceneNode();
-
-        if (debugAppState != null) {
-            stateManager.detach(debugAppState);
-            debugAppState = null;
-        }
-
-        if (sceneNode != null) {
-            updateNode(sceneNode, null);
-        }
-
+        if (physicsSpace == null) return;
         stopPhysics();
         startPhysics();
-
-        if (isDebugEnabled()) {
-            debugAppState = new BulletDebugAppState(physicsSpace);
-            stateManager.attach(debugAppState);
-        }
-
-        if (sceneNode != null) {
-            updateNode(sceneNode, physicsSpace);
-        }
     }
 
-    /**
-     * Stop physics.
-     */
     public void stopPhysics() {
-        if (physicsSpace == null) return;
+        final var space = physicsSpace;
+        if (space == null) return;
 
-        if (executor != null) {
-            executor.shutdown();
+        // A late postRender must never race control removal or world destruction.
+        finishStep();
+        physicsSpace = null;
+        refreshDebugState();
+        final var scene = getSceneNode();
+        if (scene != null) updateNode(scene, null);
+
+        final var worker = executor;
+        if (worker != null) {
+            worker.shutdown();
             executor = null;
         }
-
-        final ThreadingType threadingType = prevThreadingType != null ? prevThreadingType : getThreadingType();
-
-        if (threadingType == ThreadingType.PARALLEL) {
+        if (PhysicsSpace.getPhysicsSpace() == space) {
             PhysicsSpace.setLocalThreadPhysicsSpace(null);
-            prevThreadingType = null;
         }
-
-        physicsSpace.removeTickListener(this);
-        physicsSpace.destroy();
-        physicsSpace = null;
+        space.removeTickListener(this);
+        space.destroy();
     }
 
     @Override
     public void render(@NotNull final RenderManager renderManager) {
-        if (!isEnabled()) return;
-        switch (threadingType) {
-            case PARALLEL: {
-                physicsFuture = executor.submit(physicsUpdateTask);
-                break;
-            }
-            case SEQUENTIAL: {
-                physicsSpace.update(tpf * speed);
-                break;
-            }
+        final var space = physicsSpace;
+        if (!isEnabled() || space == null) return;
+        final float step = tpf * speed;
+        final var worker = executor;
+        if (worker == null) {
+            space.update(step);
+        } else {
+            finishStep();
+            physicsFuture = CompletableFuture.runAsync(() -> space.update(step), worker);
         }
     }
 
     @Override
     public void postRender() {
-        if (physicsFuture == null) return;
+        finishStep();
+    }
+
+    private void finishStep() {
+        final var future = physicsFuture;
+        if (future == null) return;
         try {
-            physicsFuture.get();
+            future.join();
+        } catch (CompletionException failure) {
+            LOGGER.warning(failure);
+        } finally {
             physicsFuture = null;
-        } catch (final InterruptedException | ExecutionException e) {
-            LOGGER.warning(e);
         }
     }
 
@@ -570,6 +504,14 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
 
     @Override
     public void cloneFields(@NotNull final Cloner cloner, @NotNull final Object original) {
+        // A snapshot owns its configuration. Runtime objects belong to the original scene.
+        initialized = false;
+        physicsSpace = null;
+        executor = null;
+        physicsFuture = null;
+        stateManager = null;
+        debugAppState = null;
+        tpf = 0;
         sceneNode = cloner.clone(sceneNode);
         worldMin = cloner.clone(worldMin);
         worldMax = cloner.clone(worldMax);
@@ -593,8 +535,8 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
         sceneNode = (SceneNode) capsule.readSavable("sceneNode", null);
         threadingType = capsule.readEnum("threadingType", ThreadingType.class, ThreadingType.SEQUENTIAL);
         broadphaseType = capsule.readEnum("broadphaseType", BroadphaseType.class, BroadphaseType.DBVT);
-        worldMin = (Vector3f) capsule.readSavable("worldMin", null);
-        worldMax = (Vector3f) capsule.readSavable("worldMax", null);
+        worldMin = (Vector3f) capsule.readSavable("worldMin", worldMin);
+        worldMax = (Vector3f) capsule.readSavable("worldMax", worldMax);
         speed = capsule.readFloat("speed", 0);
         debugEnabled = capsule.readBoolean("debugEnabled", false);
     }

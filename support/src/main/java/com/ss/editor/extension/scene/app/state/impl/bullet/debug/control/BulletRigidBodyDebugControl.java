@@ -64,15 +64,15 @@ public class BulletRigidBodyDebugControl extends AbstractPhysicsDebugControl {
     /**
      * The geometry.
      */
-    @Nullable
-    protected Spatial geom;
+    @NotNull
+    private Spatial geom;
 
     public BulletRigidBodyDebugControl(@NotNull final BulletDebugAppState debugAppState,
                                        @NotNull final PhysicsRigidBody body) {
         super(debugAppState);
         this.body = body;
         this.currentShape = body.getCollisionShape();
-        this.geom = getDebugShape(body.getCollisionShape());
+        this.geom = java.util.Objects.requireNonNull(getDebugShape(body.getCollisionShape()), "No debug geometry");
         this.geom.setName(body.toString());
         this.geom.setMaterial(debugAppState.getDebugBlue());
     }
@@ -109,8 +109,10 @@ public class BulletRigidBodyDebugControl extends AbstractPhysicsDebugControl {
 
         if (currentShape != shape) {
             final Node node = (Node) getSpatial();
+            final Spatial replacement = getDebugShape(shape);
+            if (replacement == null) return;
             node.detachChild(geom);
-            geom = getDebugShape(shape);
+            geom = replacement;
             node.attachChild(geom);
             currentShape = shape;
         }
