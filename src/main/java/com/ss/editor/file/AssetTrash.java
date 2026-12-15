@@ -46,9 +46,18 @@ public final class AssetTrash {
         try (var directories = Files.newDirectoryStream(store, "removed-*")) {
             for (Path directory : directories) {
                 var path = directory.resolve("path");
-                if (!Files.isDirectory(directory, NOFOLLOW_LINKS) || !Files.isRegularFile(path, NOFOLLOW_LINKS)
-                        || !Files.exists(directory.resolve("asset"), NOFOLLOW_LINKS)) continue;
-                result.add(new Entry(Path.of(Files.readString(path)), Files.getLastModifiedTime(path).toInstant(), directory));
+                try {
+                    if (!Files.isDirectory(directory, NOFOLLOW_LINKS) || !Files.isRegularFile(path, NOFOLLOW_LINKS)
+                            || !Files.exists(directory.resolve("asset"), NOFOLLOW_LINKS)) continue;
+                    var original = Path.of(Files.readString(path));
+                    if (original.isAbsolute() || original.toString().isEmpty() || original.startsWith("..")
+                            || !original.equals(original.normalize())) continue;
+                    result.add(new Entry(original, Files.getLastModifiedTime(path).toInstant(), directory));
+                } catch (InvalidPathException | IOException e) {
+                    // Keep a damaged record on disk for recovery without hiding the remaining entries.
+                    System.getLogger(AssetTrash.class.getName()).log(System.Logger.Level.WARNING,
+                            "Unreadable trash record " + path, e);
+                }
             }
         }
         result.sort(Comparator.comparing(Entry::removed).reversed());

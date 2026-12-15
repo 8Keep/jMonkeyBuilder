@@ -44,15 +44,17 @@ public final class AssetIndex {
         return true;
     }
 
-    public synchronized void remove(Path relative, boolean directory) {
+    public synchronized boolean remove(Path relative, boolean directory) {
         ordered = null;
         if (directory) {
             String prefix = relative.toString().replace('\\', '/') + "/";
-            files.keySet().removeIf(name -> name.startsWith(prefix));
+            boolean removed = files.keySet().removeIf(name -> name.startsWith(prefix));
             definitions.removeIf(name -> name.startsWith(prefix));
+            return removed;
         } else {
             Entry removed = files.remove(relative.toString().replace('\\', '/'));
             if (removed != null) definitions.remove(removed.name());
+            return removed != null;
         }
     }
 

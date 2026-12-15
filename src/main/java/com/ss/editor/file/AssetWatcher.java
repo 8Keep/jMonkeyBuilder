@@ -84,7 +84,10 @@ public final class AssetWatcher implements AutoCloseable {
     /** Coalesce a burst to the last state of each path, including editors that replace files by rename. */
     private List<Change> drain(WatchKey key) {
         Path folder = (Path) key.watchable();
+        // A cancelled key can still be queued after a directory at this path has been replaced.
+        if (directories.get(folder) != key) return List.of();
         var events = new LinkedHashSet<Path>();
+        var deleted = new HashSet<Path>();
         boolean overflow = false;
         for (WatchEvent<?> event : key.pollEvents()) {
             if (event.kind() == OVERFLOW) {
@@ -92,7 +95,9 @@ public final class AssetWatcher implements AutoCloseable {
                 continue;
             }
             Path path = folder.resolve((Path) event.context());
-            if (!ignored(path)) events.add(path);
+            if (ignored(path)) continue;
+            events.add(path);
+            if (event.kind() == ENTRY_DELETE) deleted.add(path);
         }
         if (!key.reset() && folder.equals(root)) {
             return List.of(new Change(Kind.RESCAN, root, true));
@@ -102,8 +107,18 @@ public final class AssetWatcher implements AutoCloseable {
         var changed = new ArrayList<Change>();
         events.forEach(path -> {
             Path relative = root.relativize(path);
-            if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-                if (directories.containsKey(path)) return;
+            boolean directory = Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS);
+            var oldKey = directories.get(path);
+            if (oldKey != null) {
+                // A directory watch follows its inode. A replacement needs both a fresh index
+                // and new watches even when the final path and type have not changed.
+                if (directory && !deleted.contains(path) && oldKey.isValid()) return;
+                unregister(path);
+                index.remove(relative, true);
+                changed.add(new Change(Kind.DELETED, path, true));
+            }
+            if (directory) {
+                if (index.remove(relative, false)) changed.add(new Change(Kind.DELETED, path, false));
                 try {
                     scan(path);
                     changed.add(new Change(Kind.CREATED, path, true));
@@ -113,11 +128,9 @@ public final class AssetWatcher implements AutoCloseable {
             } else if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
                 boolean added = index.add(relative);
                 changed.add(new Change(added ? Kind.CREATED : Kind.CHANGED, path, false));
-            } else {
-                boolean directory = directories.containsKey(path);
-                if (directory) unregister(path);
-                index.remove(relative, directory);
-                changed.add(new Change(Kind.DELETED, path, directory));
+            } else if (oldKey == null) {
+                index.remove(relative, false);
+                changed.add(new Change(Kind.DELETED, path, false));
             }
         });
         return changed;
