@@ -13,24 +13,21 @@ import com.ss.rlib.util.array.ArrayFactory;
 import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.IntegerDictionary;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
-import javafx.scene.paint.Color;
-import javafx.embed.swing.SwingFXUtils;
-
-import org.apache.batik.transcoder.TranscoderException;
-import org.apache.batik.transcoder.TranscoderInput;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-
+import javafx.embed.swing.SwingFXUtils;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import org.apache.batik.transcoder.TranscoderException;
+import org.apache.batik.transcoder.TranscoderInput;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import static com.ss.editor.util.EditorUtil.toAssetPath;
 import static com.ss.rlib.util.ObjectUtils.notNull;
 
@@ -257,7 +254,7 @@ public class FileIconManager {
     @NotNull
     private Image buildImage(@NotNull final String url, final int size) {
 
-        final Image image = new Image(url, size, size, false, true);
+        final Image image = url.endsWith(".svg") ? rasterizeIcon(url, size) : new Image(url, size, size, false, true);
 
         if (!url.contains("icons/svg/")) {
             originalImageCache.put(image, image);
@@ -308,16 +305,22 @@ public class FileIconManager {
         return notNull(originalImageCache.get(image), "not found original for " + image.getUrl());
     }
 
-    private Image convertFromSVG(@NotNull InputStream file ) {
-        Image image;
-        BufferedImageTranscoder transcoder = new BufferedImageTranscoder();
-        TranscoderInput transcoderIn = new TranscoderInput(file);
-        try {
-            transcoder.transcode(transcoderIn, null);
-        } catch (TranscoderException ex) {
-            ex.printStackTrace();
+    /** Batik only receives packaged icons, never arbitrary files from the asset directory. */
+    private static Image rasterizeIcon(String url, int size) {
+        if (!url.startsWith("/ui/icons/") || url.contains("..")) {
+            throw new IllegalArgumentException("Invalid icon resource " + url);
         }
-        image = SwingFXUtils.toFXImage(transcoder.getBufferedImage(), null);
-        return notNull(image, "Image couldn't be converted from svg");
+        try (InputStream input = FileIconManager.class.getResourceAsStream(url)) {
+            if (input == null) throw new IOException("Missing icon " + url);
+            var transcoder = new BufferedImageTranscoder();
+            transcoder.addTranscodingHint(BufferedImageTranscoder.KEY_WIDTH, (float) size);
+            transcoder.addTranscodingHint(BufferedImageTranscoder.KEY_HEIGHT, (float) size);
+            transcoder.addTranscodingHint(BufferedImageTranscoder.KEY_ALLOW_EXTERNAL_RESOURCES, false);
+            transcoder.transcode(new TranscoderInput(input), null);
+            return SwingFXUtils.toFXImage(transcoder.getBufferedImage(), null);
+        } catch (IOException | TranscoderException e) {
+            LOGGER.warning("Cannot load " + url + ": " + e.getMessage());
+            return new WritableImage(size, size);
+        }
     }
 }

@@ -1,11 +1,10 @@
 package com.ss.editor.ui.dialog;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.math.Vector3f;
 import com.jme3.post.filters.FXAAFilter;
 import com.jme3.post.filters.ToneMapFilter;
-import com.jme3x.jfx.injfx.processor.FrameTransferSceneProcessor;
 import com.ss.editor.Editor;
+import com.ss.editor.EditorViewport;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
@@ -23,11 +22,14 @@ import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.StringUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.awt.*;
+import java.io.File;
+import java.nio.file.Path;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.*;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.SpinnerValueFactory.DoubleSpinnerValueFactory;
 import javafx.scene.control.TextField;
@@ -39,10 +41,7 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.Window;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.io.File;
-import java.nio.file.Path;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The dialog with settings.
@@ -148,12 +147,6 @@ public class SettingsDialog extends EditorDialog {
      */
     @Nullable
     private CheckBox stopRenderOnLostFocusCheckBox;
-
-    /**
-     * The checkbox for enabling google analytics.
-     */
-    @Nullable
-    private CheckBox googleAnalyticsCheckBox;
 
     /**
      * The checkbox for enabling auto tangent generating.
@@ -282,7 +275,6 @@ public class SettingsDialog extends EditorDialog {
         createThemeControl(otherRoot);
         createAdditionalClasspathControl(otherRoot);
         createAdditionalEnvsControl(otherRoot);
-        createGoogleAnalyticsControl(otherRoot);
         createAutoTangentGeneratingControl(otherRoot);
         createUseFlippedTextureDefaultControl(otherRoot);
         createDefaultCameraLampEnabledControl(otherRoot);
@@ -622,27 +614,6 @@ public class SettingsDialog extends EditorDialog {
     }
 
     /**
-     * Create the checkbox for configuring enabling google analytics.
-     */
-    private void createGoogleAnalyticsControl(@NotNull final VBox root) {
-
-        final HBox container = new HBox();
-        container.setAlignment(Pos.CENTER_LEFT);
-
-        final Label label = new Label(Messages.SETTINGS_DIALOG_GOOGLE_ANALYTICS + ":");
-
-        googleAnalyticsCheckBox = new CheckBox();
-        googleAnalyticsCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
-
-        FXUtils.addToPane(label, container);
-        FXUtils.addToPane(googleAnalyticsCheckBox, container);
-        FXUtils.addToPane(container, root);
-
-        FXUtils.addClassTo(label, CSSClasses.SETTINGS_DIALOG_LABEL);
-        FXUtils.addClassTo(googleAnalyticsCheckBox, CSSClasses.SETTINGS_DIALOG_FIELD);
-    }
-
-    /**
      * Create the checkbox for configuring auto tangent generating.
      */
     private void createAutoTangentGeneratingControl(@NotNull final VBox root) {
@@ -935,14 +906,6 @@ public class SettingsDialog extends EditorDialog {
     }
 
     /**
-     * @return the checkbox for enabling google analytics.
-     */
-    @NotNull
-    private CheckBox getGoogleAnalyticsCheckBox() {
-        return notNull(googleAnalyticsCheckBox);
-    }
-
-    /**
      * @return the message label.
      */
     @NotNull
@@ -1025,9 +988,6 @@ public class SettingsDialog extends EditorDialog {
 
         final CheckBox toneMapFilterCheckBox = getToneMapFilterCheckBox();
         toneMapFilterCheckBox.setSelected(editorConfig.isToneMapFilter());
-
-        final CheckBox googleAnalyticsCheckBox = getGoogleAnalyticsCheckBox();
-        googleAnalyticsCheckBox.setSelected(editorConfig.isAnalytics());
 
         final CheckBox autoTangentGeneratingCheckBox = getAutoTangentGeneratingCheckBox();
         autoTangentGeneratingCheckBox.setSelected(editorConfig.isAutoTangentGenerating());
@@ -1178,9 +1138,6 @@ public class SettingsDialog extends EditorDialog {
         final CheckBox toneMapFilterCheckBox = getToneMapFilterCheckBox();
         final boolean toneMapFilter = toneMapFilterCheckBox.isSelected();
 
-        final CheckBox googleAnalyticsCheckBox = getGoogleAnalyticsCheckBox();
-        final boolean analytics = googleAnalyticsCheckBox.isSelected();
-
         final CheckBox autoTangentGeneratingCheckBox = getAutoTangentGeneratingCheckBox();
         final boolean autoTangentGenerating = autoTangentGeneratingCheckBox.isSelected();
 
@@ -1216,7 +1173,6 @@ public class SettingsDialog extends EditorDialog {
 
         editorConfig.setAnisotropy(anisotropy);
         editorConfig.setFXAA(fxaa);
-        editorConfig.setAnalytics(analytics);
         editorConfig.setGammaCorrection(gammaCorrection);
         editorConfig.setStopRenderOnLostFocus(isStopRenderOnLostFocus);
         editorConfig.setToneMapFilter(toneMapFilter);
@@ -1233,7 +1189,7 @@ public class SettingsDialog extends EditorDialog {
         editorConfig.save();
 
         if (cameraAngle != currentCameraAngle) {
-            final FrameTransferSceneProcessor sceneProcessor = JFX_APPLICATION.getSceneProcessor();
+            final EditorViewport sceneProcessor = JFX_APPLICATION.getSceneProcessor();
             sceneProcessor.reshape();
         }
 

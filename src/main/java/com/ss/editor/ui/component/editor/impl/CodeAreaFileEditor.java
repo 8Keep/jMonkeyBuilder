@@ -1,10 +1,13 @@
 package com.ss.editor.ui.component.editor.impl;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.FileUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.fxmisc.richtext.CodeArea;
@@ -12,12 +15,7 @@ import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.undo.UndoManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Collection;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of editor to edit files with code.
@@ -129,20 +127,12 @@ public abstract class CodeAreaFileEditor extends AbstractFileEditor<VBox> {
     }
 
     @Override
-    public void doSave() {
-        super.doSave();
-
+    protected void writeFile(Path file) throws IOException {
         final CodeArea codeArea = getCodeArea();
         final String newContent = codeArea.getText();
 
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(getEditFile()))) {
-            out.print(newContent);
-        } catch (final IOException e) {
-            LOGGER.warning(this, e);
-        }
-
+        Files.writeString(file, newContent);
         setOriginalContent(newContent);
-        updateDirty(newContent);
     }
 
     @Override
@@ -155,7 +145,7 @@ public abstract class CodeAreaFileEditor extends AbstractFileEditor<VBox> {
         final String currentContent = codeArea.getText();
         codeArea.replaceText(0, currentContent.length(), newContent);
 
-        setOriginalContent(currentContent);
+        setOriginalContent(newContent);
         updateDirty(newContent);
     }
 }

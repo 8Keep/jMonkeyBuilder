@@ -4,7 +4,6 @@ import com.jme3.asset.AssetManager;
 import com.jme3.asset.MaterialKey;
 import com.jme3.asset.ModelKey;
 import com.jme3.audio.AudioNode;
-import com.jme3.export.binary.BinaryExporter;
 import com.jme3.light.DirectionalLight;
 import com.jme3.light.Light;
 import com.jme3.light.PointLight;
@@ -56,12 +55,20 @@ import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.event.impl.FileChangedEvent;
 import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.ui.util.UIUtils;
+import com.ss.editor.util.LayerVisibility;
 import com.ss.editor.util.MaterialUtils;
 import com.ss.editor.util.NodeUtils;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.geometry.Point2D;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -77,15 +84,6 @@ import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
-
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-
 import static com.ss.editor.control.transform.SceneEditorControl.LOADED_MODEL_KEY;
 import static com.ss.editor.util.EditorUtil.*;
 import static com.ss.editor.util.MaterialUtils.saveIfNeedTextures;
@@ -832,7 +830,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             spatial = editorAppState.getLightNode((Light) element);
         }
 
-        if (spatial != null && !spatial.isVisible()) {
+        if (spatial != null && !LayerVisibility.isVisible(spatial)) {
             spatial = null;
         }
 
@@ -892,23 +890,14 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     }
 
     @Override
-    public void doSave() {
-        super.doSave();
-
-        final Path editFile = getEditFile();
+    protected void writeFile(Path file) throws IOException {
         final M currentModel = getCurrentModel();
 
         NodeUtils.visitGeometry(currentModel, geometry -> saveIfNeedTextures(geometry.getMaterial()));
 
-        final BinaryExporter exporter = BinaryExporter.getInstance();
-
-        try (final OutputStream out = Files.newOutputStream(editFile)) {
-            exporter.save(currentModel, out);
-        } catch (final IOException e) {
-            LOGGER.warning(this, e);
+        try (final OutputStream out = Files.newOutputStream(file)) {
+            LayerVisibility.export(currentModel, out);
         }
-
-        setDirty(false);
     }
 
     @Override
@@ -1318,7 +1307,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         if (editorState != null) editorState.setShowStatistics(newValue);
     }
 
-
     /**
      * Notify about transformed the object.
      *
@@ -1358,4 +1346,3 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         return getEditorAppState().getMarkersNode();
     }
 }
-

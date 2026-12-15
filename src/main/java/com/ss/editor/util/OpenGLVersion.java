@@ -10,9 +10,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public enum OpenGLVersion {
     GL_20(AppSettings.LWJGL_OPENGL2, "2.0 with any profile"),
-    GL_32(AppSettings.LWJGL_OPENGL3, "3.2 with core profile"),
+    GL_32(AppSettings.LWJGL_OPENGL32, "3.2 with core profile"),
     GL_33(AppSettings.LWJGL_OPENGL33, "3.3 with core profile"),
-    GL_40(AppSettings.LWJGL_OPENGL4, "4.0 with core profile"),
+    GL_40(AppSettings.LWJGL_OPENGL40, "4.0 with core profile"),
     GL_41(AppSettings.LWJGL_OPENGL41, "4.1 with core profile"),
     GL_42(AppSettings.LWJGL_OPENGL42, "4.2 with core profile"),
     GL_43(AppSettings.LWJGL_OPENGL43, "4.3 with core profile"),

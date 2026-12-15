@@ -1,6 +1,5 @@
 package com.ss.editor.ui.component.editor.impl;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.Messages;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.ui.component.editor.EditorDescription;
@@ -8,16 +7,15 @@ import com.ss.editor.ui.component.editor.EditorRegistry;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.FileUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
-
-import javax.annotation.Nullable;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import org.jetbrains.annotations.Nullable;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of editor to edit text files.
@@ -122,20 +120,12 @@ public class TextFileEditor extends AbstractFileEditor<VBox> {
     }
 
     @Override
-    public void doSave() {
-        super.doSave();
-
+    protected void writeFile(Path file) throws IOException {
         final TextArea textArea = getTextArea();
         final String newContent = textArea.getText();
 
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(getEditFile()))) {
-            out.print(newContent);
-        } catch (final IOException e) {
-            LOGGER.warning(this, e);
-        }
-
+        Files.writeString(file, newContent);
         setOriginalContent(newContent);
-        updateDirty(newContent);
     }
 
     @Override
@@ -145,10 +135,9 @@ public class TextFileEditor extends AbstractFileEditor<VBox> {
         final String newContent = FileUtils.read(getEditFile());
 
         final TextArea textArea = getTextArea();
-        final String currentContent = textArea.getText();
         textArea.setText(newContent);
 
-        setOriginalContent(currentContent);
+        setOriginalContent(newContent);
         updateDirty(newContent);
     }
 

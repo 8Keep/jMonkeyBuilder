@@ -1,6 +1,5 @@
 package com.ss.editor.util;
 
-import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import com.jme3.animation.AnimControl;
 import com.jme3.animation.Animation;
 import com.jme3.animation.BoneTrack;
@@ -12,32 +11,12 @@ import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 import org.jetbrains.annotations.NotNull;
 
-import java.lang.reflect.Field;
-import java.util.Map;
-
 /**
  * The utility class to work with animations.
  *
  * @author JavaSaBr
  */
 public class AnimationUtils {
-
-    private static final Field ANIMATIONS_MAP_FIELD;
-    private static final Field ANIMATION_NAME_FIELD;
-
-    static {
-        try {
-
-            ANIMATION_NAME_FIELD = Animation.class.getDeclaredField("name");
-            ANIMATION_NAME_FIELD.setAccessible(true);
-
-            ANIMATIONS_MAP_FIELD = AnimControl.class.getDeclaredField("animationMap");
-            ANIMATIONS_MAP_FIELD.setAccessible(true);
-
-        } catch (final NoSuchFieldException e) {
-            throw new RuntimeException(e);
-        }
-    }
 
     /**
      * Extract an animation from a source animation.
@@ -119,26 +98,16 @@ public class AnimationUtils {
     @FromAnyThread
     public static void changeName(@NotNull final AnimControl control, @NotNull final Animation animation,
                                   @NotNull final String oldName, @NotNull final String newName) {
-        try {
-
-            final Map<String, Animation> animationMap = unsafeCast(ANIMATIONS_MAP_FIELD.get(control));
-
-            if (!animationMap.containsKey(oldName)) {
-                throw new IllegalArgumentException("Given animation does not exist " + "in this AnimControl");
-            }
-
-            if (animationMap.containsKey(newName)) {
-                throw new IllegalArgumentException("The same animation exist " + "in this AnimControl");
-            }
-
-            ANIMATION_NAME_FIELD.set(animation, newName);
-
-            animationMap.remove(oldName);
-            animationMap.put(newName, animation);
-
-        } catch (final IllegalAccessException e) {
-            throw new RuntimeException(e);
+        if (control.getAnim(oldName) != animation || !oldName.equals(animation.getName())) {
+            throw new IllegalArgumentException("Unknown animation " + oldName);
         }
+        if (oldName.equals(newName)) return;
+        if (control.getAnim(newName) != null) {
+            throw new IllegalArgumentException("Duplicate animation " + newName);
+        }
+        control.removeAnim(animation);
+        animation.setName(newName);
+        control.addAnim(animation);
     }
 
     /**

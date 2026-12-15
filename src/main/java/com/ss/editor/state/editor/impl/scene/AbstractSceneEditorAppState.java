@@ -1,8 +1,5 @@
 package com.ss.editor.state.editor.impl.scene;
 
-import static com.ss.editor.state.editor.impl.model.ModelEditorUtils.findToSelect;
-import static com.ss.rlib.util.ObjectUtils.notNull;
-import static java.util.Objects.requireNonNull;
 import com.jme3.app.state.AppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
@@ -36,8 +33,8 @@ import com.jme3.scene.debug.WireBox;
 import com.jme3.scene.debug.WireSphere;
 import com.jme3.scene.shape.Line;
 import com.jme3.scene.shape.Quad;
-import com.ss.editor.annotation.JMEThread;
 import com.ss.editor.annotation.FromAnyThread;
+import com.ss.editor.annotation.JMEThread;
 import com.ss.editor.control.editing.EditingControl;
 import com.ss.editor.control.editing.EditingInput;
 import com.ss.editor.control.transform.*;
@@ -63,6 +60,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import static com.ss.editor.state.editor.impl.model.ModelEditorUtils.findToSelect;
+import static com.ss.rlib.util.ObjectUtils.notNull;
+import static java.util.Objects.requireNonNull;
 
 /**
  * The base implementation of the {@link AppState} for the editor.
@@ -433,11 +433,10 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         final Material gridMaterial = createColorMaterial(gridColor);
         gridMaterial.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
 
+        // Core OpenGL profiles may reject line widths other than one.
         final Material xMaterial = createColorMaterial(xColor);
-        xMaterial.getAdditionalRenderState().setLineWidth(5);
 
         final Material zMaterial = createColorMaterial(zColor);
-        zMaterial.getAdditionalRenderState().setLineWidth(5);
 
         final int gridSize = getGridSize();
 
@@ -461,7 +460,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
         gridNode.attachChild(gxAxis);
 
-        // Blue line for Z axis
+        // Green line for Z axis
         final Line zAxis = new Line(new Vector3f(0f, 0f, -gridSize / 2), new Vector3f(0f, 0f, gridSize / 2 - 1));
 
         final Geometry gzAxis = new Geometry("ZAxis", zAxis);
@@ -722,8 +721,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
             updateEditingNodes();
             updateEditing();
         }
-
-
     }
     private void updateTransformTools() {
         final Node transformToolNode = getTransformToolNode();

@@ -1,11 +1,6 @@
 package com.ss.editor;
 
 import com.ss.rlib.util.PropertyLoader;
-
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
 import java.util.ResourceBundle;
 
 public class Messages {
@@ -376,10 +371,6 @@ public class Messages {
      * The constant SETTINGS_DIALOG_MESSAGE.
      */
     public static final String SETTINGS_DIALOG_MESSAGE;
-    /**
-     * The constant SETTINGS_DIALOG_GOOGLE_ANALYTICS.
-     */
-    public static final String SETTINGS_DIALOG_GOOGLE_ANALYTICS;
     /**
      * The constant SETTINGS_DIALOG_CAMERA_ANGLE.
      */
@@ -1996,11 +1987,6 @@ public class Messages {
     public static final String CREATE_CUSTOM_CONTROL_DIALOG_CUSTOM_FIELD;
 
     /**
-     * The constant ANALYTICS_CONFIRM_DIALOG_MESSAGE.
-     */
-    public static final String ANALYTICS_CONFIRM_DIALOG_MESSAGE;
-
-    /**
      * The constant CREATE_BOX_COLLISION_SHAPE_DIALOG_TITLE.
      */
     public static final String CREATE_BOX_COLLISION_SHAPE_DIALOG_TITLE;
@@ -2280,21 +2266,6 @@ public class Messages {
 
     static {
 
-        final Locale locale = Locale.getDefault();
-        final ClassLoader classLoader = Messages.class.getClassLoader();
-
-        final ResourceBundle controlBundle = ResourceBundle.getBundle("com/sun/javafx/scene/control/skin/resources/controls",
-                locale, classLoader, PropertyLoader.getInstance());
-
-        final ResourceBundle overrideBundle = ResourceBundle.getBundle("com/sun/javafx/scene/control/skin/resources/controls",
-                PropertyLoader.getInstance());
-
-        final Map<String, String> override = convertResourceBundleToMap(overrideBundle);
-        final Map<String, String> original = convertResourceBundleToMap(controlBundle);
-
-        //noinspection ConstantConditions,ConstantConditions,unchecked
-        original.putAll(override);
-
         final ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE_NAME, PropertyLoader.getInstance());
 
         EDITOR_MENU_FILE = bundle.getString("EditorMenuFile");
@@ -2401,7 +2372,6 @@ public class Messages {
         SETTINGS_DIALOG_BUTTON_OK = bundle.getString("SettingsDialogButtonOk");
         SETTINGS_DIALOG_BUTTON_CANCEL = bundle.getString("SettingsDialogButtonCancel");
         SETTINGS_DIALOG_MESSAGE = bundle.getString("SettingsDialogMessage");
-        SETTINGS_DIALOG_GOOGLE_ANALYTICS = bundle.getString("SettingsDialogAnalytics");
         SETTINGS_DIALOG_CAMERA_ANGLE = bundle.getString("SettingsDialogCameraAngle");
         SETTINGS_DIALOG_AUTO_TANGENT_GENERATING = bundle.getString("SettingsDialogAutoTangentGenerating");
         SETTINGS_DIALOG_DEFAULT_FLIPPED_TEXTURE = bundle.getString("SettingsDialogUseFlipTexture");
@@ -2828,8 +2798,6 @@ public class Messages {
         CREATE_CUSTOM_CONTROL_DIALOG_CUSTOM_BOX = bundle.getString("CreateCustomControlDialogCustomBox");
         CREATE_CUSTOM_CONTROL_DIALOG_CUSTOM_FIELD = bundle.getString("CreateCustomControlDialogCustomField");
 
-        ANALYTICS_CONFIRM_DIALOG_MESSAGE = bundle.getString("AnalyticsConfirmDialogMessage");
-
         CREATE_BOX_COLLISION_SHAPE_DIALOG_TITLE = bundle.getString("CreateBoxCollisionShapeDialogTitle");
         CREATE_SPHERE_COLLISION_SHAPE_DIALOG_TITLE = bundle.getString("CreateSphereCollisionShapeDialogTitle");
         CREATE_CYLINDER_COLLISION_SHAPE_DIALOG_TITLE = bundle.getString("CreateCylinderCollisionShapeDialogTitle");
@@ -2907,15 +2875,5 @@ public class Messages {
         ABOUT_DIALOG_BUTTON_OK = bundle.getString("AboutDialogButtonOk");
 
         RESOURCE_PROPERTY_EDIT_CONTROL_NOTHING_IS_SELECTED = bundle.getString("ResourcePropertyEditControlNothingIsSelected");
-    }
-
-    private static Map<String, String> convertResourceBundleToMap(ResourceBundle resource) {
-        Map<String, String> map = new HashMap<>();
-        Enumeration<String> keys = resource.getKeys();
-        while (keys.hasMoreElements()) {
-            String key = keys.nextElement();
-            map.put(key, resource.getString(key));
-        }
-        return map;
     }
 }

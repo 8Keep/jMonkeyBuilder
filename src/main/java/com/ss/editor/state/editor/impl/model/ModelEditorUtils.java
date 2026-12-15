@@ -1,8 +1,5 @@
 package com.ss.editor.state.editor.impl.model;
 
-import static com.ss.editor.control.transform.SceneEditorControl.LOADED_MODEL_KEY;
-import static com.ss.editor.util.NodeUtils.findParent;
-
 import com.jme3.scene.AssetLinkNode;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Spatial;
@@ -11,13 +8,14 @@ import com.ss.editor.scene.EditorAudioNode;
 import com.ss.editor.scene.EditorLightNode;
 import com.ss.editor.state.editor.impl.scene.AbstractSceneEditorAppState;
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
+import com.ss.editor.util.LayerVisibility;
 import com.ss.editor.util.NodeUtils;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
 import tonegod.emitter.ParticleEmitterNode;
 import tonegod.emitter.geometry.ParticleGeometry;
+import static com.ss.editor.control.transform.SceneEditorControl.LOADED_MODEL_KEY;
+import static com.ss.editor.util.NodeUtils.findParent;
 
 /**
  * The class with utilities methods for {@link ModelEditorAppState}.
@@ -41,7 +39,7 @@ public class ModelEditorUtils {
 
         if (object instanceof ParticleGeometry) {
             final Spatial parent = findParent((Spatial) object, spatial -> spatial instanceof ParticleEmitterNode);
-            if (parent != null && parent.isVisible()) return parent;
+            if (parent != null && LayerVisibility.isVisible(parent)) return parent;
         }
 
         if (object instanceof Geometry) {
@@ -63,11 +61,11 @@ public class ModelEditorUtils {
             if (parent != null) return parent;
         }
 
-        if (object instanceof Spatial && !((Spatial) object).isVisible()) {
+        if (object instanceof Spatial && !LayerVisibility.isVisible((Spatial) object)) {
             return null;
         }
 
-        if (object instanceof Spatial && findParent((Spatial) object, spatial -> !spatial.isVisible()) != null) {
+        if (object instanceof Spatial && findParent((Spatial) object, spatial -> !LayerVisibility.isVisible(spatial)) != null) {
             return null;
         }
 

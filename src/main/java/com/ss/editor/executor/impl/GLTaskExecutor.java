@@ -1,97 +1,41 @@
 package com.ss.editor.executor.impl;
 
-import com.ss.editor.annotation.JMEThread;
-import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.util.EditorUtil;
-
-import org.jetbrains.annotations.NotNull;
-
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
-import com.ss.rlib.util.ArrayUtils;
-import com.ss.rlib.util.array.Array;
-import com.ss.rlib.util.array.ArrayFactory;
-import com.ss.rlib.util.array.ConcurrentArray;
+import java.util.ArrayDeque;
+import java.util.Objects;
 
-/**
- * The executor to dispatch tasks in the editor thread.
- *
- * @author JavaSaBr
- * @author pavl_g.
- */
-public class GLTaskExecutor extends AbstractTaskExecutor {
-
-    @NotNull
+/** Tasks submitted during dispatch belong to the next frame, including probe retries. */
+public final class GLTaskExecutor {
     private static final Logger LOGGER = LoggerManager.getLogger(GLTaskExecutor.class);
-
-    @NotNull
     private static final GLTaskExecutor INSTANCE = new GLTaskExecutor();
+    private ArrayDeque<Runnable> pending = new ArrayDeque<>();
+    private ArrayDeque<Runnable> current = new ArrayDeque<>();
 
-    /**
-     * Gets instance.
-     *
-     * @return the instance
-     */
+    private GLTaskExecutor() {}
+
     public static GLTaskExecutor getInstance() {
         return INSTANCE;
     }
 
-    /**
-     * The list of waited tasks.
-     */
-    @NotNull
-    private final ConcurrentArray<Runnable> waitTasks;
-
-    /**
-     * The list with tasks to dispatch.
-     */
-    @NotNull
-    private final Array<Runnable> execute;
-
-    private GLTaskExecutor() {
-        this.waitTasks = ArrayFactory.newConcurrentAtomicARSWLockArray(Runnable.class);
-        this.execute = ArrayFactory.newArray(Runnable.class);
+    public synchronized void addToExecute(Runnable task) {
+        pending.add(Objects.requireNonNull(task));
     }
 
-    /**
-     * Add a task to dispatch.
-     *
-     * @param task the task.
-     */
-    @FromAnyThread
-    public void addToExecute(@NotNull final Runnable task) {
-        ArrayUtils.runInWriteLock(waitTasks, task, (tasks, toAdd) -> tasks.add(task));
-    }
-
-    /**
-     * Execute waited tasks.
-     */
-    @JMEThread
+    /** Called only on the jME thread. */
     public void dispatch() {
-        if (waitTasks.isEmpty()) {
-            return;
+        synchronized (this) {
+            var next = pending;
+            pending = current;
+            current = next;
         }
-        ArrayUtils.runInWriteLock(waitTasks, execute, ArrayUtils::move);
-        for (final Runnable runnable: execute.array()) {
-            GLTaskExecutor.dispatch(runnable);
-        }
-        execute.clear();
-
-    }
-
-    @JMEThread
-    private static void dispatch(final Runnable runnable) {
-        try {
-            if (runnable != null) {
-                runnable.run();
+        while (!current.isEmpty()) {
+            try {
+                current.remove().run();
+            } catch (Exception e) {
+                EditorUtil.handleException(LOGGER, this, e);
             }
-        } catch (final Exception e) {
-            EditorUtil.handleException(LOGGER, getInstance(), e);
         }
-    }
-
-    @Override
-    protected void doExecute(@NotNull Array<Runnable> execute, @NotNull Array<Runnable> executed) {
-
     }
 }

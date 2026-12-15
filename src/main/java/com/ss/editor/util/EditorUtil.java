@@ -1,25 +1,32 @@
 package com.ss.editor.util;
 
-import static java.lang.Math.acos;
-import static java.lang.Math.toDegrees;
-import static java.lang.ThreadLocal.withInitial;
-import static com.ss.rlib.util.ClassUtils.cast;
-import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.ss.editor.JFXApplication;
-import com.ss.editor.analytics.google.GAnalytics;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.config.EditorConfig;
+import com.ss.editor.extension.scene.SceneLayer;
+import com.ss.editor.extension.scene.SceneNode;
 import com.ss.editor.manager.ClasspathManager;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
 import com.ss.editor.model.undo.editor.SceneChangeConsumer;
 import com.ss.editor.ui.scene.EditorFXScene;
-import com.ss.editor.extension.scene.SceneLayer;
-import com.ss.editor.extension.scene.SceneNode;
+import com.ss.rlib.logging.Logger;
+import com.ss.rlib.logging.LoggerManager;
+import com.ss.rlib.util.ClassUtils;
+import com.ss.rlib.util.StringUtils;
+import com.ss.rlib.util.array.Array;
+import java.io.*;
+import java.net.MalformedURLException;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.DialogPane;
@@ -30,20 +37,11 @@ import javafx.scene.layout.VBox;
 import org.apache.commons.lang3.SystemUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import com.ss.rlib.logging.Logger;
-import com.ss.rlib.logging.LoggerManager;
-import com.ss.rlib.util.ClassUtils;
-import com.ss.rlib.util.StringUtils;
-import com.ss.rlib.util.array.Array;
-
-import java.io.*;
-import java.net.MalformedURLException;
-import java.net.URLClassLoader;
-import java.nio.file.Path;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import static com.ss.rlib.util.ClassUtils.cast;
+import static com.ss.rlib.util.ClassUtils.unsafeCast;
+import static java.lang.Math.acos;
+import static java.lang.Math.toDegrees;
+import static java.lang.ThreadLocal.withInitial;
 
 /**
  * The class with utility methods for the Editor.
@@ -72,7 +70,7 @@ public abstract class EditorUtil {
      */
     public static boolean checkExists(@NotNull final String path) {
         final Class<EditorUtil> cs = EditorUtil.class;
-        return cs.getResourceAsStream(path) != null || cs.getResourceAsStream("/" + path) != null;
+        return cs.getResource(path) != null || cs.getResource("/" + path) != null;
     }
 
     /**
@@ -283,8 +281,6 @@ public abstract class EditorUtil {
 
         final ExecutorManager executorManager = ExecutorManager.getInstance();
         executorManager.addFXTask(() -> {
-
-            GAnalytics.sendException(e, false);
 
             StringWriter writer = new StringWriter();
             PrintWriter printWriter = new PrintWriter(writer);

@@ -1,57 +1,120 @@
-plugins {
-    id 'java'
-    id 'application'
-    id 'org.openjfx.javafxplugin' version '0.0.13'
-}
-String engineVersion = "3.5.1-stable"
-group 'org.scrappers'
-version '1.0-RM-VERSION'
+import java.nio.file.Files
 
-repositories {
-    mavenCentral()
-    maven { url 'https://jcenter.bintray.com' } // for SimMath
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'org.scrappers'
+version = '1.0-SNAPSHOT'
+
+ext.jme = '3.10.0-stable'
+ext.fx = providers.gradleProperty('javafxVersion').getOrElse('25.0.5.1')
+
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+    plugins.withType(JavaPlugin) {
+        java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+        }
+        dependencies {
+            compileOnly 'org.jetbrains:annotations:26.1.0'
+        }
+    }
 }
 
 javafx {
-    version = "19"
-    modules = [
-        'javafx.controls',
-        'javafx.base',
-        'javafx.graphics',
-        'javafx.swing',
-        'javafx.fxml',
-        'javafx.media',
-        'javafx.web'
-    ]
+    version = fx
+    modules = ['javafx.controls', 'javafx.swing']
 }
 
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.6.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
-    implementation 'org.jetbrains:annotations:16.0.2'
-    /* local dependencies */
-    implementation fileTree(dir: "libs", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/extensions", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/extensions/simsilica", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/extensions/toneg0d", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/extensions/xbuf", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/http", include: ["*.jar", "*.so"])
-    implementation fileTree(dir: "libs/svg", include: ["*.jar", "*.so"])
+    implementation project(':support')
+    implementation 'io.tlf.jme:jme-jfx:2.0.0-SNAPSHOT'
+    ['core', 'desktop', 'effects', 'terrain', 'lwjgl3', 'plugins', 'jogg', 'jbullet'].each {
+        implementation "org.jmonkeyengine:jme3-$it:$jme"
+    }
+    implementation 'org.apache.groovy:groovy:5.0.5'
+    implementation 'org.fxmisc.richtext:richtextfx:0.11.7'
+    implementation 'org.apache.xmlgraphics:batik-transcoder:1.20'
+    implementation 'org.apache.commons:commons-lang3:3.20.0'
+    runtimeOnly 'com.twelvemonkeys.imageio:imageio-hdr:3.15.3'
+    runtimeOnly 'com.twelvemonkeys.imageio:imageio-tiff:3.15.3'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.17'
 
-    /* remote dependencies */
-    implementation "org.jmonkeyengine:jme3-core:$engineVersion"
-    implementation "org.jmonkeyengine:jme3-desktop:$engineVersion"
-    implementation "org.jmonkeyengine:jme3-effects:$engineVersion"
-    implementation "org.jmonkeyengine:jme3-terrain:$engineVersion"
-    implementation "org.jmonkeyengine:jme3-lwjgl3:$engineVersion"
-    implementation "org.jmonkeyengine:jme3-plugins:$engineVersion"
-
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 application {
-    mainClass = 'com.ss.editor.Launcher' 
+    mainClass = 'com.ss.editor.Launcher'
 }
 
-test {
-    useJUnitPlatform()
+test { useJUnitPlatform() }
+
+tasks.register('editorSmoke', JavaExec) {
+    group = 'verification'
+    description = 'Exercise an actual editor window and jME viewport on a display.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.ss.editor.EditorSmoke'
+    timeout = Duration.ofSeconds(90)
+    environment 'ALSOFT_DRIVERS', 'null'
+    systemProperty 'editor.requirePbo', providers.gradleProperty('requirePbo').isPresent()
+    systemProperty 'editor.screenshot', layout.buildDirectory.file('reports/editorSmoke.png').get().asFile
+    doFirst {
+        def home = Files.createTempDirectory(temporaryDir.toPath(), 'editor-').toFile()
+        systemProperty 'user.home', home
+        systemProperty 'java.util.prefs.userRoot', home
+        workingDir home
+    }
+}
+
+def localFx = providers.gradleProperty('javafxSdk')
+def flightRecorder = providers.gradleProperty('profile')
+def fxJars = configurations.runtimeClasspath.filter { it.name.startsWith('javafx-') }
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgs '--enable-native-access=javafx.graphics,ALL-UNNAMED'
+    if (providers.gradleProperty('forceGpu').isPresent()) systemProperty 'prism.forceGPU', true
+    systemProperty 'editor.syncReadback', providers.gradleProperty('syncReadback').isPresent()
+    systemProperty 'editor.noAudio', providers.gradleProperty('noAudio').isPresent()
+    systemProperty 'editor.glDebug', providers.gradleProperty('glDebug').isPresent()
+    if (providers.gradleProperty('prismOrder').isPresent()) {
+        systemProperty 'prism.order', providers.gradleProperty('prismOrder').get()
+    }
+
+    // Run JavaFX as named modules, including when substituting a locally built SDK.
+    doFirst {
+        def modules = localFx.isPresent() ? file(localFx.get()).absolutePath : fxJars.asPath
+        classpath = classpath.minus(fxJars)
+        jvmArgs '--module-path', modules, '--add-modules', 'javafx.controls,javafx.swing'
+    }
+    if (flightRecorder.isPresent()) {
+        def output = layout.buildDirectory.file("profiles/${name}.jfr").get().asFile
+        doFirst { output.parentFile.mkdirs() }
+        jvmArgs "-XX:StartFlightRecording=settings=profile,dumponexit=true,filename=$output"
+    }
+}
+
+// Only the JavaFX jars belong on the module path. Keep the engine and its plugins on the classpath.
+distributions.main.contents {
+    from('LICENSE')
+    from('libraries-licenses') { into 'licenses' }
+    from('support/README.md') { into 'licenses' }
+    eachFile { entry ->
+        if (entry.name.startsWith('javafx-')) entry.path = entry.path.replace('lib/javafx-', 'javafx/javafx-')
+    }
+}
+
+startScripts {
+    classpath = classpath.minus(fxJars)
+    defaultJvmOpts = ['--enable-native-access=javafx.graphics,ALL-UNNAMED', '--add-modules=javafx.controls,javafx.swing']
+    doLast {
+        // Gradle's built-in module launcher requires mainModule. The editor itself is deliberately unnamed.
+        unixScript.text = unixScript.text.replace('-classpath "$CLASSPATH"', '--module-path "$APP_HOME/javafx" -classpath "$CLASSPATH"')
+        windowsScript.text = windowsScript.text.replace('-classpath "%CLASSPATH%"', '--module-path "%APP_HOME%\\javafx" -classpath "%CLASSPATH%"')
+    }
 }

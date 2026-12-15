@@ -8,14 +8,14 @@ import org.jetbrains.annotations.NotNull;
  * @author JavaSaBr
  */
 public enum CssColorTheme {
-    LIGHT("/ui/css/light-color.bss", "White") {
+    LIGHT("/ui/css/light-color.css", "White") {
         @Override
         public boolean isDark() {
             return false;
         }
     },
 
-    DARK("/ui/css/dark-color.bss", "Shadow"),;
+    DARK("/ui/css/dark-color.css", "Shadow"),;
 
     @NotNull
     public static final CssColorTheme[] VALUES = values();

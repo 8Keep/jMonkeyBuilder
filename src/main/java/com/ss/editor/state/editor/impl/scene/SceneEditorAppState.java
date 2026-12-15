@@ -8,12 +8,12 @@ import com.jme3.post.filters.ToneMapFilter;
 import com.jme3.scene.Node;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.config.EditorConfig;
-import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.editor.extension.scene.SceneNode;
 import com.ss.editor.extension.scene.app.state.SceneAppState;
 import com.ss.editor.extension.scene.filter.SceneFilter;
-import org.jetbrains.annotations.NotNull;
+import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.rlib.util.array.Array;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The implementation of the {@link AbstractSceneEditorAppState} for the {@link SceneFileEditor}.
@@ -70,6 +70,7 @@ public class SceneEditorAppState extends AbstractSceneEditorAppState<SceneFileEd
     @Override
     public void initialize(@NotNull final AppStateManager stateManager, @NotNull final Application application) {
         super.initialize(stateManager, application);
+        EDITOR.ensureSceneProbe();
 
         final FilterPostProcessor postProcessor = EDITOR.getPostProcessor();
         final SceneNode currentModel = getCurrentModel();

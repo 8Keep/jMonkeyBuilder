@@ -1,14 +1,10 @@
 package com.ss.editor.config;
 
-import static com.ss.editor.util.OpenGLVersion.GL_32;
-import static com.ss.rlib.util.ObjectUtils.notNull;
-import static com.ss.rlib.util.Utils.get;
 import com.jme3.asset.AssetEventListener;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.TextureKey;
 import com.jme3.math.Vector3f;
 import com.jme3.system.AppSettings;
-import com.jme3x.jfx.injfx.JmeToJFXIntegrator;
 import com.ss.editor.Editor;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.ui.css.CssColorTheme;
@@ -16,10 +12,7 @@ import com.ss.editor.util.EditorUtil;
 import com.ss.editor.util.OpenGLVersion;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import javax.imageio.ImageIO;
+import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -32,6 +25,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import javax.imageio.ImageIO;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import static com.ss.editor.util.OpenGLVersion.GL_32;
+import static com.ss.rlib.util.ObjectUtils.notNull;
+import static com.ss.rlib.util.Utils.get;
 
 /**
  * The user configuration of this editor.
@@ -69,8 +68,6 @@ public final class EditorConfig implements AssetEventListener {
     private static final String PREF_OTHER_ADDITIONAL_CLASSPATH = OTHER_ALIAS + "." + "additionalClasspath";
     private static final String PREF_OTHER_ADDITIONAL_ENVS = OTHER_ALIAS + "." + "additionalEnvs";
     private static final String PREF_OTHER_THEME = OTHER_ALIAS + "." + "theme";
-    private static final String PREF_OTHER_ANALYTICS = OTHER_ALIAS + "." + "analytics";
-    private static final String PREF_OTHER_ANALYTICS_QUESTION = OTHER_ALIAS + "." + "analyticsQuestion" + Config.STRING_VERSION;
 
     private static final String PREF_OTHER_GLOBAL_LEFT_TOOL_WIDTH = OTHER_ALIAS + "." + "globalLeftToolWidth";
     private static final String PREF_OTHER_GLOBAL_LEFT_TOOL_COLLAPSED = OTHER_ALIAS + "." + "globalLeftToolCollapsed";
@@ -80,7 +77,6 @@ public final class EditorConfig implements AssetEventListener {
     private static final String PREF_EDITING_AUTO_TANGENT_GENERATING = EDITING_ALIAS + "." + "autoTangentGenerating";
     private static final String PREF_EDITING_DEFAULT_USE_FLIPPED_TEXTURE = EDITING_ALIAS + "." + "defaultUseFlippedTexture";
     private static final String PREF_EDITING_CAMERA_LAMP_ENABLED = EDITING_ALIAS + "." + "defaultCameraLampEnabled";
-
 
     @Nullable
     private static volatile EditorConfig instance;
@@ -216,11 +212,6 @@ public final class EditorConfig implements AssetEventListener {
     private volatile boolean maximized;
 
     /**
-     * Flag is of enabling analytics.
-     */
-    private volatile boolean analytics;
-
-    /**
      * Flag is of enabling auto tangent generating.
      */
     private volatile boolean autoTangentGenerating;
@@ -234,11 +225,6 @@ public final class EditorConfig implements AssetEventListener {
      * Flag is of enabling camera lamp in editors by default.
      */
     private volatile boolean defaultEditorCameraEnabled;
-
-    /**
-     * Flag is of showing analytics question.
-     */
-    private volatile boolean analyticsQuestion;
 
     /**
      * Instantiates a new Editor config.
@@ -615,26 +601,6 @@ public final class EditorConfig implements AssetEventListener {
     }
 
     /**
-     * Sets analytics.
-     *
-     * @param analytics true if you want to enable analytics.
-     */
-    @FromAnyThread
-    public void setAnalytics(final boolean analytics) {
-        this.analytics = analytics;
-    }
-
-    /**
-     * Is analytics boolean.
-     *
-     * @return true if analytics is enabled.
-     */
-    @FromAnyThread
-    public boolean isAnalytics() {
-        return analytics;
-    }
-
-    /**
      * Is auto tangent generating boolean.
      *
      * @return true if enabled auto tangent generating.
@@ -731,24 +697,6 @@ public final class EditorConfig implements AssetEventListener {
     }
 
     /**
-     * Is analytics question boolean.
-     *
-     * @return true if the question was showed.
-     */
-    public boolean isAnalyticsQuestion() {
-        return analyticsQuestion;
-    }
-
-    /**
-     * Sets analytics question.
-     *
-     * @param analyticsQuestion true if the question was showed.
-     */
-    public void setAnalyticsQuestion(final boolean analyticsQuestion) {
-        this.analyticsQuestion = analyticsQuestion;
-    }
-
-    /**
      * Gets the current theme.
      *
      * @return the current theme.
@@ -806,7 +754,7 @@ public final class EditorConfig implements AssetEventListener {
         settings.setFrequency(displayMode.getRefreshRate());
         settings.setGammaCorrection(isGammaCorrection());
         settings.setResizable(true);
-        // settings.putBoolean("GraphicsDebug", true);
+        settings.setGraphicsDebug(Boolean.getBoolean("editor.glDebug"));
 
         try {
 
@@ -823,7 +771,12 @@ public final class EditorConfig implements AssetEventListener {
             LOGGER.warning(e);
         }
 
-        JmeToJFXIntegrator.prepareSettings(settings, getFrameRate());
+        settings.setCustomRenderer(JmeOffscreenSurfaceContext.class);
+        System.setProperty("jfx.background.render", getOpenGLVersion().getRender());
+        settings.setResolution(64, 64);
+        settings.setFrameRate(getFrameRate());
+        settings.setVSync(false);
+        if (Boolean.getBoolean("editor.noAudio")) settings.setAudioRenderer(null);
 
         return settings;
     }
@@ -847,13 +800,11 @@ public final class EditorConfig implements AssetEventListener {
         this.globalLeftToolCollapsed = prefs.getBoolean(PREF_OTHER_GLOBAL_LEFT_TOOL_COLLAPSED, false);
         this.globalBottomToolHeight = prefs.getInt(PREF_OTHER_GLOBAL_BOTTOM_TOOL_WIDTH, 300);
         this.globalBottomToolCollapsed = prefs.getBoolean(PREF_OTHER_GLOBAL_BOTTOM_TOOL_COLLAPSED, true);
-        this.analytics = prefs.getBoolean(PREF_OTHER_ANALYTICS, true);
-        this.frameRate = prefs.getInt(PREF_GRAPHIC_FRAME_RATE, 40);
+        this.frameRate = prefs.getInt(PREF_GRAPHIC_FRAME_RATE, 60);
         this.cameraAngle = prefs.getInt(PREF_GRAPHIC_CAMERA_ANGLE, 45);
         this.autoTangentGenerating = prefs.getBoolean(PREF_EDITING_AUTO_TANGENT_GENERATING, false);
         this.defaultUseFlippedTexture = prefs.getBoolean(PREF_EDITING_DEFAULT_USE_FLIPPED_TEXTURE, true);
         this.defaultEditorCameraEnabled = prefs.getBoolean(PREF_EDITING_CAMERA_LAMP_ENABLED, true);
-        this.analyticsQuestion = prefs.getBoolean(PREF_OTHER_ANALYTICS_QUESTION, false);
         this.theme = prefs.getInt(PREF_OTHER_THEME, CssColorTheme.DARK.ordinal());
         this.openGLVersion = OpenGLVersion.valueOf(prefs.getInt(PREF_GRAPHIC_OPEN_GL, GL_32.ordinal()));
 
@@ -899,8 +850,6 @@ public final class EditorConfig implements AssetEventListener {
         } catch (final RuntimeException e) {
             LOGGER.warning(e);
         }
-
-        System.setProperty("jfx.frame.transfer.camera.angle", String.valueOf(getCameraAngle()));
     }
 
     /**
@@ -922,13 +871,11 @@ public final class EditorConfig implements AssetEventListener {
         prefs.putBoolean(PREF_OTHER_GLOBAL_LEFT_TOOL_COLLAPSED, isGlobalLeftToolCollapsed());
         prefs.putInt(PREF_OTHER_GLOBAL_BOTTOM_TOOL_WIDTH, getGlobalBottomToolHeight());
         prefs.putBoolean(PREF_OTHER_GLOBAL_BOTTOM_TOOL_COLLAPSED, isGlobalBottomToolCollapsed());
-        prefs.putBoolean(PREF_OTHER_ANALYTICS, isAnalytics());
         prefs.putInt(PREF_GRAPHIC_FRAME_RATE, getFrameRate());
         prefs.putInt(PREF_GRAPHIC_CAMERA_ANGLE, getCameraAngle());
         prefs.putBoolean(PREF_EDITING_AUTO_TANGENT_GENERATING, isAutoTangentGenerating());
         prefs.putBoolean(PREF_EDITING_DEFAULT_USE_FLIPPED_TEXTURE, isDefaultUseFlippedTexture());
         prefs.putBoolean(PREF_EDITING_CAMERA_LAMP_ENABLED, isDefaultEditorCameraEnabled());
-        prefs.putBoolean(PREF_OTHER_ANALYTICS_QUESTION, isAnalyticsQuestion());
         prefs.putInt(PREF_OTHER_THEME, getTheme().ordinal());
         prefs.putInt(PREF_GRAPHIC_OPEN_GL, getOpenGLVersion().ordinal());
 
@@ -970,7 +917,5 @@ public final class EditorConfig implements AssetEventListener {
         } catch (final BackingStoreException e) {
             throw new RuntimeException(e);
         }
-
-        System.setProperty("jfx.frame.transfer.camera.angle", String.valueOf(getCameraAngle()));
     }
 }

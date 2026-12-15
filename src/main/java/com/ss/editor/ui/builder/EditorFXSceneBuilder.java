@@ -1,6 +1,5 @@
 package com.ss.editor.ui.builder;
 
-import static javafx.scene.paint.Color.TRANSPARENT;
 import com.ss.editor.Messages;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.config.EditorConfig;
@@ -16,15 +15,15 @@ import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.css.CssColorTheme;
 import com.ss.editor.ui.event.EventRedirector;
 import com.ss.editor.ui.scene.EditorFXScene;
-import com.ss.editor.ui.util.UIUtils;
 import com.ss.rlib.ui.util.FXUtils;
 import javafx.collections.ObservableList;
 import javafx.scene.Group;
-import javafx.scene.canvas.Canvas;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.jetbrains.annotations.NotNull;
+import static javafx.scene.paint.Color.TRANSPARENT;
 
 /**
  * The scene builder for building a scene for the Editor.
@@ -37,25 +36,25 @@ public class EditorFXSceneBuilder {
      * The path to the base CSS styles.
      */
     @NotNull
-    public static final String CSS_FILE_BASE = "/ui/css/base.bss";
+    public static final String CSS_FILE_BASE = "/ui/css/base.css";
 
     /**
      * The path to the external CSS styles.
      */
     @NotNull
-    public static final String CSS_FILE_EXTERNAL = "/ui/css/external.bss";
+    public static final String CSS_FILE_EXTERNAL = "/ui/css/external.css";
 
     /**
      * The path to the custom ids CSS styles.
      */
     @NotNull
-    public static final String CSS_FILE_CUSTOM_IDS = "/ui/css/custom_ids.bss";
+    public static final String CSS_FILE_CUSTOM_IDS = "/ui/css/custom_ids.css";
 
     /**
      * The path to the custom classes CSS styles.
      */
     @NotNull
-    public static final String CSS_FILE_CUSTOM_CLASSES = "/ui/css/custom_classes.bss";
+    public static final String CSS_FILE_CUSTOM_CLASSES = "/ui/css/custom_classes.css";
 
     /**
      * Build editor fx scene.
@@ -100,11 +99,11 @@ public class EditorFXSceneBuilder {
                               @NotNull final StackPane container,
                               @NotNull final Stage stage) {
 
-        final Canvas canvas = scene.getCanvas();
+        final ImageView viewportImage = scene.getViewportImage();
         final EditorMenuBarComponent barComponent = new EditorMenuBarComponent();
         final EditorAreaComponent editorAreaComponent = new EditorAreaComponent();
 
-        new EventRedirector(editorAreaComponent, canvas, stage);
+        new EventRedirector(editorAreaComponent, viewportImage, stage);
 
         final GlobalLeftToolSplitPane leftSplitContainer = new GlobalLeftToolSplitPane(scene);
         leftSplitContainer.prefHeightProperty().bind(container.heightProperty());
@@ -125,7 +124,5 @@ public class EditorFXSceneBuilder {
         FXUtils.bindFixedWidth(barComponent, container.widthProperty());
 
         FXUtils.addClassTo(leftSplitContainer, bottomSplitContainer, CSSClasses.MAIN_SPLIT_PANEL);
-
-        UIUtils.overrideTooltipBehavior(100, 5000, 100);
     }
 }

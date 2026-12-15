@@ -1,10 +1,8 @@
 package com.ss.editor.util;
 
 import com.jme3.math.*;
-import com.ss.editor.executor.throwable.GLThreadException;
-import com.ss.editor.manager.ExecutorManager;
-import org.jetbrains.annotations.NotNull;
 import com.ss.rlib.util.CycleBuffer;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The container with local objects.
@@ -15,20 +13,10 @@ public class LocalObjects {
 
     private static final int SIZE = 50;
 
-    /**
-     * Get local objects.
-     *
-     * @return the local objects
-     */
+    private static final ThreadLocal<LocalObjects> LOCAL = ThreadLocal.withInitial(LocalObjects::new);
+
     public static LocalObjects get() {
-        LocalObjects localObjects = null;
-        try {
-            localObjects = ExecutorManager.getGLThread().getLocal();
-        } catch (GLThreadException e) {
-            e.printStackTrace();
-            System.exit(1);
-        }
-        return localObjects;
+        return LOCAL.get();
     }
 
     /**

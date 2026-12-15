@@ -1,6 +1,5 @@
 package com.ss.editor.ui.component.editing.terrain.control;
 
-import static java.util.Objects.requireNonNull;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
@@ -14,13 +13,14 @@ import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.ui.component.editing.terrain.TerrainEditingComponent;
 import com.ss.editor.ui.controller.model.property.operation.ModelPropertyOperation;
 import com.ss.editor.util.LocalObjects;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import com.ss.editor.util.TextureEdits;
 import com.ss.rlib.function.ObjectFloatObjectConsumer;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
-
 import java.nio.ByteBuffer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import static java.util.Objects.requireNonNull;
 
 /**
  * The implementation of terrain tool to paint textures.
@@ -321,12 +321,7 @@ public class PaintTerrainToolControl extends TerrainToolControl {
 
         buffer.rewind();
 
-        if (isRedo) {
-            image.incrementChange();
-        } else {
-            image.decrementChanges();
-        }
-
+        TextureEdits.change(image, isRedo);
         image.setUpdateNeeded();
     }
 

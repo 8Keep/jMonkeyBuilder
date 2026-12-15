@@ -1,10 +1,5 @@
 package com.ss.editor.manager;
 
-import static com.jme3x.jfx.injfx.JmeToJFXIntegrator.bind;
-import static com.ss.editor.util.EditorUtil.getAssetFile;
-import static com.ss.editor.util.EditorUtil.toAssetPath;
-import static com.ss.rlib.util.FileUtils.getExtension;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.environment.generation.JobProgressAdapter;
@@ -23,28 +18,27 @@ import com.jme3.scene.Spatial;
 import com.jme3.scene.control.AbstractControl;
 import com.jme3.scene.shape.Box;
 import com.jme3.util.SkyFactory;
-import com.jme3x.jfx.injfx.processor.FrameTransferSceneProcessor;
 import com.ss.editor.Editor;
+import com.ss.editor.EditorViewport;
 import com.ss.editor.FileExtensions;
-import com.ss.editor.JFXApplication;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.annotation.JMEThread;
 import com.ss.editor.executor.impl.GLTaskExecutor;
 import com.ss.editor.model.tool.TangentGenerator;
-import com.ss.editor.ui.scene.EditorFXScene;
 import com.ss.editor.util.EditorUtil;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
-import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.nio.file.Path;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.nio.file.Path;
+import static com.ss.editor.util.EditorUtil.getAssetFile;
+import static com.ss.editor.util.EditorUtil.toAssetPath;
+import static com.ss.rlib.util.FileUtils.getExtension;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The class to manage previews of JME files.
@@ -82,9 +76,6 @@ public class JMEFilePreviewManager extends AbstractControl {
 
     @NotNull
     private static final GLTaskExecutor EDITOR_THREAD_EXECUTOR = GLTaskExecutor.getInstance();
-
-    @NotNull
-    private static final JFXApplication JFX_APPLICATION = JFXApplication.getInstance();
 
     @NotNull
     private static final Editor EDITOR = Editor.getInstance();
@@ -143,13 +134,7 @@ public class JMEFilePreviewManager extends AbstractControl {
     };
 
     /**
-     * The preview container.
-     */
-    @NotNull
-    private final ImageView imageView;
-
-    /**
-     * The test box.
+     * The preview geometry.
      */
     @NotNull
     private final Geometry testBox;
@@ -161,24 +146,13 @@ public class JMEFilePreviewManager extends AbstractControl {
     private final Node modelNode;
 
     /**
-     * The transfer processor.
-     */
-    @Nullable
-    private volatile FrameTransferSceneProcessor processor;
-
-    /**
      * The count of frames.
      */
-    private int frame;
+    private int frame = -1;
 
     private JMEFilePreviewManager() {
-        this.imageView = new ImageView();
         this.testBox = new Geometry("Box", new Box(2, 2, 2));
         this.modelNode = new Node("Model Node");
-
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-        final StackPane container = scene.getHideLayer();
-        FXUtils.addToPane(imageView, container);
 
         TangentGenerator.useMikktspaceGenerator(testBox);
 
@@ -189,11 +163,10 @@ public class JMEFilePreviewManager extends AbstractControl {
     @Override
     protected void controlUpdate(final float tpf) {
 
-        if (frame == 2) {
+        if (frame >= 0 && ++frame == 3) {
+            frame = -1;
             EDITOR.updatePreviewProbe(probeHandler);
         }
-
-        frame++;
     }
 
     @JMEThread
@@ -206,17 +179,12 @@ public class JMEFilePreviewManager extends AbstractControl {
     protected void controlRender(@NotNull final RenderManager renderManager, @NotNull final ViewPort viewPort) {
     }
 
-    /**
-     * Show a file.
-     *
-     * @param file      the file.
-     * @param fitWidth  the target width of preview.
-     * @param fitHeight the target height of preview.
-     */
-    @FromAnyThread
-    public void show(@NotNull final Path file, final int fitWidth, final int fitHeight) {
-        imageView.setFitHeight(fitHeight);
-        imageView.setFitWidth(fitWidth);
+    /** Render directly into the visible dialog image so JavaFX can suspend hidden previews. */
+    @FXThread
+    public void show(@NotNull Path file, @NotNull ImageView image) {
+        var viewport = new EditorViewport(image, EDITOR, EDITOR.getPreviewViewPort(), false);
+        viewport.setEnabled(true);
+        EDITOR_THREAD_EXECUTOR.addToExecute(() -> EDITOR.setPreview(viewport));
 
         final Path assetFile = notNull(getAssetFile(file), "File can't be null.");
         final String path = toAssetPath(assetFile);
@@ -227,7 +195,7 @@ public class JMEFilePreviewManager extends AbstractControl {
         } else if (FileExtensions.JME_OBJECT.equals(extension)) {
             EDITOR_THREAD_EXECUTOR.addToExecute(() -> showObject(path));
         } else {
-            EDITOR_THREAD_EXECUTOR.addToExecute(this::clear);
+            clear();
         }
     }
 
@@ -238,7 +206,6 @@ public class JMEFilePreviewManager extends AbstractControl {
      */
     @JMEThread
     private void showObject(@NotNull final String path) {
-        if (processor != null) processor.setEnabled(true);
 
         frame = 0;
 
@@ -272,7 +239,6 @@ public class JMEFilePreviewManager extends AbstractControl {
      */
     @JMEThread
     private void showMaterial(@NotNull final String path) {
-        if (processor != null) processor.setEnabled(true);
 
         frame = 0;
 
@@ -315,27 +281,12 @@ public class JMEFilePreviewManager extends AbstractControl {
         final Node rootNode = EDITOR.getPreviewNode();
         rootNode.detachChild(modelNode);
 
-        if (processor != null) processor.setEnabled(false);
+        frame = -1;
+        EDITOR.setPreview(null);
     }
 
-    /**
-     * Gets image view.
-     *
-     * @return the image view with a preview.
-     */
-    @NotNull
-    @FXThread
-    public ImageView getImageView() {
-        return imageView;
-    }
-
-    /**
-     * Prepare a transfer processor to transfer preview result to a image view.
-     *
-     * @return the transfer processor.
-     */
-    @NotNull
-    private FrameTransferSceneProcessor prepareScene() {
+    /** Attach preview geometry and lighting on the render thread. */
+    private void prepareScene() {
 
         final AssetManager assetManager = EDITOR.getAssetManager();
         final Spatial sky = SkyFactory.createSky(assetManager, "graphics/textures/sky/studio.hdr",
@@ -348,11 +299,5 @@ public class JMEFilePreviewManager extends AbstractControl {
         rootNode.addControl(this);
         rootNode.attachChild(sky);
         rootNode.addLight(light);
-        rootNode.attachChild(modelNode);
-
-        processor = bind(EDITOR, imageView, imageView, EDITOR.getPreviewViewPort(), false);
-        processor.setEnabled(false);
-
-        return processor;
     }
 }

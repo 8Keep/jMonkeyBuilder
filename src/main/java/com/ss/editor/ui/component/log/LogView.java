@@ -1,23 +1,21 @@
 package com.ss.editor.ui.component.log;
 
-import static com.jme3x.jfx.util.JFXPlatform.runInFXThread;
-import static java.util.Collections.singleton;
 import com.jme3.material.Material;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.TextureCubeMap;
 import com.jme3.texture.image.ColorSpace;
 import com.ss.editor.ui.css.CSSIds;
+import java.nio.BufferOverflowException;
+import java.util.Collection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javafx.application.Platform;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
 import org.jetbrains.annotations.NotNull;
-
-import java.nio.BufferOverflowException;
-import java.util.Collection;
-import java.util.function.Consumer;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import static java.util.Collections.singleton;
 
 /**
  * Implement the view for showing log messages from the editor.
@@ -129,14 +127,36 @@ public class LogView extends CodeArea {
         setId(CSSIds.LOG_VIEW);
         setWrapText(true);
         setEditable(false);
-        richChanges()
-                .filter(ch -> !ch.getInserted().equals(ch.getRemoved()))
-                .subscribe(change -> setStyleSpans(0, computeHighlighting(getText())));
-        System.setErr(new OutputStreamWrapper(System.err, externalAppendText()));
+        System.setErr(new OutputStreamWrapper(System.err, this::enqueue));
     }
 
-    @NotNull
-    private Consumer<String> externalAppendText() {
-        return stringConsumer -> runInFXThread(() -> appendText(stringConsumer));
+    // Keep stderr complete, but bound both the UI backlog and the visible history.
+    private static final int LIMIT = 64 * 1024;
+    private final StringBuilder pending = new StringBuilder();
+
+    private void enqueue(String text) {
+        if (text.isEmpty()) return;
+        synchronized (pending) {
+            boolean schedule = pending.isEmpty();
+            pending.append(text);
+            if (pending.length() > LIMIT) pending.delete(0, pending.length() - LIMIT);
+            if (schedule) Platform.runLater(this::flushPending);
+        }
+    }
+
+    private void flushPending() {
+        String text;
+        synchronized (pending) {
+            text = pending.toString();
+            pending.setLength(0);
+        }
+        // RichTextFX normalizes paragraph breaks. Style only the newly inserted range.
+        text = text.replace("\r\n", "\n").replace('\r', '\n');
+        int excess = getLength() + text.length() - LIMIT;
+        if (excess > 0) deleteText(0, Math.min(getLength(), Math.max(excess, LIMIT / 4)));
+        int start = getLength();
+        appendText(text);
+        setStyleSpans(start, computeHighlighting(text));
+        getUndoManager().forgetHistory();
     }
 }

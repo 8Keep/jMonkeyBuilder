@@ -1,30 +1,29 @@
 package com.ss.editor.ui.component.editor.impl;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.math.Vector3f;
 import com.ss.editor.Editor;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.Messages;
-import com.ss.editor.analytics.google.GAEvent;
-import com.ss.editor.analytics.google.GAnalytics;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.state.editor.EditorAppState;
 import com.ss.editor.ui.Icons;
-import com.ss.editor.ui.component.editor.EditorDescription;
 import com.ss.editor.ui.component.editor.FileEditor;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.FileChangedEvent;
-import com.ss.editor.ui.scene.EditorFXScene;
 import com.ss.editor.ui.util.DynamicIconSupport;
-import com.ss.editor.manager.EditorStateManager;
+import com.ss.editor.util.EditorUtil;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.Event;
@@ -40,10 +39,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
-
-import java.nio.file.Path;
-import java.time.Duration;
-import java.time.LocalTime;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The base implementation of an editor.
@@ -62,9 +58,9 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     private final Array<EditorAppState> editorStates;
     private final EventHandler<Event> fileChangedHandler;
     private final BooleanProperty dirtyProperty;
-    private volatile LocalTime showedTime;
     private R root;
     private Path file;
+    private FileTime lastSave;
     private boolean buttonLeftDown;
     private boolean buttonRightDown;
     private boolean buttonMiddleDown;
@@ -73,7 +69,6 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
      * Instantiates a new Abstract file editor.
      */
     protected AbstractFileEditor() {
-        this.showedTime = LocalTime.now();
         this.editorStates = ArrayFactory.newArray(EditorAppState.class);
         this.dirtyProperty = new SimpleBooleanProperty(this, "dirty", false);
         this.fileChangedHandler = event -> processChangedFile((FileChangedEvent) event);
@@ -247,13 +242,6 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
         doSave();
     }
 
-    @Override
-    public void onSaved() {
-        EditorStateManager.setUpdating();
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-        scene.decrementLoading();
-    }
-
     /**
      * Need toolbar boolean.
      *
@@ -305,14 +293,6 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
         FX_EVENT_MANAGER.addEventHandler(FileChangedEvent.EVENT_TYPE, getFileChangedHandler());
 
         this.file = file;
-        this.showedTime = LocalTime.now();
-
-        final EditorDescription description = getDescription();
-
-        GAnalytics.sendEvent(GAEvent.Category.EDITOR, GAEvent.Action.EDITOR_OPENED,
-                description.getEditorId() + "/" + getFileName());
-
-        GAnalytics.sendPageView(description.getEditorId(), null, "/editing/" + description.getEditorId());
     }
 
     @NotNull
@@ -390,22 +370,10 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
 
     @Override
     public void onShown() {
-        this.showedTime = LocalTime.now();
-
-        final EditorDescription description = getDescription();
-        GAnalytics.sendPageView(description.getEditorId(), null, "/editing/" + description.getEditorId());
     }
 
     @Override
     public void onDismissed() {
-
-        final Duration duration = Duration.between(showedTime, LocalTime.now());
-        final int seconds = (int) duration.getSeconds();
-
-        final EditorDescription description = getDescription();
-
-        GAnalytics.sendTiming(GAEvent.Category.EDITOR, GAEvent.Label.WORKING_ON_AN_EDITOR,
-                seconds, description.getEditorId());
     }
 
     @Override
@@ -427,8 +395,11 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
             return;
         }
 
-        if (EditorStateManager.isSaving()) {
-            onSaved();
+        try {
+            // Watch services can coalesce or duplicate notifications for our own writes.
+            if (Files.getLastModifiedTime(editFile).equals(lastSave)) return;
+        } catch (IOException e) {
+            LOGGER.warning(this, e);
             return;
         }
 
@@ -439,7 +410,6 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
      * Handle external changes of the edited file.
      */
     protected void handleExternalChanges() {
-
     }
 
     /**
@@ -513,9 +483,17 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     }
 
     @Override
-    public void doSave() {
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-        scene.incrementLoading();
-        EditorStateManager.setSaving();
+    public final void doSave() {
+        try {
+            writeFile(getEditFile());
+            lastSave = Files.getLastModifiedTime(getEditFile());
+            setDirty(false);
+        } catch (IOException e) {
+            EditorUtil.handleException(LOGGER, this, e);
+        }
+    }
+
+    /** Read-only viewers have no save action. */
+    protected void writeFile(Path file) throws IOException {
     }
 }

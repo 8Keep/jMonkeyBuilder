@@ -4,14 +4,13 @@ import com.ss.editor.Editor;
 import com.ss.editor.document.DocumentConfig;
 import com.ss.editor.util.AppVersion;
 import com.ss.editor.util.EditorUtil;
-import org.jetbrains.annotations.NotNull;
 import com.ss.rlib.util.Utils;
 import com.ss.rlib.util.VarTable;
 import com.ss.rlib.util.os.OperatingSystem;
-
 import java.awt.*;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The configuration of this application.
@@ -30,7 +29,7 @@ public abstract class Config {
      * The constant TITLE.
      */
     @NotNull
-    public static final String TITLE = "jME3 SpaceShift Editor";
+    public static final String TITLE = "jMonkeyBuilder";
 
     /**
      * The constant APP_VERSION.

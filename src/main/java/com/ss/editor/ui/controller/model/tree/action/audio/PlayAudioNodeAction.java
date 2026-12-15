@@ -8,16 +8,14 @@ import com.ss.editor.Messages;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.ui.Icons;
+import com.ss.editor.ui.controller.model.node.spatial.AudioModelNode;
 import com.ss.editor.ui.controller.model.tree.action.AbstractNodeAction;
 import com.ss.editor.ui.controller.tree.AbstractNodeTree;
 import com.ss.editor.ui.controller.tree.node.ModelNode;
-import com.ss.editor.ui.controller.model.node.spatial.AudioModelNode;
 import com.ss.editor.util.AudioNodeUtils;
-
+import javafx.scene.image.Image;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import javafx.scene.image.Image;
 
 /**
  * The action to play an audio node.
@@ -60,7 +58,7 @@ public class PlayAudioNodeAction extends AbstractNodeAction<ModelChangeConsumer>
 
         EXECUTOR_MANAGER.addEditorThreadTask(() -> {
 
-            final AudioKey audioKey = AudioNodeUtils.getAudioKey(audioNode);
+            final AudioKey audioKey = audioNode.getAudioKey();
             final AudioData audioData = assetManager.loadAudio(audioKey);
 
             AudioNodeUtils.updateData(audioNode, audioData, audioKey);

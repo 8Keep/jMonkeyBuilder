@@ -1878,3 +1878,8 @@
 .progress-indicator:indeterminate .segment {
     -fx-background-color: -fx-focus-color;
 }
+.tooltip {
+    -fx-show-delay: 100ms;
+    -fx-show-duration: 5000ms;
+    -fx-hide-delay: 100ms;
+}

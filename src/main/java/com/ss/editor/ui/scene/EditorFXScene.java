@@ -1,26 +1,22 @@
 package com.ss.editor.ui.scene;
 
-import com.ss.editor.JFXApplication;
 import com.ss.editor.annotation.FXThread;
-import com.ss.editor.manager.EditorStateManager;
 import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.css.CSSIds;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.StringUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.util.concurrent.atomic.AtomicInteger;
 import javafx.scene.Group;
 import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static com.ss.editor.ui.util.UIUtils.fillComponents;
 import static com.ss.rlib.util.ClassUtils.unsafeCast;
 
@@ -41,7 +37,7 @@ public class EditorFXScene extends Scene {
      * The view for drawing JME.
      */
     @NotNull
-    private final Canvas canvas;
+    private final ImageView viewportImage;
 
     /**
      * The container of this scene.
@@ -81,7 +77,7 @@ public class EditorFXScene extends Scene {
     public EditorFXScene(@NotNull final Group root) {
         super(root);
 
-        this.canvas = new Canvas();
+        this.viewportImage = new ImageView();
         this.loadingCount = new AtomicInteger();
         this.components = ArrayFactory.newArraySet(ScreenComponent.class);
         this.container = new StackPane();
@@ -96,12 +92,12 @@ public class EditorFXScene extends Scene {
         final Pane background = new Pane();
         background.setId(CSSIds.ROOT);
 
-        root.getChildren().addAll(hideLayer, background, canvas, container, loadingLayer);
+        root.getChildren().addAll(hideLayer, background, viewportImage, container, loadingLayer);
 
-        canvas.setPickOnBounds(true);
-        canvas.heightProperty().bind(heightProperty());
-        canvas.widthProperty().bind(widthProperty());
-        canvas.setOpacity(0);
+        viewportImage.setPickOnBounds(true);
+        viewportImage.fitHeightProperty().bind(heightProperty());
+        viewportImage.fitWidthProperty().bind(widthProperty());
+        viewportImage.setVisible(false);
 
         FXUtils.bindFixedWidth(background, widthProperty());
         FXUtils.bindFixedHeight(background, heightProperty());
@@ -114,14 +110,14 @@ public class EditorFXScene extends Scene {
     }
 
     /**
-     * Gets canvas.
+     * Gets viewportImage.
      *
      * @return the view for drawing JME.
      */
     @NotNull
     @FXThread
-    public Canvas getCanvas() {
-        return canvas;
+    public ImageView getViewportImage() {
+        return viewportImage;
     }
 
     /**
@@ -206,10 +202,6 @@ public class EditorFXScene extends Scene {
      */
     @FXThread
     private void showLoading() {
-        // lock the update
-        JFXApplication.mutex.setLockData(EditorStateManager.State.LOADING);
-        JFXApplication.mutex.setMonitorObject(this);
-        JFXApplication.semaphore.lock(JFXApplication.mutex);
 
         final VBox loadingLayer = getLoadingLayer();
         loadingLayer.setVisible(true);
@@ -238,8 +230,6 @@ public class EditorFXScene extends Scene {
 
         final StackPane container = getContainer();
         container.setDisable(false);
-        JFXApplication.semaphore.unlock(JFXApplication.mutex);
-
     }
 
     /**

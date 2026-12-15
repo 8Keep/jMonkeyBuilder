@@ -1,8 +1,5 @@
 package com.ss.editor.ui.component.editor.impl.model;
 
-import static com.ss.editor.util.EditorUtil.getAssetFile;
-import static com.ss.editor.util.EditorUtil.toAssetPath;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.ModelKey;
 import com.jme3.asset.TextureKey;
@@ -30,15 +27,17 @@ import com.ss.editor.util.NodeUtils;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.nio.file.Path;
+import java.util.function.Supplier;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.nio.file.Path;
-import java.util.function.Supplier;
+import static com.ss.editor.util.EditorUtil.getAssetFile;
+import static com.ss.editor.util.EditorUtil.toAssetPath;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of the {@link AbstractFileEditor} for working with {@link Spatial}.
@@ -118,8 +117,11 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
     @FXThread
     @Override
     public void openFile(@NotNull final Path file) {
-        super.openFile(file);
+        prepareOpen(file).run();
+    }
 
+    @Override
+    public Runnable prepareOpen(Path file) {
         final Path assetFile = notNull(getAssetFile(file), "Asset file for " + file + " can't be null.");
         final ModelKey modelKey = new ModelKey(toAssetPath(assetFile));
 
@@ -127,7 +129,12 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
         final Spatial model = assetManager.loadAsset(modelKey);
 
         MaterialUtils.cleanUpMaterialParams(model);
+        return () -> showAsset(file, model);
+    }
 
+    @FXThread
+    private void showAsset(Path file, Spatial model) {
+        super.openFile(file);
         final ModelEditorAppState editorAppState = getEditorAppState();
         editorAppState.openModel(model);
 

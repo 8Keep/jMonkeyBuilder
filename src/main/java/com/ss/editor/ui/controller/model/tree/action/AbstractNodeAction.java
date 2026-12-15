@@ -1,10 +1,7 @@
 package com.ss.editor.ui.controller.model.tree.action;
 
-import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import com.ss.editor.Editor;
 import com.ss.editor.JFXApplication;
-import com.ss.editor.analytics.google.GAEvent;
-import com.ss.editor.analytics.google.GAnalytics;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
@@ -17,6 +14,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import static com.ss.rlib.util.ClassUtils.unsafeCast;
 
 /**
  * The base implementation of an action for an element in a node tree.
@@ -88,7 +86,6 @@ public abstract class AbstractNodeAction<C extends ChangeConsumer> extends MenuI
      */
     @FXThread
     protected void process() {
-        GAnalytics.sendEvent(GAEvent.Category.EDITOR, GAEvent.Action.EXECUTE_NODE_ACTION, getClass().getSimpleName());
     }
 
     /**

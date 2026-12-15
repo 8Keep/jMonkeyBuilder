@@ -1,45 +1,16 @@
 package com.ss.editor;
 
-import com.ss.editor.manager.ExecutorManager;
+import javafx.application.Application;
 
-/**
- * Launches the editor in a jfx editor thread,
- * the jfx thread then dispatches a new GL_Thread with a jMonkeyEngine application.
- *
- * @author pavl_g
- */
-public class Launcher {
+/** Keep the entry point separate from Application for classpath distributions. */
+public final class Launcher {
+    private Launcher() {}
 
     public static void main(String[] args) {
-        ExecutorManager.dispatchJfxThread();
-//        new Thread(new Runnable() {
-//            @Override
-//            public void run() {
-//                semaphore.waitForUnlock();
-//                testMutex();
-//            }
-//        }).start();
-//        new Thread(() -> {
-//            System.out.println("Started");
-//            mutex.setLockData(EditorStateManager.State.INITIALIZING);
-//
-//            mutex.setMonitorObject(mutex);
-//            // lock the mutex
-//            semaphore.lock(mutex);
-//            // do some action
-//            try {
-//                Thread.sleep(10000);
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//            semaphore.unlock(mutex);
-//
-//        }).start();
-//
-
-
-    }
-    public static void testMutex() {
-        System.out.println("Reached finally");
+        Application.launch(JFXApplication.class, args);
+        var app = JFXApplication.getInstance();
+        if (app != null && app.getFailure() != null) {
+            throw new IllegalStateException("Editor failed", app.getFailure());
+        }
     }
 }

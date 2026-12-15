@@ -1,8 +1,5 @@
 package com.ss.editor.ui.component.editor.area;
 
-import static com.ss.editor.manager.FileIconManager.DEFAULT_FILE_ICON_SIZE;
-import com.jme3.app.state.AppStateManager;
-import com.jme3x.jfx.injfx.processor.FrameTransferSceneProcessor;
 import com.ss.editor.Editor;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.file.converter.FileConverter;
@@ -23,34 +20,32 @@ import com.ss.editor.ui.component.editor.FileEditor;
 import com.ss.editor.ui.css.CSSIds;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.*;
-import com.ss.editor.ui.scene.EditorFXScene;
-import com.ss.editor.manager.EditorStateManager;
 import com.ss.editor.util.EditorUtil;
-import com.ss.rlib.concurrent.util.ThreadUtils;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.util.StringUtils;
-import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.dictionary.ConcurrentObjectDictionary;
 import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.DictionaryUtils;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.SingleSelectionModel;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.image.ImageView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import static com.ss.editor.manager.FileIconManager.DEFAULT_FILE_ICON_SIZE;
 
 /**
  * The component for containing editors.
@@ -111,6 +106,8 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
      * The flag for ignoring changing the list of opened editors.
      */
     private boolean ignoreOpenedFiles;
+    private final Set<Path> opening = new HashSet<>();
+    private int workspaceGeneration;
 
     /**
      * Instantiates a new Editor area component.
@@ -149,7 +146,7 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
 
             workspace.updateCurrentEditedFile(newCurrentFile);
 
-            EXECUTOR_MANAGER.addEditorThreadTask(() -> processShowEditor(oldValue, newValue));
+            processShowEditor(oldValue, newValue);
         });
 
         FX_EVENT_MANAGER.addEventHandler(RequestedOpenFileEvent.EVENT_TYPE, event -> processOpenFile((RequestedOpenFileEvent) event));
@@ -164,6 +161,8 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
      * Handle changing the current asset folder.
      */
     private void processEvent(@NotNull final ChangedCurrentAssetFolderEvent event) {
+        workspaceGeneration++;
+        opening.clear();
         setIgnoreOpenedFiles(true);
         try {
 
@@ -337,40 +336,23 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
      */
     private void processShowEditor(@Nullable final Tab prevTab, @Nullable final Tab newTab) {
 
-        final AppStateManager stateManager = EDITOR.getStateManager();
-        final Canvas canvas = JFX_APPLICATION.getScene().getCanvas();
-        final FrameTransferSceneProcessor sceneProcessor = JFX_APPLICATION.getSceneProcessor();
+        var previous = statesOf(prevTab);
+        var next = statesOf(newTab);
+        var viewport = JFX_APPLICATION.getSceneProcessor();
+        boolean enabled = next.length != 0;
+        JFX_APPLICATION.getScene().getViewportImage().setVisible(enabled);
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            var manager = EDITOR.getStateManager();
+            for (var state : previous) manager.detach(state);
+            for (var state : next) manager.attach(state);
+            viewport.setEnabled(enabled);
+        });
+    }
 
-        boolean enabled = false;
-
-        if (prevTab != null) {
-
-            final ObservableMap<Object, Object> properties = prevTab.getProperties();
-            final FileEditor fileEditor = (FileEditor) properties.get(KEY_EDITOR);
-
-            final Array<EditorAppState> states = fileEditor.getStates();
-            states.forEach(stateManager::detach);
-        }
-
-        if (newTab != null) {
-
-            final ObservableMap<Object, Object> properties = newTab.getProperties();
-            final FileEditor fileEditor = (FileEditor) properties.get(KEY_EDITOR);
-
-            final Array<EditorAppState> states = fileEditor.getStates();
-            states.forEach(stateManager::attach);
-
-            enabled = states.size() > 0;
-        }
-
-        if (sceneProcessor.isEnabled() != enabled) {
-            final boolean result = enabled;
-            EXECUTOR_MANAGER.addFXTask(() -> {
-                ThreadUtils.sleep(100);
-                canvas.setOpacity(result ? 1D : 0D);
-                sceneProcessor.setEnabled(result);
-            });
-        }
+    private static EditorAppState[] statesOf(Tab tab) {
+        if (tab == null) return new EditorAppState[0];
+        var editor = (FileEditor) tab.getProperties().get(KEY_EDITOR);
+        return editor.getStates().toArray(EditorAppState.class);
     }
 
     /**
@@ -389,53 +371,51 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
             return;
         }
 
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
+        if (!opening.add(file)) return;
+        final var scene = JFX_APPLICATION.getScene();
+        final int generation = workspaceGeneration;
+        final var description = event.getDescription();
+        final boolean show = event.isNeedShow();
         scene.incrementLoading();
-
-        EXECUTOR_MANAGER.addBackgroundTask(() -> processOpenFileImpl(event, file));
-    }
-
-    private void processOpenFileImpl(@NotNull final RequestedOpenFileEvent event, @NotNull final Path file) {
-
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-
-        FileEditor editor = null;
-        try {
-
-            final EditorDescription description = event.getDescription();
-
-            editor = description == null ? EDITOR_REGISTRY.createEditorFor(file) :
-                    EDITOR_REGISTRY.createEditorFor(description, file);
-
-        } catch (final Exception e) {
-            EditorUtil.handleException(null, this, new Exception(e));
-            EXECUTOR_MANAGER.addFXTask(scene::decrementLoading);
-            return;
-        }
-
-        if (editor == null) {
-            EXECUTOR_MANAGER.addFXTask(scene::decrementLoading);
-            return;
-        }
-
-        final FileEditor resultEditor = editor;
-
-        EditorStateManager.setOpeningFile();
-        try {
-            editor.openFile(file);
-        } catch (final NoClassDefFoundError | Exception e) {
-            EditorUtil.handleException(null, this, new Exception(e));
-            EXECUTOR_MANAGER.addFXTask(() -> {
+        // JavaFX controls must be constructed and populated on the application thread.
+        EXECUTOR_MANAGER.addFXTask(() -> {
+            if (generation != workspaceGeneration) {
                 scene.decrementLoading();
-                resultEditor.onClosed();
-            });
-            return;
-        } finally {
-            EditorStateManager.setUpdating();
-        }
-
-        EXECUTOR_MANAGER.addFXTask(() -> addEditor(resultEditor, event.isNeedShow()));
+                return;
+            }
+            final FileEditor editor;
+            try {
+                editor = description == null ? EDITOR_REGISTRY.createEditorFor(file)
+                        : EDITOR_REGISTRY.createEditorFor(description, file);
+            } catch (Exception | LinkageError e) {
+                opening.remove(file);
+                scene.decrementLoading();
+                EditorUtil.handleException(LOGGER, this, new Exception(e));
+                return;
+            }
+            if (editor == null) {
+                opening.remove(file);
+                scene.decrementLoading();
+                return;
+            }
+            EXECUTOR_MANAGER.supplyAsync(() -> editor.prepareOpen(file))
+                    .whenCompleteAsync((apply, error) -> {
+                        try {
+                            if (generation != workspaceGeneration) return;
+                            if (error != null) throw new Exception("Cannot open " + file, error);
+                            apply.run();
+                            addEditor(editor, show);
+                        } catch (Exception | LinkageError e) {
+                            editor.onClosed();
+                            EditorUtil.handleException(LOGGER, this, new Exception(e));
+                        } finally {
+                            if (generation == workspaceGeneration) opening.remove(file);
+                            scene.decrementLoading();
+                        }
+                    }, Platform::runLater);
+        });
     }
+
     /**
      * Add and open new editor.
      *
@@ -466,9 +446,6 @@ public class EditorAreaComponent extends TabPane implements ScreenComponent {
         }
 
         DictionaryUtils.runInWriteLock(getOpenedEditors(), editFile, tab, ObjectDictionary::put);
-
-        final EditorFXScene scene = JFX_APPLICATION.getScene();
-        scene.decrementLoading();
 
         if (isIgnoreOpenedFiles()) {
             return;

@@ -14,12 +14,11 @@ import com.ss.editor.ui.controller.model.property.control.Vector3fModelPropertyC
 import com.ss.editor.ui.controller.property.builder.PropertyBuilder;
 import com.ss.editor.ui.controller.property.builder.impl.AbstractPropertyBuilder;
 import com.ss.editor.util.AudioNodeUtils;
+import com.ss.rlib.ui.util.FXUtils;
+import java.util.function.BiConsumer;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import com.ss.rlib.ui.util.FXUtils;
-
-import java.util.function.BiConsumer;
 
 /**
  * The implementation of the {@link PropertyBuilder} to build property controls for {@link AudioNode} objects.
@@ -65,7 +64,7 @@ public class AudioNodePropertyBuilder extends AbstractPropertyBuilder<ModelChang
         if (!(object instanceof AudioNode)) return;
 
         final AudioNode audioNode = (AudioNode) object;
-        final AudioKey key = AudioNodeUtils.getAudioKey(audioNode);
+        final AudioKey key = audioNode.getAudioKey();
 
         final Vector3f velocity = audioNode.getVelocity();
         final Vector3f direction = audioNode.getDirection();
@@ -183,7 +182,7 @@ public class AudioNodePropertyBuilder extends AbstractPropertyBuilder<ModelChang
                 Messages.MODEL_PROPERTY_AUDIO_DATA, changeConsumer);
 
         audioKeyControl.setApplyHandler(AUDIO_APPLY_HANDLER);
-        audioKeyControl.setSyncHandler(AudioNodeUtils::getAudioKey);
+        audioKeyControl.setSyncHandler(AudioNode::getAudioKey);
         audioKeyControl.setEditObject(audioNode);
 
         final Vector3fModelPropertyControl<AudioNode> velocityControl = new Vector3fModelPropertyControl<>(velocity,

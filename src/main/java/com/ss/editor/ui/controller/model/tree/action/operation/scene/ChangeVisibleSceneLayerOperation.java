@@ -1,10 +1,10 @@
 package com.ss.editor.ui.controller.model.tree.action.operation.scene;
 
 import com.jme3.scene.Spatial;
+import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.model.undo.impl.AbstractEditorOperation;
-import com.ss.editor.extension.scene.SceneLayer;
-
+import com.ss.editor.util.LayerVisibility;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -58,7 +58,7 @@ public class ChangeVisibleSceneLayerOperation extends AbstractEditorOperation<Mo
 
     private void updateSpatial(@NotNull final Spatial spatial) {
         if (SceneLayer.getLayer(spatial) != layer) return;
-        spatial.setVisible(layer.isShowed());
+        LayerVisibility.setVisible(spatial, layer.isShowed());
     }
 
     @Override

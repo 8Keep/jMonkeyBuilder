@@ -10,10 +10,10 @@ import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.ui.controller.model.property.control.DefaultModelSinglePropertyControl;
 import com.ss.editor.ui.controller.property.builder.PropertyBuilder;
 import com.ss.editor.ui.controller.property.builder.impl.AbstractPropertyBuilder;
+import com.ss.rlib.ui.util.FXUtils;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import com.ss.rlib.ui.util.FXUtils;
 
 /**
  * The implementation of the {@link PropertyBuilder} to build property controls for {@link CollisionShape} objects.
@@ -189,7 +189,6 @@ public class CollisionShapePropertyBuilder extends AbstractPropertyBuilder<Model
                        final @NotNull ModelChangeConsumer changeConsumer) {
 
         final Vector3f scale = shape.getScale();
-        final long objectId = shape.getObjectId();
         final float margin = shape.getMargin();
 
         final DefaultModelSinglePropertyControl<CollisionShape, Vector3f> scaleControl =
@@ -198,13 +197,6 @@ public class CollisionShapePropertyBuilder extends AbstractPropertyBuilder<Model
         scaleControl.setSyncHandler(CollisionShape::getScale);
         scaleControl.setToStringFunction(Vector3f::toString);
         scaleControl.setEditObject(shape);
-
-        final DefaultModelSinglePropertyControl<CollisionShape, Long> objectIdControl =
-                new DefaultModelSinglePropertyControl<>(objectId, Messages.MODEL_PROPERTY_OBJECT_ID, changeConsumer);
-
-        objectIdControl.setSyncHandler(CollisionShape::getObjectId);
-        objectIdControl.setToStringFunction(String::valueOf);
-        objectIdControl.setEditObject(shape);
 
         final DefaultModelSinglePropertyControl<CollisionShape, Float> marginControl =
                 new DefaultModelSinglePropertyControl<>(margin, Messages.MODEL_PROPERTY_MARGIN, changeConsumer);
@@ -215,7 +207,6 @@ public class CollisionShapePropertyBuilder extends AbstractPropertyBuilder<Model
 
         FXUtils.addToPane(scaleControl, container);
         FXUtils.addToPane(marginControl, container);
-        FXUtils.addToPane(objectIdControl, container);
     }
 
     private void build(final @NotNull ChildCollisionShape shape, final @NotNull VBox container,

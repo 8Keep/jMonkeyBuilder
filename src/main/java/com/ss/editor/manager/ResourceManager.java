@@ -4,7 +4,6 @@ import com.jme3.asset.AssetEventListener;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.ss.editor.Editor;
-import com.ss.editor.EditorThread;
 import com.ss.editor.FileExtensions;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.config.EditorConfig;
@@ -14,7 +13,6 @@ import com.ss.editor.util.SimpleFileVisitor;
 import com.ss.editor.util.SimpleFolderVisitor;
 import com.ss.rlib.classpath.ClassPathScanner;
 import com.ss.rlib.classpath.ClassPathScannerFactory;
-import com.ss.rlib.concurrent.util.ThreadUtils;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.util.FileUtils;
@@ -27,17 +25,14 @@ import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
 import com.ss.rlib.util.ref.Reference;
 import com.ss.rlib.util.ref.ReferenceType;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.*;
 import java.nio.file.attribute.FileTime;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
-
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import static com.ss.editor.FileExtensions.*;
 import static com.ss.editor.util.EditorUtil.*;
 import static com.ss.rlib.util.ArrayUtils.contains;
@@ -56,7 +51,7 @@ import static java.nio.file.StandardWatchEventKinds.*;
  *
  * @author JavaSaBr
  */
-public class ResourceManager extends EditorThread implements AssetEventListener {
+public class ResourceManager extends Thread implements AssetEventListener {
 
     @NotNull
     private static final Logger LOGGER = LoggerManager.getLogger(ResourceManager.class);
@@ -91,7 +86,7 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
      * @return the instance
      */
     @NotNull
-    public static ResourceManager getInstance() {
+    public static synchronized ResourceManager getInstance() {
         if (instance == null) instance = new ResourceManager();
         return instance;
     }
@@ -188,6 +183,7 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
 
         updateAdditionalEnvs();
         reload();
+        setDaemon(true);
         start();
     }
 
@@ -247,7 +243,6 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
     @Override
     @FromAnyThread
     public void assetDependencyNotFound(@NotNull final AssetKey parentKey, @NotNull final AssetKey dependentAssetKey) {
-
     }
 
     /**
@@ -441,7 +436,6 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
         }
 
         try {
-            watchKeys.add(currentAsset.register(WATCH_SERVICE, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY));
             Files.walkFileTree(currentAsset, (SimpleFolderVisitor) (file, attrs) -> registerFiles(watchKeys, file));
         } catch (final IOException e) {
             LOGGER.warning(e);
@@ -482,30 +476,34 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
         }
     }
 
+    public static synchronized void shutdown() {
+        if (instance == null) return;
+        instance.interrupt();
+        try {
+            WATCH_SERVICE.close();
+        } catch (IOException e) {
+            LOGGER.warning(e);
+        }
+    }
+
     @Override
     public void run() {
-        super.run();
-
-        while (true) {
-            ThreadUtils.sleep(200);
-
-            final Array<WatchKey> watchKeys = getWatchKeys();
-
-            List<WatchEvent<?>> watchEvents = null;
-            WatchKey watchKey = null;
-
-            synchronized (this) {
-                for (final WatchKey key : watchKeys) {
-                    watchKey = key;
-                    watchEvents = key.pollEvents();
-                    if (!watchEvents.isEmpty()) break;
-                }
+        while (!isInterrupted()) {
+            final WatchKey watchKey;
+            try {
+                watchKey = WATCH_SERVICE.take();
+            } catch (InterruptedException e) {
+                interrupt();
+                return;
+            } catch (ClosedWatchServiceException e) {
+                return;
             }
-
-            if (watchEvents == null || watchEvents.isEmpty()) continue;
-
-            for (final WatchEvent<?> watchEvent : watchEvents) {
-
+            if (!watchKey.isValid()) continue;
+            for (final WatchEvent<?> watchEvent : watchKey.pollEvents()) {
+                if (watchEvent.kind() == OVERFLOW) {
+                    FX_EVENT_MANAGER.notify(new RequestedRefreshAssetEvent());
+                    continue;
+                }
                 final Path file = (Path) watchEvent.context();
                 final Path folder = (Path) watchKey.watchable();
                 final Path realFile = folder.resolve(file);
@@ -527,7 +525,7 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
 
                 } else if (watchEvent.kind() == ENTRY_DELETE) {
 
-                    final boolean directory = Files.isDirectory(realFile);
+                    final boolean directory = findWatchKey(realFile) != null;
 
                     final DeletedFileEvent event = new DeletedFileEvent();
                     event.setFile(realFile);
@@ -545,6 +543,7 @@ public class ResourceManager extends EditorThread implements AssetEventListener 
                     FX_EVENT_MANAGER.notify(event);
                 }
             }
+            watchKey.reset();
         }
     }
 

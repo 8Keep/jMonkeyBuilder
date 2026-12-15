@@ -1,5 +1,6 @@
 package com.ss.editor;
 
+import com.jme3.app.SimpleApplication;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioRenderer;
 import com.jme3.audio.Environment;
@@ -19,28 +20,23 @@ import com.jme3.renderer.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
-import com.jme3.system.NativeLibraryLoader;
-import com.jme3x.jfx.injfx.JmeToJFXApplication;
-import com.jme3x.jfx.util.os.OperatingSystem;
 import com.ss.editor.config.Config;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.executor.impl.GLTaskExecutor;
 import com.ss.editor.extension.loader.SceneLoader;
-import com.ss.editor.manager.EditorStateManager;
 import com.ss.editor.manager.ExecutorManager;
-import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.WindowChangeFocusEvent;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerLevel;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.logging.impl.FolderFileListener;
-import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
-
+import io.tlf.jme.jfx.injfx.ApplicationThreadExecutor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.logging.Level;
-
+import javafx.application.Platform;
+import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
 import static com.jme3.environment.LightProbeFactory.makeProbe;
 import static com.ss.rlib.util.ObjectUtils.notNull;
 import static com.ss.rlib.util.Utils.run;
@@ -52,9 +48,11 @@ import static java.nio.file.Files.createDirectories;
  * @author JavaSaBr
  * @author pavl_g.
  */
-public class Editor extends JmeToJFXApplication {
+public class Editor extends SimpleApplication {
 
     private final Node previewNode;
+    private EditorViewport viewport;
+    private EditorViewport preview;
     private ViewPort previewViewPort;
     private Camera previewCamera;
     private EnvironmentCamera environmentCamera;
@@ -81,8 +79,6 @@ public class Editor extends JmeToJFXApplication {
     private Editor() {
         this.previewNode = new Node("Preview Node");
     }
-
-
 
     /**
      * Gets instance.
@@ -112,6 +108,7 @@ public class Editor extends JmeToJFXApplication {
 
             EDITOR.setSettings(settings);
             EDITOR.setShowSettings(false);
+            EDITOR.setPauseOnLostFocus(false);
             EDITOR.setDisplayStatView(false);
             EDITOR.setDisplayFps(false);
 
@@ -147,25 +144,28 @@ public class Editor extends JmeToJFXApplication {
 
     @Override
     public void destroy() {
-        super.destroy();
+        try {
+            if (viewport != null) viewport.close();
+            if (preview != null) preview.close();
+        } finally {
+            super.destroy();
+        }
+    }
 
-        final WorkspaceManager workspaceManager = WorkspaceManager.getInstance();
-        workspaceManager.save();
+    void bind(EditorViewport viewport) {
+        this.viewport = viewport;
+    }
 
-        System.exit(0);
+    /** Called on the jME thread when the asset chooser changes its selection. */
+    public void setPreview(EditorViewport preview) {
+        if (this.preview != null) this.preview.close();
+        this.preview = preview;
     }
 
     @Override
-    public Camera getCamera() {
-        return super.getCamera();
-    }
-
-    @Override
-    public void start() {
-        NativeLibraryLoader.loadNativeLibrary("jinput", true);
-        NativeLibraryLoader.loadNativeLibrary("jinput-dx8", true);
-
-        super.start();
+    public void handleError(String message, Throwable error) {
+        JFXApplication.getInstance().fail(message, error);
+        stop(false);
     }
 
     @Override
@@ -176,18 +176,14 @@ public class Editor extends JmeToJFXApplication {
 
         SceneLoader.install(this);
 
-
         final EditorConfig editorConfig = EditorConfig.getInstance();
-        final OperatingSystem system = new OperatingSystem();
-
-        LOGGER.info(this, "OS: " + system.getDistribution());
 
         final AssetManager assetManager = getAssetManager();
         assetManager.registerLocator("", FolderAssetLocator.class);
         assetManager.addAssetEventListener(EditorConfig.getInstance());
 
         final AudioRenderer audioRenderer = getAudioRenderer();
-        audioRenderer.setEnvironment(new Environment(Environment.Garage));
+        if (audioRenderer != null) audioRenderer.setEnvironment(new Environment(Environment.Garage));
 
         viewPort.setBackgroundColor(new ColorRGBA(50 / 255F, 50 / 255F, 50 / 255F, 1F));
         cam.setFrustumPerspective(55, (float) cam.getWidth() / cam.getHeight(), 1f, 10000);
@@ -199,6 +195,7 @@ public class Editor extends JmeToJFXApplication {
         previewViewPort = renderManager.createPostView("Preview viewport", previewCamera);
         previewViewPort.setClearFlags(true, true, true);
         previewViewPort.attachScene(previewNode);
+        previewViewPort.setEnabled(false);
         previewViewPort.setBackgroundColor(viewPort.getBackgroundColor());
 
         final Node guiNode = getGuiNode();
@@ -210,10 +207,9 @@ public class Editor extends JmeToJFXApplication {
         flyCam.setEnabled(false);
 
         postProcessor = new FilterPostProcessor(assetManager);
-        postProcessor.initialize(renderManager, viewPort);
 
         fxaaFilter = new FXAAFilter();
-        fxaaFilter.setEnabled(false);
+        fxaaFilter.setEnabled(editorConfig.isFXAA());
         fxaaFilter.setSubPixelShift(1.0f / 4.0f);
         fxaaFilter.setVxOffset(0.0f);
         fxaaFilter.setSpanMax(8.0f);
@@ -231,6 +227,7 @@ public class Editor extends JmeToJFXApplication {
         postProcessor.addFilter(toneMapFilter);
         postProcessor.addFilter(translucentBucketFilter);
 
+        viewPort.setEnabled(false);
         viewPort.addProcessor(postProcessor);
 
         if (Config.ENABLE_PBR) {
@@ -240,7 +237,7 @@ public class Editor extends JmeToJFXApplication {
             stateManager.attach(previewEnvironmentCamera);
         }
 
-        createProbe();
+        Platform.runLater(JFXApplication.getInstance()::engineReady);
     }
 
     @Override
@@ -273,22 +270,18 @@ public class Editor extends JmeToJFXApplication {
 
     @Override
     public void update() {
-        // wait for loading unlock
-        JFXApplication.semaphore.waitForUnlock();
-
-        // finish if the editor state isn't for updating the scene
-        if (!EditorStateManager.isUpdating()) {
-            return;
-        }
-
-        // update the editor enqueued components before being hooked to jme3 update
-        final GLTaskExecutor editorGLTaskExecutor = GLTaskExecutor.getInstance();
-        editorGLTaskExecutor.dispatch();
-        // hook up jme3 update --> calls --> simpleUpdate
+        ApplicationThreadExecutor.getInstance().execute();
+        GLTaskExecutor.getInstance().dispatch();
+        if (viewport != null) viewport.prepareFrame();
+        if (preview != null) preview.prepareFrame();
         super.update();
-
-        listener.setLocation(cam.getLocation());
-        listener.setRotation(cam.getRotation());
+        if (paused) return;
+        if (viewport != null) viewport.present();
+        if (preview != null) preview.present();
+        if (listener != null) {
+            listener.setLocation(cam.getLocation());
+            listener.setRotation(cam.getRotation());
+        }
     }
 
     /**
@@ -300,59 +293,33 @@ public class Editor extends JmeToJFXApplication {
         return notNull(postProcessor);
     }
 
-    /**
-     * Create the light probe for the PBR render.
-     */
-    private void createProbe() {
-        final EnvironmentCamera environmentCamera = getEnvironmentCamera();
-        final EnvironmentCamera previewEnvironmentCamera = getPreviewEnvironmentCamera();
-        if (environmentCamera == null || previewEnvironmentCamera == null) {
-            return;
+    /** Generate the first environment map when a viewport first needs lighting. */
+    private static LightProbe refreshProbe(LightProbe probe, EnvironmentCamera camera, Node scene,
+                                           JobProgressAdapter<LightProbe> progress) {
+        if (camera == null) {
+            progress.done(null);
+            return null;
         }
-        if (environmentCamera.getApplication() == null) {
-            final GLTaskExecutor gameGLTaskExecutor = GLTaskExecutor.getInstance();
-            gameGLTaskExecutor.addToExecute(this::createProbe);
-            return;
+        if (probe == null) {
+            probe = makeProbe(camera, scene, progress);
+            ((BoundingSphere) probe.getBounds()).setRadius(100);
+            scene.addLight(probe);
+        } else {
+            LightProbeFactory.updateProbe(probe, camera, scene, progress);
         }
-        lightProbe = makeProbe(environmentCamera, rootNode, EMPTY_JOB_ADAPTER);
-        previewLightProbe = makeProbe(previewEnvironmentCamera, previewNode, EMPTY_JOB_ADAPTER);
-        BoundingSphere bounds = (BoundingSphere) lightProbe.getBounds();
-        bounds.setRadius(100);
-        bounds = (BoundingSphere) previewLightProbe.getBounds();
-        bounds.setRadius(100);
-        rootNode.addLight(lightProbe);
-        previewNode.addLight(previewLightProbe);
+        return probe;
     }
 
-    /**
-     * Update the light probe.
-     *
-     * @param progressAdapter the progress adapter
-     */
-    public void updateProbe(final JobProgressAdapter<LightProbe> progressAdapter) {
-        final LightProbe lightProbe = getLightProbe();
-        final EnvironmentCamera environmentCamera = getEnvironmentCamera();
-
-        if (lightProbe == null || environmentCamera == null) {
-            progressAdapter.done(null);
-            return;
-        }
-        LightProbeFactory.updateProbe(lightProbe, environmentCamera, rootNode, progressAdapter);
+    public void ensureSceneProbe() {
+        if (lightProbe == null) updateProbe(EMPTY_JOB_ADAPTER);
     }
 
-    /**
-     * Update the light probe.
-     *
-     * @param progressAdapter the progress adapter
-     */
-    public void updatePreviewProbe(final JobProgressAdapter<LightProbe> progressAdapter) {
-        final LightProbe lightProbe = getPreviewLightProbe();
-        final EnvironmentCamera environmentCamera = getPreviewEnvironmentCamera();
-        if (lightProbe == null || environmentCamera == null) {
-            progressAdapter.done(null);
-            return;
-        }
-        LightProbeFactory.updateProbe(lightProbe, environmentCamera, previewNode, progressAdapter);
+    public void updateProbe(JobProgressAdapter<LightProbe> progress) {
+        lightProbe = refreshProbe(lightProbe, environmentCamera, rootNode, progress);
+    }
+
+    public void updatePreviewProbe(JobProgressAdapter<LightProbe> progress) {
+        previewLightProbe = refreshProbe(previewLightProbe, previewEnvironmentCamera, previewNode, progress);
     }
 
     /**
@@ -365,13 +332,6 @@ public class Editor extends JmeToJFXApplication {
     }
 
     /**
-     * @return the light probe.
-     */
-    private LightProbe getLightProbe() {
-        return lightProbe;
-    }
-
-    /**
      * Gets preview view port.
      *
      * @return The preview view port.
@@ -381,33 +341,12 @@ public class Editor extends JmeToJFXApplication {
     }
 
     /**
-     * @return the preview light probe.
-     */
-    private LightProbe getPreviewLightProbe() {
-        return previewLightProbe;
-    }
-
-    /**
-     * @return the environment camera.
-     */
-    private EnvironmentCamera getEnvironmentCamera() {
-        return environmentCamera;
-    }
-
-    /**
      * Gets preview camera.
      *
      * @return the camera for preview.
      */
     public Camera getPreviewCamera() {
         return previewCamera;
-    }
-
-    /**
-     * @return the preview environment camera.
-     */
-    private EnvironmentCamera getPreviewEnvironmentCamera() {
-        return previewEnvironmentCamera;
     }
 
     /**

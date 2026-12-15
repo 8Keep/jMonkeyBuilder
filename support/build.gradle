@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'org.openjfx.javafxplugin'
+}
+
+javafx {
+    version = rootProject.fx
+    modules = ['javafx.controls']
+}
+
+dependencies {
+    implementation "org.jmonkeyengine:jme3-jbullet:${rootProject.jme}"
+    ['core', 'desktop', 'effects', 'terrain'].each {
+        implementation "org.jmonkeyengine:jme3-$it:${rootProject.jme}"
+    }
+    api 'com.simsilica:lemur:1.16.0'
+}

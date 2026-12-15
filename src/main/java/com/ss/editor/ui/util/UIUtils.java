@@ -1,6 +1,5 @@
 package com.ss.editor.ui.util;
 
-import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import com.jme3.math.ColorRGBA;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.annotation.FXThread;
@@ -9,10 +8,17 @@ import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.dialog.asset.AssetEditorDialog;
 import com.ss.editor.ui.dialog.asset.FileAssetEditorDialog;
 import com.ss.editor.ui.scene.EditorFXScene;
-import com.ss.rlib.util.ClassUtils;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.io.File;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -22,21 +28,10 @@ import javafx.scene.input.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
-import javafx.util.Duration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.reactfx.util.TriConsumer;
-
-import java.io.File;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+import static com.ss.rlib.util.ClassUtils.unsafeCast;
 
 /**
  * The utility class with utility UI methods.
@@ -201,61 +196,6 @@ public class UIUtils {
                              @NotNull final TreeItem<? super Object> parent) {
         final ObservableList<TreeItem<Object>> children = parent.getChildren();
         children.add(item);
-    }
-
-    /**
-     * Override tooltip timeout.
-     *
-     * @param openDelayInMillis       the open delay in millis
-     * @param visibleDurationInMillis the visible duration in millis
-     * @param closeDelayInMillis      the close delay in millis
-     */
-    public static void overrideTooltipBehavior(int openDelayInMillis, int visibleDurationInMillis,
-                                               int closeDelayInMillis) {
-
-        try {
-
-            Class<?> tooltipBehaviourClass = null;
-            Class<?>[] declaredClasses = Tooltip.class.getDeclaredClasses();
-
-            for (Class<?> declaredClass : declaredClasses) {
-                if (declaredClass.getCanonicalName().equals("javafx.scene.controller.Tooltip.TooltipBehavior")) {
-                    tooltipBehaviourClass = declaredClass;
-                    break;
-                }
-            }
-
-            if (tooltipBehaviourClass == null) {
-                return;
-            }
-
-            Constructor<?> constructor = tooltipBehaviourClass.
-                    getDeclaredConstructor(Duration.class, Duration.class, Duration.class, boolean.class);
-
-            if (constructor == null) {
-                return;
-            }
-
-            constructor.setAccessible(true);
-
-            Object tooltipBehaviour = ClassUtils.newInstance(constructor, new Duration(openDelayInMillis),
-                    new Duration(visibleDurationInMillis), new Duration(closeDelayInMillis), false);
-
-            Field field = Tooltip.class.getDeclaredField("BEHAVIOR");
-
-            if (field == null) {
-                return;
-            }
-
-            field.setAccessible(true);
-
-            // Cache the default behavior if needed.
-            field.get(Tooltip.class);
-            field.set(Tooltip.class, tooltipBehaviour);
-
-        } catch (final Exception e) {
-            System.out.println("Aborted setup due to error:" + e.getMessage());
-        }
     }
 
     /**
@@ -488,7 +428,6 @@ public class UIUtils {
         dragEvent.consume();
     }
 
-
     /**
      * Accept a drag event if it has a file with required extension.
      *
@@ -506,7 +445,6 @@ public class UIUtils {
         dragEvent.acceptTransferModes(isCopy ? TransferMode.COPY : TransferMode.MOVE);
         dragEvent.consume();
     }
-
 
     /**
      * Check the dragboard.

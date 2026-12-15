@@ -1,10 +1,6 @@
 package com.ss.editor.ui.dialog;
 
-import static com.ss.editor.ui.builder.EditorFXSceneBuilder.*;
-import static javafx.geometry.Pos.CENTER;
 import com.ss.editor.Editor;
-import com.ss.editor.analytics.google.GAEvent;
-import com.ss.editor.analytics.google.GAnalytics;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.css.CssColorTheme;
@@ -13,7 +9,7 @@ import com.ss.editor.ui.scene.EditorFXScene;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.ui.util.FXUtils;
-import com.ss.rlib.ui.window.popup.dialog.AbstractPopupDialog;
+import java.awt.*;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.collections.ObservableList;
@@ -30,13 +26,11 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.time.Duration;
-import java.time.LocalTime;
+import static com.ss.editor.ui.builder.EditorFXSceneBuilder.*;
+import static javafx.geometry.Pos.CENTER;
 
 /**
- * The base implementation of the {@link AbstractPopupDialog} for using dialogs in the {@link Editor}.
+ * The base implementation of the editor dialog for using dialogs in the {@link Editor}.
  *
  * @author JavaSaBr
  */
@@ -67,12 +61,6 @@ public class EditorDialog {
     private final Stage dialog;
 
     /**
-     * The time when this DIALOG was showed.
-     */
-    @NotNull
-    private volatile LocalTime showedTime;
-
-    /**
      * The content container.
      */
     @NotNull
@@ -88,7 +76,6 @@ public class EditorDialog {
      * Instantiates a new Editor dialog.
      */
     public EditorDialog() {
-        this.showedTime = LocalTime.now();
 
         container = new VBox();
         container.setAlignment(CENTER);
@@ -279,9 +266,6 @@ public class EditorDialog {
         dialog.show();
         dialog.requestFocus();
 
-        GAnalytics.sendPageView(getDialogId(), null, "/dialog/" + getDialogId());
-        GAnalytics.sendEvent(GAEvent.Category.DIALOG, GAEvent.Action.DIALOG_OPENED, getDialogId());
-
         Platform.runLater(dialog::sizeToScene);
     }
 
@@ -297,9 +281,6 @@ public class EditorDialog {
 
     public void hide() {
 
-        final Duration duration = Duration.between(showedTime, LocalTime.now());
-        final int seconds = (int) duration.getSeconds();
-
         final Window window = dialog.getOwner();
         final Scene scene = window.getScene();
 
@@ -314,9 +295,6 @@ public class EditorDialog {
         }
 
         dialog.hide();
-
-        GAnalytics.sendEvent(GAEvent.Category.DIALOG, GAEvent.Action.DIALOG_CLOSED, getDialogId());
-        GAnalytics.sendTiming(GAEvent.Category.DIALOG, GAEvent.Label.SHOWING_A_DIALOG, seconds, getDialogId());
     }
 
     /**

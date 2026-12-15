@@ -2,17 +2,14 @@ package com.ss.editor.ui.component.bar.action;
 
 import com.ss.editor.JFXApplication;
 import com.ss.editor.Messages;
-import com.ss.editor.analytics.google.GAEvent;
-import com.ss.editor.analytics.google.GAnalytics;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent;
 import com.ss.editor.ui.scene.EditorFXScene;
-import javafx.scene.control.MenuItem;
-import javafx.stage.DirectoryChooser;
-
 import java.io.File;
 import java.nio.file.Path;
+import javafx.scene.control.MenuItem;
+import javafx.stage.DirectoryChooser;
 
 /**
  * The action for opening a new asset folder.
@@ -50,13 +47,8 @@ public class OpenAssetAction extends MenuItem {
             chooser.setInitialDirectory(currentFolder);
         }
 
-        GAnalytics.sendPageView("AssetChooseDialog", null, "/dialog/AssetChooseDialog");
-        GAnalytics.sendEvent(GAEvent.Category.DIALOG, GAEvent.Action.DIALOG_OPENED, "AssetChooseDialog");
-
         final EditorFXScene scene = JFX_APPLICATION.getScene();
         final File folder = chooser.showDialog(scene.getWindow());
-
-        GAnalytics.sendEvent(GAEvent.Category.DIALOG, GAEvent.Action.DIALOG_CLOSED, "AssetChooseDialog");
 
         if (folder == null) return;
 

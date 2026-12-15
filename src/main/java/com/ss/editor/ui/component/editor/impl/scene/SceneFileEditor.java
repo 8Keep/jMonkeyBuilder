@@ -29,8 +29,12 @@ import com.ss.editor.ui.controller.model.property.ModelPropertyEditor;
 import com.ss.editor.ui.controller.model.tree.ModelNodeTree;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.util.DynamicIconSupport;
+import com.ss.editor.util.LayerVisibility;
 import com.ss.editor.util.MaterialUtils;
 import com.ss.rlib.ui.util.FXUtils;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.function.Supplier;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
@@ -40,11 +44,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.nio.file.Path;
-import java.util.Objects;
-import java.util.function.Supplier;
-
 import static com.ss.editor.util.EditorUtil.getAssetFile;
 import static com.ss.editor.util.EditorUtil.toAssetPath;
 import static com.ss.rlib.util.ObjectUtils.notNull;
@@ -141,17 +140,23 @@ public class SceneFileEditor extends
     @FXThread
     @Override
     public void openFile(@NotNull final Path file) {
-        super.openFile(file);
+        prepareOpen(file).run();
+    }
 
+    @Override
+    public Runnable prepareOpen(Path file) {
         final Path assetFile = notNull(getAssetFile(file), "Asset file for " + file + " can't be null.");
         final ModelKey modelKey = new ModelKey(toAssetPath(assetFile));
 
         final AssetManager assetManager = EDITOR.getAssetManager();
 
-        Spatial loadedScene = assetManager.loadAsset(modelKey);
+        final SceneNode model = (SceneNode) assetManager.loadAsset(modelKey);
+        return () -> showAsset(file, model);
+    }
 
-
-        final SceneNode model = (SceneNode) loadedScene;
+    @FXThread
+    private void showAsset(Path file, SceneNode model) {
+        super.openFile(file);
         model.depthFirstTraversal(this::updateVisibility);
 
         MaterialUtils.cleanUpMaterialParams(model);
@@ -190,7 +195,7 @@ public class SceneFileEditor extends
 
     private void updateVisibility(@NotNull final Spatial spatial) {
         final SceneLayer layer = SceneLayer.getLayer(spatial);
-        if (layer != null) spatial.setVisible(layer.isShowed());
+        if (layer != null) LayerVisibility.setVisible(spatial, layer.isShowed());
     }
 
     /**
@@ -559,9 +564,9 @@ public class SceneFileEditor extends
             final SceneLayer layer = SceneLayer.getLayer(spatial);
 
             if (layer == null) {
-                spatial.setVisible(true);
+                LayerVisibility.setVisible(spatial, true);
             } else {
-                spatial.setVisible(layer.isShowed());
+                LayerVisibility.setVisible(spatial, layer.isShowed());
             }
 
             final LayerNodeTree layerNodeTree = getLayerNodeTree();

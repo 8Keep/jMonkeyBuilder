@@ -24,7 +24,6 @@ import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Quad;
 import com.jme3.scene.shape.Sphere;
 import com.jme3.util.SkyFactory;
-import com.ss.editor.EditorThread;
 import com.ss.editor.model.EditorCamera;
 import com.ss.editor.model.tool.TangentGenerator;
 import com.ss.editor.state.editor.impl.AdvancedAbstractEditorAppState;
@@ -36,7 +35,6 @@ import com.ss.rlib.util.dictionary.ObjectDictionary;
 import javafx.scene.input.KeyCode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
 import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
@@ -208,7 +206,7 @@ public class MaterialEditorAppState extends AdvancedAbstractEditorAppState<Mater
     }
 
     /**
-     * Update the {@link Material} in the {@link EditorThread}.
+     * Update the {@link Material} in the jME render thread.
      */
     private void updateMaterialImpl(@NotNull final Material material) {
 
@@ -250,7 +248,7 @@ public class MaterialEditorAppState extends AdvancedAbstractEditorAppState<Mater
     }
 
     /**
-     * Change the {@link ModelType} in the {@link EditorThread}.
+     * Change the {@link ModelType} in the jME render thread.
      */
     private void changeModeImpl(@NotNull final ModelType modelType) {
 
@@ -285,7 +283,7 @@ public class MaterialEditorAppState extends AdvancedAbstractEditorAppState<Mater
     }
 
     /**
-     * Change the {@link Bucket} in the {@link EditorThread}.
+     * Change the {@link Bucket} in the jME render thread.
      */
     private void changeBucketTypeImpl(@NotNull final Bucket bucket) {
 
@@ -380,7 +378,7 @@ public class MaterialEditorAppState extends AdvancedAbstractEditorAppState<Mater
     }
 
     /**
-     * Update the light in the scene in the {@link EditorThread}.
+     * Update the light in the scene in the jME render thread.
      */
     private void updateLightEnabledImpl(boolean enabled) {
         if (enabled == isLightEnabled()) return;
@@ -429,7 +427,6 @@ public class MaterialEditorAppState extends AdvancedAbstractEditorAppState<Mater
         super.redo();
         final MaterialFileEditor fileEditor = getFileEditor();
         fileEditor.redo();
-
     }
 
     @Override

@@ -1,16 +1,12 @@
 package com.ss.editor.model.undo;
 
-import com.ss.editor.JFXApplication;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.annotation.FromAnyThread;
-import com.ss.editor.manager.EditorStateManager;
 import com.ss.editor.manager.ExecutorManager;
-
-import org.jetbrains.annotations.NotNull;
-
-import javafx.application.Platform;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import javafx.application.Platform;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The implementation of controller to support undo/redo operations.
@@ -139,10 +135,6 @@ public class UndoRedoOperationControl {
 
         final Array<EditorOperation> toRedo = getToRedo();
         toRedo.add(operation);
-
-        JFXApplication.mutex.setMonitorObject(this);
-        JFXApplication.semaphore.unlock(this);
-//        EditorStateManager.setUpdating();
     }
 
     /**
@@ -175,11 +167,6 @@ public class UndoRedoOperationControl {
 
         final Array<EditorOperation> operations = getOperations();
         operations.add(operation);
-
-        JFXApplication.mutex.setMonitorObject(this);
-        JFXApplication.semaphore.unlock(this);
-        EditorStateManager.setUpdating();
-
     }
 
     /**

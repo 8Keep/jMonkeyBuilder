@@ -14,11 +14,6 @@ import com.ss.editor.Editor;
 import com.ss.editor.FileExtensions;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.StringUtils;
-import jme3tools.converters.ImageToAwt;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -28,7 +23,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
-
+import javax.imageio.ImageIO;
+import jme3tools.converters.ImageToAwt;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import static com.ss.editor.util.EditorUtil.*;
 import static java.util.Objects.requireNonNull;
 
@@ -175,7 +173,6 @@ public class MaterialUtils {
     public static boolean isShaderFile(@NotNull final Path path) {
         final String extension = FileUtils.getExtension(path);
         return FileExtensions.GLSL_FRAGMENT.equals(extension) || FileExtensions.GLSL_VERTEX.equals(extension);
-
     }
 
     /**
@@ -190,7 +187,6 @@ public class MaterialUtils {
                 FileExtensions.IMAGE_HDR.equals(extension) || FileExtensions.IMAGE_JPEG.equals(extension) ||
                 FileExtensions.IMAGE_JPG.equals(extension) || FileExtensions.IMAGE_PNG.equals(extension) ||
                 FileExtensions.IMAGE_TGA.equals(extension) || FileExtensions.IMAGE_TIFF.equals(extension);
-
     }
 
     /**
@@ -219,7 +215,6 @@ public class MaterialUtils {
                 matParam.setValue(newTexture);
             }
         });
-
     }
 
     /**
@@ -325,7 +320,7 @@ public class MaterialUtils {
     private static void saveIfNeedTexture(@NotNull final Texture texture) {
 
         final Image image = texture.getImage();
-        if (!image.isChanged()) return;
+        if (!TextureEdits.isDirty(image)) return;
 
         final AssetKey key = texture.getKey();
         final Path file = requireNonNull(getRealFile(key.getName()));
@@ -335,8 +330,9 @@ public class MaterialUtils {
             ImageIO.write(bufferedImage, "png", out);
         } catch (final IOException e) {
             e.printStackTrace();
+            return;
         }
 
-        image.clearChanges();
+        TextureEdits.saved(image);
     }
 }

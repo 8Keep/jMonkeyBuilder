@@ -1,0 +1,3 @@
+[submodule "integrations/jme-jfx"]
+	path = integrations/jme-jfx
+	url = https://github.com/8Keep/jme-jfx.git

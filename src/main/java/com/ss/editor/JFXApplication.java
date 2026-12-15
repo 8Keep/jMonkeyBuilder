@@ -1,22 +1,20 @@
 package com.ss.editor;
 
-import com.jme3x.jfx.injfx.processor.FrameTransferSceneProcessor;
 import com.ss.editor.config.Config;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.executor.impl.GLTaskExecutor;
 import com.ss.editor.manager.*;
 import com.ss.editor.ui.builder.EditorFXSceneBuilder;
 import com.ss.editor.ui.scene.EditorFXScene;
-import com.ss.editor.util.Semaphore;
-import com.ss.rlib.manager.InitializeManager;
+import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
+import io.tlf.jme.jfx.injfx.input.JfxMouseInput;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import static com.jme3x.jfx.injfx.JmeToJFXIntegrator.bind;
 
 /**
- * Starts the editor in a new Java editor thread.
+ * Owns the JavaFX stage and coordinates the offscreen renderer.
  *
  * @author JavaSaBr
  * @author pavl_g
@@ -27,64 +25,77 @@ public class JFXApplication extends Application {
     private final Editor editor = Editor.getInstance();
     private final EditorConfig editorConfig = EditorConfig.getInstance();
 
-    public static final Semaphore.Mutex mutex = Semaphore.Mutex.SIMPLE_MUTEX;
-    public static final Semaphore semaphore = Semaphore.build(mutex);
-
-    private static JFXApplication instance;
+    private static volatile JFXApplication instance;
     private volatile EditorFXScene scene;
-    private volatile FrameTransferSceneProcessor sceneProcessor;
+    private volatile EditorViewport sceneProcessor;
     private Stage stage;
 
-    /**
-     * Begins the editor Ui in a new jfx instance.
-     */
-    public static void beginUiTransactions() {
-        mutex.setLockData(EditorStateManager.State.INITIALIZING);
-        mutex.setMonitorObject(instance);
-        // lock the mutex
-        semaphore.lock(JFXApplication.mutex);
+    private boolean closing;
+    private volatile Throwable failure;
 
-        InitializeManager.register(ResourceManager.class);
-        InitializeManager.register(JavaFXImageManager.class);
-        InitializeManager.register(FileIconManager.class);
-        InitializeManager.register(WorkspaceManager.class);
-        InitializeManager.register(ClasspathManager.class);
-
-        launch();
-    }
-
-    /**
-     * Callback after initializing the editor.
-     *
-     * @param stage the jfx stage.
-     */
     @Override
-    public void start(final Stage stage) throws Exception {
-        JFXApplication.instance = this;
-        // unlock this semaphore for other waiting threads (initialization and loading)
-        JFXApplication.semaphore.unlock(JFXApplication.mutex);
+    public void start(Stage stage) {
+        instance = this;
         this.stage = stage;
+        observeWindowChanges(setupDefaultStageConfig(stage));
+        Editor.prepareToStart().start(false);
+    }
 
-        final EditorConfig setupConfig = setupDefaultStageConfig(stage);
-        observeWindowChanges(setupConfig);
+    /** Called on the FX thread only after jME has finished constructing its scene. */
+    void engineReady() {
+        if (closing) return;
+        try {
+            scene = EditorFXSceneBuilder.build(stage);
+            var image = scene.getViewportImage();
+            var context = (JmeOffscreenSurfaceContext) editor.getContext();
+            image.getProperties().put(JfxMouseInput.PROP_INVERSE_Y_COORD, true);
+            context.getMouseInput().bind(image);
+            context.getKeyInput().bind(image);
+            sceneProcessor = new EditorViewport(image, editor, editor.getViewPort(), true);
+            executor.addToExecute(() -> editor.bind(sceneProcessor));
+            stage.focusedProperty().addListener((observable, oldValue, focused) ->
+                    executor.addToExecute(() -> editor.setPaused(editorConfig.isStopRenderOnLostFocus() && !focused)));
 
-        // start jme renderer with lwjgl on a gl thread
-        // then build the scene
-        ExecutorManager.dispatchGLThread(new Runnable() {
-            @Override
-            public void run() {
-                buildScene();
-                JFXApplication.semaphore.waitForUnlock();
-                InitializeManager.initialize();
-            }
-        });
+            ResourceManager.getInstance();
+            JavaFXImageManager.getInstance();
+            FileIconManager.getInstance();
+            WorkspaceManager.getInstance();
+            ClasspathManager.getInstance();
+            scene.notifyFinishBuild();
+        } catch (Throwable error) {
+            fail("Unable to initialize the editor", error);
+        }
+    }
+
+    void fail(String message, Throwable error) {
+        failure = error == null ? new IllegalStateException(message) : error;
+        System.err.println(message);
+        failure.printStackTrace();
+        Platform.exit();
+    }
+
+    Throwable getFailure() {
+        return failure;
     }
 
     @Override
-    public void stop() throws Exception {
-        super.stop();
-        editorConfig.save();
-        executor.addToExecute(editor::destroy);
+    public void stop() {
+        closing = true;
+        try {
+            if (sceneProcessor != null) {
+                var context = (JmeOffscreenSurfaceContext) editor.getContext();
+                context.getKeyInput().unbind();
+                context.getMouseInput().unbind();
+            }
+            if (editor.getContext() != null) editor.stop(true);
+            if (sceneProcessor != null && failure == null) {
+                editorConfig.save();
+                WorkspaceManager.getInstance().save();
+            }
+        } finally {
+            ResourceManager.shutdown();
+            ExecutorManager.getInstance().shutdown();
+        }
     }
 
     private void observeWindowChanges(final EditorConfig setupConfig) {
@@ -122,19 +133,6 @@ public class JFXApplication extends Application {
         return editorConfig;
     }
 
-    private void buildScene() {
-        this.scene = EditorFXSceneBuilder.build(stage);
-        executor.addToExecute(() -> createSceneProcessor(scene, editor));
-    }
-
-    private void createSceneProcessor(final EditorFXScene scene, final Editor editor) {
-        sceneProcessor = bind(editor, scene.getCanvas(), editor.getViewPort());
-        sceneProcessor.setEnabled(false);
-        stage.focusedProperty().addListener((observable, oldValue, newValue) ->
-                editor.setPaused(editorConfig.isStopRenderOnLostFocus() && !newValue));
-        Platform.runLater(scene::notifyFinishBuild);
-    }
-
     /**
      * Get the current JavaFX scene.
      *
@@ -149,7 +147,7 @@ public class JFXApplication extends Application {
      *
      * @return the scene processor.
      */
-    public FrameTransferSceneProcessor getSceneProcessor() {
+    public EditorViewport getSceneProcessor() {
         return sceneProcessor;
     }
 

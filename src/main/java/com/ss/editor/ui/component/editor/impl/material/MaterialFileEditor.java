@@ -31,6 +31,11 @@ import com.ss.editor.ui.event.impl.FileChangedEvent;
 import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.util.MaterialUtils;
 import com.ss.rlib.ui.util.FXUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import javafx.collections.ObservableList;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ComboBox;
@@ -45,14 +50,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-
 import static com.jme3.renderer.queue.RenderQueue.Bucket.Inherit;
 import static com.jme3.renderer.queue.RenderQueue.Bucket.values;
 import static com.ss.editor.Messages.MATERIAL_EDITOR_NAME;
@@ -275,19 +272,11 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     }
 
     @Override
-    public void doSave() {
-        super.doSave();
-
+    protected void writeFile(Path file) throws IOException {
         final Material currentMaterial = getCurrentMaterial();
         final String content = MaterialSerializer.serializeToString(currentMaterial);
 
-        try (final PrintWriter out = new PrintWriter(Files.newOutputStream(getEditFile()))) {
-            out.print(content);
-        } catch (final IOException e) {
-            LOGGER.warning(this, e);
-        }
-
-        setDirty(false);
+        Files.writeString(file, content);
     }
 
     @Override
@@ -376,7 +365,6 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
         operationControl.undo();
     }
 
-
     @Override
     protected void createContent(@NotNull final StackPane root) {
         changeHandler = this::handleChanges;
@@ -456,8 +444,11 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     @FXThread
     @Override
     public void openFile(@NotNull final Path file) {
-        super.openFile(file);
+        prepareOpen(file).run();
+    }
 
+    @Override
+    public Runnable prepareOpen(Path file) {
         final Path assetFile = getAssetFile(file);
 
         notNull(assetFile, "Asset file can't be null.");
@@ -466,7 +457,12 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
 
         final AssetManager assetManager = EDITOR.getAssetManager();
         final Material material = assetManager.loadAsset(materialKey);
+        return () -> showAsset(file, material);
+    }
 
+    @FXThread
+    private void showAsset(Path file, Material material) {
+        super.openFile(file);
         final MaterialEditorAppState editorState = getEditorAppState();
         editorState.changeMode(ModelType.BOX);
 

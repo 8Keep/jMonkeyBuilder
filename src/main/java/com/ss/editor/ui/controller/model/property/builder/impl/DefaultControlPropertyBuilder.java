@@ -310,7 +310,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
     private void build(@NotNull final RigidBodyControl control, @NotNull final VBox container,
                        @NotNull final ModelChangeConsumer changeConsumer) {
 
-
         final boolean kinematicSpatial = control.isKinematicSpatial();
         final boolean enabled = control.isEnabled();
 
@@ -364,8 +363,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
         final Vector3f location = control.getLocation();
 
         final Spatial wheelSpatial = control.getWheelSpatial();
-
-        final long wheelId = control.getWheelId();
 
         final float frictionSlip = control.getFrictionSlip();
         final float maxSuspensionForce = control.getMaxSuspensionForce();
@@ -464,13 +461,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
         wheelSpatialControl.setSyncHandler(VehicleWheel::getWheelSpatial);
         wheelSpatialControl.setEditObject(control);
 
-        final DefaultModelSinglePropertyControl<VehicleWheel, Long> wheelIdControl =
-                new DefaultModelSinglePropertyControl<>(wheelId, Messages.MODEL_PROPERTY_OBJECT_ID, changeConsumer);
-
-        wheelIdControl.setSyncHandler(VehicleWheel::getWheelId);
-        wheelIdControl.setToStringFunction(value -> Long.toString(value));
-        wheelIdControl.setEditObject(control);
-
         final DefaultModelSinglePropertyControl<VehicleWheel, Vector3f> locationControl =
                 new DefaultModelSinglePropertyControl<>(location, Messages.MODEL_PROPERTY_LOCATION, changeConsumer);
 
@@ -504,7 +494,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
         FXUtils.addToPane(restLengthControl, container);
         FXUtils.addToPane(rollInfluenceControl, container);
         FXUtils.addToPane(wheelSpatialControl, container);
-        FXUtils.addToPane(wheelIdControl, container);
         FXUtils.addToPane(locationControl, container);
         FXUtils.addToPane(directionControl, container);
         FXUtils.addToPane(axleControl, container);
@@ -515,7 +504,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
 
         final Vector3f angularVelocity = control.getAngularVelocity();
         final Vector3f gravity = control.getGravity();
-        final Vector3f linearFactor = control.getLinearFactor();
 
         final float angularDamping = control.getAngularDamping();
         final float angularFactor = control.getAngularFactor();
@@ -547,13 +535,6 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
         gravityControl.setApplyHandler(PhysicsRigidBody::setGravity);
         gravityControl.setSyncHandler(PhysicsRigidBody::getGravity);
         gravityControl.setEditObject(control);
-
-        final Vector3fModelPropertyControl<PhysicsRigidBody> linearFactorControl =
-                new Vector3fModelPropertyControl<>(linearFactor, Messages.MODEL_PROPERTY_LINEAR_FACTOR, changeConsumer);
-
-        linearFactorControl.setApplyHandler(PhysicsRigidBody::setLinearFactor);
-        linearFactorControl.setSyncHandler(PhysicsRigidBody::getLinearFactor);
-        linearFactorControl.setEditObject(control);
 
         final FloatModelPropertyControl<PhysicsRigidBody> angularDampingControl =
                 new FloatModelPropertyControl<>(angularDamping, Messages.MODEL_PROPERTY_ANGULAR_DAMPING, changeConsumer);
@@ -633,6 +614,5 @@ public class DefaultControlPropertyBuilder extends AbstractPropertyBuilder<Model
 
         FXUtils.addToPane(angularVelocityControl, container);
         FXUtils.addToPane(gravityControl, container);
-        FXUtils.addToPane(linearFactorControl, container);
     }
 }

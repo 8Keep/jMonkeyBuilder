@@ -1,10 +1,5 @@
 package com.ss.editor.ui.dialog.asset;
 
-import static com.ss.editor.Messages.ASSET_EDITOR_DIALOG_TITLE;
-import static com.ss.editor.ui.component.asset.tree.resource.ResourceElementFactory.createFor;
-import static com.ss.editor.ui.util.UIUtils.findItemForValue;
-import static com.ss.rlib.util.ObjectUtils.notNull;
-import static java.util.Objects.requireNonNull;
 import com.ss.editor.Editor;
 import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
@@ -25,14 +20,19 @@ import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.awt.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import javafx.beans.binding.BooleanBinding;
-import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.scene.control.*;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.*;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -45,13 +45,11 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import static com.ss.editor.Messages.ASSET_EDITOR_DIALOG_TITLE;
+import static com.ss.editor.ui.component.asset.tree.resource.ResourceElementFactory.createFor;
+import static com.ss.editor.ui.util.UIUtils.findItemForValue;
+import static com.ss.rlib.util.ObjectUtils.notNull;
+import static java.util.Objects.requireNonNull;
 
 /**
  * The implementation of the {@link EditorDialog} to choose the object from an asset folder.
@@ -423,15 +421,11 @@ public class AssetEditorDialog<C> extends EditorDialog {
         final int width = (int) imageView.getFitWidth();
         final int height = (int) imageView.getFitHeight();
 
+        JMEFilePreviewManager.getInstance().clear();
         if (JMEFilePreviewManager.isJmeFile(file)) {
 
             final JMEFilePreviewManager previewManager = JMEFilePreviewManager.getInstance();
-            previewManager.show(file, width, height);
-
-            final ImageView sourceView = previewManager.getImageView();
-            final ObjectProperty<Image> imageProperty = imageView.imageProperty();
-            imageProperty.bind(sourceView.imageProperty());
-
+            previewManager.show(file, imageView);
             imageView.setVisible(true);
 
         } else if (JavaFXImageManager.isImage(file)) {

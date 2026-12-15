@@ -1,15 +1,12 @@
 package com.ss.editor.ui.component.editor;
 
 import com.ss.editor.state.editor.EditorAppState;
-
-import org.jetbrains.annotations.NotNull;
-
-import java.nio.file.Path;
-
-import javafx.beans.property.BooleanProperty;
-import javafx.scene.Parent;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.nio.file.Path;
+import javafx.beans.property.BooleanProperty;
+import javafx.scene.Parent;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The interface for implementing file editor.
@@ -51,6 +48,11 @@ public interface FileEditor {
      */
     void openFile(@NotNull final Path file);
 
+    /** Load detached data on a worker. The returned action builds the editor on the FX thread. */
+    default Runnable prepareOpen(Path file) {
+        return () -> openFile(file);
+    }
+
     /**
      * Dirty property boolean property.
      *
@@ -66,9 +68,6 @@ public interface FileEditor {
     boolean isDirty();
 
     default void doSave() {
-    }
-
-    default void onSaved() {
     }
 
     /**
