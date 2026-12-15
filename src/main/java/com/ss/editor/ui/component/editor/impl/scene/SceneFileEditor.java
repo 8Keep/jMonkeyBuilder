@@ -34,6 +34,8 @@ import com.ss.editor.ui.controller.model.tree.ModelNodeTree;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.util.EditorUtil;
+import com.ss.editor.play.PlaySession;
+import javafx.scene.control.Button;
 import com.ss.editor.util.LayerVisibility;
 import com.ss.editor.util.MaterialUtils;
 import com.ss.rlib.ui.util.FXUtils;
@@ -125,8 +127,15 @@ public class SceneFileEditor extends
      */
     private boolean needSyncSelection;
 
+    private final PlaySession play = new PlaySession();
+    private Button playButton;
+    private Button pauseButton;
+    private Button stepButton;
+
     private SceneFileEditor() {
         setNeedSyncSelection(true);
+        play.stateProperty().addListener((property, before, after) -> updatePlayButtons());
+        updatePlayButtons();
     }
 
     @NotNull
@@ -266,6 +275,55 @@ public class SceneFileEditor extends
 
         FXUtils.addToPane(lightButton, container);
         FXUtils.addToPane(audioButton, container);
+        playButton = new Button();
+        playButton.setId("scene-play");
+        playButton.setTooltip(new Tooltip("Run an unsaved snapshot in a separate jME window (F6)"));
+        playButton.setOnAction(event -> togglePlay());
+        pauseButton = new Button();
+        pauseButton.setOnAction(event -> play.togglePause());
+        stepButton = new Button("Step");
+        stepButton.setOnAction(event -> play.step());
+        pauseButton.managedProperty().bind(pauseButton.visibleProperty());
+        stepButton.managedProperty().bind(stepButton.visibleProperty());
+        container.getChildren().addAll(playButton, pauseButton, stepButton);
+    }
+
+    public PlaySession playSession() { return play; }
+
+    public void togglePlay() {
+        if (play.active()) {
+            play.close();
+            return;
+        }
+        try {
+            play.start(snapshot());
+        } catch (IOException error) {
+            EditorUtil.handleException(LOGGER, this, error);
+        }
+    }
+
+    private void updatePlayButtons() {
+        var state = play.state();
+        boolean paused = state == PlaySession.State.PAUSED;
+        playButton.setText(switch (state) {
+            case STARTING -> "Starting…";
+            case STOPPING -> "Stopping…";
+            case RUNNING, PAUSED -> "Stop";
+            case FAILED -> "Retry play";
+            case STOPPED -> "Play";
+        });
+        playButton.setDisable(state == PlaySession.State.STOPPING);
+        pauseButton.setVisible(paused || state == PlaySession.State.RUNNING);
+        pauseButton.setText(paused ? "Resume" : "Pause");
+        stepButton.setVisible(paused);
+        if (state == PlaySession.State.FAILED) {
+            EditorUtil.handleException(LOGGER, this, new IOException("Play failed. See the preview output in the log."));
+        }
+    }
+
+    @Override public void onClosed() {
+        play.close();
+        super.onClosed();
     }
 
     /**

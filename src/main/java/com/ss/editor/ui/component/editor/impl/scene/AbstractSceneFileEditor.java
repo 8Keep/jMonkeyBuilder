@@ -28,6 +28,8 @@ import com.ss.editor.control.transform.TransformOperation;
 import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.CameraPose;
+import com.ss.editor.play.SceneSnapshot;
+import com.ss.editor.config.EditorConfig;
 import com.ss.editor.model.editor.ModelEditingProvider;
 import com.ss.editor.model.scene.HierarchyEdit;
 import com.ss.editor.model.undo.EditorOperation;
@@ -991,6 +993,15 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         if (!batch.changed()) return;
         operationControl.recordApplied(new TransformOperation(batch));
         notifyTransformed(batch.targets().getFirst());
+    }
+
+    public SceneSnapshot snapshot() throws IOException {
+        var project = EditorConfig.getInstance().getCurrentAsset();
+        var model = getCurrentModel();
+        return EXECUTOR_MANAGER.onRenderThread(() -> {
+            editorAppState.cancelDrag();
+            return SceneSnapshot.export(project, model, EDITOR.getCamera());
+        });
     }
 
     public void cancelTransform() {

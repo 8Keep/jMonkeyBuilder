@@ -26,6 +26,7 @@ final class NavigationSmoke {
     private long startReadbacks;
     private CompletableFuture<Void> pick;
     private int measured;
+    private final PlaySmoke play = new PlaySmoke();
     private ViewportMetrics.Sample previous;
 
     NavigationSmoke(EditorFXScene scene, EditorViewport viewport) {
@@ -122,6 +123,10 @@ final class NavigationSmoke {
                     if (!pick.isDone()) return false;
                     pick.join();
                     SceneWorkflowSmoke.run(editor, this::fire);
+                    if (Boolean.getBoolean("editor.playSmoke")) {
+                        step = 9;
+                        return false;
+                    }
                 }
                 fire("Command palette");
             }
@@ -165,6 +170,12 @@ final class NavigationSmoke {
                 if (!benchmark()) return false;
                 step = 4;
                 fire("Find scene object");
+                return false;
+            }
+            case 9 -> {
+                if (!play.advance(editor, this::fire)) return false;
+                fire("Command palette");
+                step = 1;
                 return false;
             }
             default -> throw new AssertionError(step);

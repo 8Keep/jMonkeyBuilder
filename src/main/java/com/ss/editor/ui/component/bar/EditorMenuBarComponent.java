@@ -135,6 +135,10 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         BooleanSupplier levelOpen = () -> level() != null;
         BooleanSupplier linked = () -> level() != null && level().selectedPrefab() != null;
         menu.getItems().addAll(
+                action("Play or stop scene", "F6", () -> level().togglePlay(), levelOpen),
+                action("Pause or resume play", "F7", () -> level().playSession().togglePause(), levelOpen),
+                action("Step paused scene", "Shift+F7", () -> level().playSession().step(), levelOpen),
+                new SeparatorMenuItem(),
                 action("Duplicate selection", "Shortcut+D", () -> sceneEditor().duplicateSelection(), this::hasObjects),
                 action("Delete selection", null, () -> sceneEditor().deleteSelection(), this::hasObjects),
                 new SeparatorMenuItem(),

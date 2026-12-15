@@ -94,6 +94,12 @@ public class JFXApplication extends Application {
         closing = true;
         try {
             if (sceneProcessor != null) {
+                EditorAreaComponent area = scene.findComponent(EditorAreaComponent.ID);
+                area.getTabs().forEach(tab -> {
+                    if (tab.getUserData() instanceof com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor level) {
+                        level.playSession().close();
+                    }
+                });
                 var context = (JmeOffscreenSurfaceContext) editor.getContext();
                 context.getKeyInput().unbind();
                 context.getMouseInput().unbind();
