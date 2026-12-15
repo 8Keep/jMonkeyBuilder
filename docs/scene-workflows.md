@@ -2,14 +2,27 @@
 
 Open a trusted asset folder and a `.j3s` scene. For a quick test, choose a model, duplicate it, move the copy, then link the pair as a prefab and run the scene with F6. Transform tools also work in the `.j3o` model editor. The table in the [README](../README.md#work-in-the-editor) lists shortcuts.
 
-## Place objects
+## Block out a level
 
-1. Right-click geometry to select it. Ctrl or Shift plus right-click toggles membership. In the Objects tree, Ctrl-click toggles an item and Shift-click extends a range. Ctrl+F frames the group.
-2. Pick **Move** (G), **Rotate** (R) or **Scale** (S), then drag a handle with the left button. Red is X, blue is Y, green is Z. **Local** uses the first selected root's orientation for movement and rotation. Per-axis scale stretches each object along its own local axis. Esc or losing focus cancels a drag.
-3. Toggle **Snap** with Ctrl+G. Hold Ctrl while dragging to invert the current setting. Change the defaults of 1 unit, 15° and 0.1 scale steps in **Scene → Snap increments**. They are stored with the document's workspace settings. Drag increments are relative to the initial pose. Ctrl+Shift+G aligns each origin to the nearest world grid point even when Snap is off.
-4. Ctrl+M applies a uniform factor and a world-axis rotation about the mean of the selected origins, followed by a world-space offset. **Reset local transforms** sets each local position to zero, rotation to identity and scale to one.
+1. Use **+ Add → Floor** to create a 10 × 10 platform at the camera target. Add a cube or cylinder. Press W and drag the blue Y arrow to raise it clear of the floor.
+2. Press Ctrl+D to duplicate. Drag the red X or green Z arrow to move the copy sideways. Press End to drop it. Each selected object casts a ray straight down from the center of the bottom of its world bounds. Other selected branches and hidden surfaces are ignored. An object stays put if there is no support below it.
+3. Shift-click the original and press Ctrl+G to group the pair. The pivot starts at the mean of their origins. Press F to frame it and Shift+H to isolate it. Use **Show all hidden objects** or Alt+H to return to the level.
+4. Drag a group onto another parent in the hierarchy. Its world position, rotation and scale stay fixed. Ctrl+Shift+G ungroups a plain node. Nodes with controls, lights, metadata or special render settings stay intact. Ctrl+Z reverses a hierarchy edit.
 
-Selecting a parent and its descendants transforms the parent once. The inspector shows one object at a time. A whole drag, numeric edit, duplication or deletion takes one undo step. A zero-scale parent can make a world-to-local conversion impossible. The editor cancels the gesture in that case.
+## Select and inspect
+
+* Click a mesh to pick it. Ctrl-click or Shift-click toggles membership. Right-click also picks. In the hierarchy, Ctrl-click toggles and Shift-click extends a range. **Find** searches by name, parent and type.
+* Press **Q** for selection without handles. Drag a box around the projected centers of object bounds. Shift adds hits and Ctrl toggles them. The box can reach behind other surfaces. Hidden branches are excluded. A linked model counts as one object. Above 48 selected roots, one box encloses the selection to limit overlay draws.
+* **H** hides the selection. **Shift+H** isolates the selection by hiding its sibling branches. The hierarchy remains available. These temporary changes only affect the viewport. They leave the file, undo history, scene layers and Play snapshot alone.
+* Select several objects. In the Inspector, a dash marks a mixed value. Enter a local position, rotation in degrees or scale for a single axis and press Enter. Esc or leaving the field cancels uncommitted text. The remaining axes retain their individual values. A parent and its selected children move once as a unit.
+
+## Transform a selection
+
+**W** moves, **E** rotates and **R** scales. G and S still select move and scale. **Local** uses the first selected root's orientation for movement and rotation. Per-axis scaling uses each object's own local axis. Esc or loss of focus cancels a drag.
+
+Use **Snap** or Ctrl+Alt+S to toggle snapping. Hold Ctrl while dragging to invert the current setting. **Scene → Snap increments** changes the defaults of 1 unit, 15° and 0.1 scale steps for this document. Steps are relative to the initial pose. Ctrl+Alt+G moves each origin to the nearest world grid point even when Snap is off.
+
+Ctrl+M applies a uniform factor and a world-axis rotation about the mean of the selected origins, followed by a world-space offset. **Reset local transforms** sets local position to zero, rotation to identity and scale to one. Each drag, numeric edit, duplication or deletion takes one undo step. A zero-scale parent can make a world-to-local conversion impossible. The editor cancels the gesture in that case.
 
 [TransformBatch](../src/main/java/com/ss/editor/control/transform/TransformBatch.java) stores the initial poses and checks all computed poses before applying them. [GizmoDrag](../src/main/java/com/ss/editor/control/transform/GizmoDrag.java) projects the axis at mouse-down, skips unchanged input and samples the release position. [HierarchyEdit](../src/main/java/com/ss/editor/model/scene/HierarchyEdit.java) checks child indices before mutation. Its change list lets the editor update the trees and selection after the render thread applies the edit.
 
@@ -18,8 +31,9 @@ Selecting a parent and its descendants transforms the parent once. The inspector
 1. Select one or more siblings on the same layer in a scene. Keep the full subtree visible, with no conflicting layer assignments.
 2. Press Ctrl+Shift+E and enter a name without an extension. The editor writes a new `Prefabs/<name>.j3o` and replaces the group with a native jME `AssetLinkNode`. The instance origin is the mean of the sibling positions. Existing assets are never overwritten by this command. Undo restores the original group and keeps the new file so other scenes can still reference it.
 3. Press Ctrl+I to insert another project model at the camera focus. Move, rotate and scale the wrapper to place the instance. The wrapper holds the placement and source key. Children belong to the source model.
-4. Select a link and choose **Scene → Open prefab source**. Save the source, return to the scene and press Ctrl+F5. The editor loads all top-level single-source links before replacing any contents. A load failure leaves the current instances intact. Refresh does not dirty the scene.
-5. Choose **Unpack prefab** for an independent copy. The wrapper becomes an ordinary node, retaining its transform. Undo restores the link. Instances with their own lights or controls must move those into the source first.
+4. Select one link and choose **Scene → Select all instances** to select visible instances of the same source. Press Shift+H and F to inspect them together.
+5. Select a link and choose **Scene → Open prefab source**. Save the source, return to the scene and press Ctrl+F5. The editor loads all top-level single-source links before replacing any contents. A load failure leaves the current instances intact. Refresh does not dirty the scene.
+6. Choose **Unpack prefab** for an independent copy. The wrapper becomes an ordinary node, retaining its transform. Undo restores the link. Instances with their own lights or controls must move those into the source first.
 
 Keep model paths stable. Renaming a source on disk does not rewrite references in other scenes. There is no per-child override system.
 
@@ -48,6 +62,14 @@ Press **F9** in a model or scene. Drag to orbit, scroll to zoom, or turn on **Or
 The optional Gradle sources patch `javafx.graphics` using the pinned jme-jfx integration. [PrismGameView](../src/shared/java/com/ss/editor/preview/PrismGameView.java) loads a detached graph. The bridge creates a sibling GL context, attaches Prism's texture to a jME framebuffer and renders into it. This avoids application CPU pixel readback for the preview. Context synchronization and Prism composition still cost time. The editor suspends the main viewport until the preview releases its GL resources. The smoke test uses a JavaFX snapshot only to verify pixels.
 
 The normal launcher and packaged application do not include the patch. The main editable viewport uses asynchronous PBO readback with synchronous fallback. With `-PmappedPbo`, FX copies from the completed GL mapping into its PixelBuffer, avoiding one intermediate CPU copy. A Prism upload may still occur. The editor releases the mapping on the jME thread before closing its context. `-PsyncReadback` takes precedence.
+
+## Reproduce large selections
+
+Run `./gradlew editorSmoke -PsceneBenchmark -PprismOrder=sw -PrequirePbo`. After the four steady rendering samples, the benchmark selects all 1,026 mesh objects in the generated district, clears the selection and repeats five times. It verifies the identities after each selection. The first pass reveals collapsed branches. The remaining passes reuse the expanded hierarchy.
+
+An example run on Linux with Xvfb, Mesa software rendering and JavaFX 25 took 121.47 ms on the first call. The next five calls took 32.42, 20.94, 27.13, 24.65 and 22.22 ms, with a median of 24.65 ms. These values measure only the synchronous JavaFX selection call. They exclude scene traversal, subsequent inspector updates, layout and presentation. Even the median exceeds a 16.67 ms frame budget. Use repeat runs on the target hardware when judging changes.
+
+[AbstractNodeTree](../src/main/java/com/ss/editor/ui/controller/tree/AbstractNodeTree.java) computes the rows to reveal in one traversal, before submitting the selection to JavaFX. [SelectionOverlay](../src/main/java/com/ss/editor/state/editor/impl/scene/SelectionOverlay.java) caps the number of outline geometries. Large groups still require a pass over their bounds each frame.
 
 ## Measurements and reproduction
 

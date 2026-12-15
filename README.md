@@ -25,23 +25,29 @@ Open **Navigate → Command palette** to search available commands. A space sepa
 | Ctrl+Shift+P | Find a command and see its shortcut |
 | Ctrl+P | Find a project asset by file name, extension or folder |
 | Ctrl+Shift+F | Find an object by name, parent or type in the active model or scene |
-| Ctrl+F or Ctrl+Home | Frame the selection or the entire scene |
+| F or Ctrl+F | Frame the selection |
+| Ctrl+Home | Frame the entire scene |
 | Ctrl+Shift+1 through 3 | Store one of three camera views for the current document |
 | Ctrl+1 through 3 | Recall a saved camera view |
 | Ctrl+S or Ctrl+Shift+S | Save the active document or all edited documents |
 | Ctrl+W or Ctrl+Shift+W | Close the active tab or all tabs |
 | Ctrl+Shift+T | Find and restore an asset from the editor trash |
-| G, R or S | Choose Move, Rotate or Scale, then drag a handle. Esc cancels the drag |
+| Q, W, E or R | Select, move, rotate or scale. Esc cancels a drag |
+| H, Shift+H or Alt+H | Hide selection, isolate selection or show all temporarily hidden objects |
+| End | Drop each selected object onto the visible surface below it |
 | Ctrl+D or Delete | Duplicate or remove selected objects |
 | Ctrl+M | Enter translation, rotation and scale together |
-| Ctrl+G or Ctrl+Shift+G | Toggle snapping or align object origins to the grid |
+| Ctrl+G or Ctrl+Shift+G | Group siblings or ungroup a plain node |
+| Ctrl+Alt+S or Ctrl+Alt+G | Toggle snapping or align object origins to the grid |
 | Ctrl+Shift+E or Ctrl+I | Create a linked prefab or insert one in a scene |
 | Ctrl+F5 | Reload linked models from disk |
 | F6, F7 or Shift+F7 | Play or stop a scene, pause or resume, or step once while paused |
 | F5 | Rescan the project and refresh the asset browser |
 | F8 | Toggle the viewport performance monitor |
 
-Select objects in the **Objects** tree or right-click in the viewport. Use Ctrl or Shift to extend the selection. The **Scene** menu has the numeric tools, snap increments, prefab actions and Play controls. See [scene editing, Play and GPU preview](docs/scene-workflows.md) for a walkthrough, implementation notes and performance measurements.
+Use **+ Add** to place a shape at the camera target. Click to pick or drag a box to select several objects. Shift adds a box selection and Ctrl toggles its members. The Inspector shows a dash where values differ. Edit one axis and press Enter to apply it to the whole selection.
+
+See [scene editing, Play and GPU preview](docs/scene-workflows.md) for examples and measurements. The [editor roadmap](docs/editor-roadmap.md) tracks how everyday workflows compare with Unity, Unreal and Godot.
 
 ### Protecting work
 
@@ -61,7 +67,7 @@ See the [engineering reviews and measurements](docs/editor-reviews.md) for the d
 ./gradlew editorSmoke -PsyncReadback
 ```
 
-The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels, resize, picking, a snapped drag, cancellation, multi-selection, prefab edits, queued edits, model and scene round trips, navigation, Save All, file conflicts, thumbnail reuse, shader highlighting and idle readbacks. It writes snapshots to `build/reports/editorSmoke.png` and `build/reports/scene.png`.
+The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels, resize, picking, box selection, a snapped drag, cancellation, grouping, multi-object editing, viewport visibility, floor placement, prefab edits, queued edits, model and scene round trips, navigation, Save All, file conflicts, thumbnail reuse, shader highlighting and idle readbacks. It writes snapshots to `build/reports/editorSmoke.png` and `build/reports/scene.png`.
 
 For software rendering on Ubuntu CI, install Mesa with its EGL driver, Xvfb and Xauth.
 
@@ -85,7 +91,7 @@ The main viewport uses [jme-jfx](https://github.com/8Keep/jme-jfx) and an offscr
 jfr view hot-methods build/profiles/editorSmoke.jfr
 ```
 
-The scene benchmark generates a district of 256 towers, prints four steady intervals and saves `build/reports/district.png`. The separate index benchmark creates and removes 100,000 temporary files. Allow enough free space and filesystem entries for that test.
+The scene benchmark generates a district of 256 towers, prints four steady intervals and saves `build/reports/district.png`. It then times one 1,026-object selection and five repetitions with the hierarchy expanded. The separate index benchmark creates and removes 100,000 temporary files. Allow enough free space and filesystem entries for that test.
 
 Flight Recorder writes `build/profiles/run.jfr` or `build/profiles/editorSmoke.jfr` on exit. Copy the recording before repeating the same task. A smoke recording includes startup and work on several different files. Use a consistent project, window size and recording interval when comparing interactive frame times.
 
