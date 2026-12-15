@@ -23,6 +23,8 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.ss.editor.config.EditorConfig;
+import com.ss.editor.file.ProjectPaths;
 import com.ss.editor.file.AtomicFiles;
 import com.ss.editor.file.AtomicFiles.Revision;
 import java.io.UncheckedIOException;
@@ -452,6 +454,7 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
         try {
             Revision current = Revision.read(target);
             if (!current.equals(revision) && !confirmReplacement(target, current.exists())) return false;
+            ProjectPaths.checkWrite(EditorConfig.getInstance().getCurrentAsset(), target);
             revision = AtomicFiles.replace(target, current, this::writeFile);
             onSaved();
             setDirty(false);

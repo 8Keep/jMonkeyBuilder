@@ -70,12 +70,15 @@ class AssetIndexTest {
         Path outside = Files.writeString(root.resolve("private.txt"), "outside");
         Path inside = Files.writeString(game.resolve("readme.txt"), "inside");
         assertNull(ProjectPaths.existingFile(game, Path.of("../private.txt")));
+        ProjectPaths.checkWrite(game, game.resolve("deleted.txt"));
+        assertThrows(IOException.class, () -> ProjectPaths.checkWrite(game, outside));
         assertNull(ProjectPaths.existingFile(game, outside));
         assertNull(ProjectPaths.existingFile(game, Path.of("missing")));
         assertEquals(inside, ProjectPaths.existingFile(game, Path.of("readme.txt")));
         if (System.getProperty("os.name").startsWith("Linux")) {
             Files.createSymbolicLink(game.resolve("escape"), root);
             assertNull(ProjectPaths.existingFile(game, Path.of("escape/private.txt")));
+            assertThrows(IOException.class, () -> ProjectPaths.checkWrite(game, game.resolve("escape/recreated.txt")));
         }
     }
 }

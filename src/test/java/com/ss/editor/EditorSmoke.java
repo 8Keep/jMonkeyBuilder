@@ -2,6 +2,8 @@ package com.ss.editor;
 
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.manager.JavaFXImageManager;
+import com.ss.editor.manager.ExecutorManager;
+import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
 import com.ss.editor.ui.component.editor.impl.GLSLFileEditor;
 import java.util.concurrent.CompletableFuture;
 import org.fxmisc.richtext.CodeArea;
@@ -143,6 +145,9 @@ public final class EditorSmoke {
             var loader = new BinaryImporter();
             loader.setAssetManager(Editor.getInstance().getAssetManager());
             var loaded = (Node) loader.load(path.toFile());
+            if (!Boolean.TRUE.equals(loaded.getUserData("pendingEdit"))) {
+                throw new AssertionError("Save overtook a queued render-thread edit");
+            }
             if (loaded.getChild("Cube") == null) throw new AssertionError("Saved scene lost its geometry");
         }
 
@@ -200,7 +205,9 @@ public final class EditorSmoke {
                 if (phase == 1 && !(area.getCurrentEditor() instanceof ModelFileEditor)) return false;
                 if (phase == 2 && !(area.getCurrentEditor() instanceof SceneFileEditor)) return false;
                 if (image == null || viewport.getReadbackCount() < beforeResize + 6) return false;
-                var active = area.getCurrentEditor();
+                var active = (AbstractSceneFileEditor<?, ?, ?, ?>) area.getCurrentEditor();
+                var root = active.getCurrentModel();
+                ExecutorManager.getInstance().addEditorThreadTask(() -> root.setUserData("pendingEdit", true));
                 if (!active.save()) throw new AssertionError("File save failed");
                 verifyScene(active.getEditFile());
                 if (Boolean.getBoolean("editor.requirePbo") && !viewport.isUsingPbo()) {

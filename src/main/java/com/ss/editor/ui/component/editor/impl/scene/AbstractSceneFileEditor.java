@@ -923,13 +923,14 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     protected void writeFile(Path file) throws IOException {
-        final M currentModel = getCurrentModel();
-
-        NodeUtils.visitGeometry(currentModel, geometry -> saveIfNeedTextures(geometry.getMaterial()));
-
-        try (final OutputStream out = Files.newOutputStream(file)) {
-            LayerVisibility.export(currentModel, out);
-        }
+        var model = getCurrentModel();
+        EXECUTOR_MANAGER.captureForSave(() -> {
+            NodeUtils.visitGeometry(model, geometry -> saveIfNeedTextures(geometry.getMaterial()));
+            try (var output = Files.newOutputStream(file)) {
+                LayerVisibility.export(model, output);
+            }
+            return null;
+        });
     }
 
     @Override

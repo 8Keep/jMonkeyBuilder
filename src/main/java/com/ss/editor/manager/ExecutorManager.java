@@ -1,6 +1,9 @@
 package com.ss.editor.manager;
 
 import com.ss.editor.executor.impl.GLTaskExecutor;
+import java.io.IOException;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletionException;
 import com.ss.editor.util.EditorUtil;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
@@ -52,6 +55,30 @@ public final class ExecutorManager {
 
     public void addEditorThreadTask(Runnable task) {
         GLTaskExecutor.getInstance().addToExecute(task);
+    }
+
+    /**
+     * Serialize live jME objects between frames, after earlier edits. The FX caller must know
+     * the result before marking a document clean or closing it. Only queueing times out.
+     * Once export starts the staging file must remain alive until the writer has finished.
+     */
+    public <T> T captureForSave(Callable<T> export) throws IOException {
+        if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Save must start on FX");
+        var start = new CompletableFuture<Void>();
+        var finished = start.orTimeout(10, TimeUnit.SECONDS).thenApply(ignored -> {
+            try {
+                return export.call();
+            } catch (Exception failure) {
+                throw new CompletionException(failure);
+            }
+        });
+        addEditorThreadTask(() -> start.complete(null));
+        try {
+            return finished.join();
+        } catch (CompletionException failure) {
+            if (failure.getCause() instanceof IOException io) throw io;
+            throw new IOException("Could not capture the document on the render thread", failure.getCause());
+        }
     }
 
     public void shutdown() {
