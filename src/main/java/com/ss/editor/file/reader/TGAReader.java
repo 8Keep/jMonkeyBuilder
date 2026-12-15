@@ -1,110 +1,62 @@
 package com.ss.editor.file.reader;
 
-import org.jetbrains.annotations.NotNull;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Image;
-import java.awt.image.BufferedImage;
-
-/**
- * The TGA image reader.
- *
- * @author JavaSaBr
- */
-public class TGAReader {
-
-    /**
-     * Gets image.
-     *
-     * @param buffer the buffer
-     * @return the image
-     */
-    @Nullable
-    public static Image getImage(@NotNull final byte[] buffer) {
-        return decode(buffer);
-    }
-
-    private static int btoi(final byte b) {
-        return ((int) b < 0 ? 256 + (int) b : (int) b);
-    }
-
-    private static int read(final int offset, @NotNull final byte[] buffer) {
-        return btoi(buffer[offset]);
-    }
+/** Decode uncompressed or RLE true-color TGA previews in top-left image coordinates. */
+public final class TGAReader {
+    private TGAReader() {}
 
     @Nullable
-    private static Image decode(@NotNull final byte[] buffer) {
+    public static BufferedImage getImage(byte[] buffer) {
+        if (buffer.length < 18 || buffer[1] != 0) return null;
+        var input = ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN);
+        int width = Short.toUnsignedInt(input.getShort(12));
+        int height = Short.toUnsignedInt(input.getShort(14));
+        int bits = buffer[16] & 255;
+        int descriptor = buffer[17] & 255;
+        boolean compressed = buffer[2] == 10;
+        if ((!compressed && buffer[2] != 2) || (bits != 24 && bits != 32) || (descriptor & 0xc0) != 0) return null;
+        if (width == 0 || height == 0 || (long) width * height > 64L * 1024 * 1024) return null;
 
-        int offset = 0;
-
-        for (int i = 0; i < 12; i++) {
-            read(offset++, buffer);
-        }
-
-        int width = read(offset++, buffer) + (read(offset++, buffer) << 8);   // 00,04=1024
-        int height = read(offset++, buffer) + (read(offset++, buffer) << 8);  // 40,02=576
-
-        read(offset++, buffer);
-        read(offset++, buffer);
-
-        int n = width * height;
-        int[] pixels = new int[n];
-        int idx = 0;
-
-        if (buffer[2] == 0x02 && buffer[16] == 0x20) { // uncompressed BGRA
-
-            while (n > 0) {
-                int b = read(offset++, buffer);
-                int g = read(offset++, buffer);
-                int r = read(offset++, buffer);
-                int a = read(offset++, buffer);
-                int v = (a << 24) | (r << 16) | (g << 8) | b;
-                pixels[idx++] = v;
-                n -= 1;
-            }
-
-        } else if (buffer[2] == 0x02 && buffer[16] == 0x18) {  // uncompressed BGR
-
-            while (n > 0) {
-                int b = read(offset++, buffer);
-                int g = read(offset++, buffer);
-                int r = read(offset++, buffer);
-                int a = 255; // opaque pixel
-                int v = (a << 24) | (r << 16) | (g << 8) | b;
-                pixels[idx++] = v;
-                n -= 1;
-            }
-
-        } else {
-
-            // RLE compressed
-            while (n > 0) {
-
-                int nb = read(offset++, buffer); // num of pixels
-
-                if ((nb & 0x80) == 0) { // 0x80=dec 128, bits 10000000
-                    for (int i = 0; i <= nb; i++) {
-                        int b = read(offset++, buffer);
-                        int g = read(offset++, buffer);
-                        int r = read(offset++, buffer);
-                        pixels[idx++] = 0xff000000 | (r << 16) | (g << 8) | b;
-                    }
-                } else {
-                    nb &= 0x7f;
-                    int b = read(offset++, buffer);
-                    int g = read(offset++, buffer);
-                    int r = read(offset++, buffer);
-                    int v = 0xff000000 | (r << 16) | (g << 8) | b;
-                    for (int i = 0; i <= nb; i++)
-                        pixels[idx++] = v;
+        int start = 18 + Byte.toUnsignedInt(buffer[0]);
+        int total = width * height;
+        int bytes = bits / 8;
+        int minimum = compressed ? ((total + 127) / 128) * (bytes + 1) : total * bytes;
+        if (buffer.length - start < minimum) return null;
+        input.position(start);
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        var pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        boolean right = (descriptor & 16) != 0;
+        boolean top = (descriptor & 32) != 0;
+        int column = 0;
+        int row = top ? 0 : height - 1;
+        for (int remaining = total; remaining > 0;) {
+            if (!input.hasRemaining()) return null;
+            int packet = compressed ? Byte.toUnsignedInt(input.get()) : 0;
+            int count = compressed ? (packet & 127) + 1 : remaining;
+            boolean repeat = packet >= 128;
+            if (count > remaining || input.remaining() < (repeat ? 1 : count) * bytes) return null;
+            int pixel = 0;
+            for (int i = 0; i < count; i++) {
+                if (!repeat || i == 0) {
+                    int blue = Byte.toUnsignedInt(input.get());
+                    int green = Byte.toUnsignedInt(input.get());
+                    int red = Byte.toUnsignedInt(input.get());
+                    int alpha = bits == 32 ? Byte.toUnsignedInt(input.get()) : 255;
+                    pixel = alpha << 24 | red << 16 | green << 8 | blue;
                 }
-                n -= nb + 1;
+                pixels[row * width + (right ? width - 1 - column : column)] = pixel;
+                if (++column == width) {
+                    column = 0;
+                    row += top ? 1 : -1;
+                }
             }
+            remaining -= count;
         }
-
-        final BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        bufferedImage.setRGB(0, 0, width, height, pixels, 0, width);
-
-        return bufferedImage;
+        return image;
     }
 }

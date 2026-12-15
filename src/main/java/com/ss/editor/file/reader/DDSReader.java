@@ -14,6 +14,9 @@
 
 package com.ss.editor.file.reader;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
 /**
  * The type Dds reader.
  */
@@ -92,99 +95,42 @@ public final class DDSReader {
      */
     public static int[] read(byte[] buffer, Order order, int mipmapLevel) {
 
-        // header
+        if (buffer.length < 128 || mipmapLevel < 0) return null;
+        var input = ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN);
+        if (input.getInt(0) != 0x20534444 || input.getInt(4) != 124 || input.getInt(76) != 32) return null;
         int width = getWidth(buffer);
         int height = getHeight(buffer);
-        int mipmap = getMipmap(buffer);
-
-        // type
+        if (width <= 0 || height <= 0 || mipmapLevel >= Math.max(1, getMipmap(buffer))) return null;
         int type = getType(buffer);
-        if (type == 0) return null;
-
-        // offset
-        int offset = 128; // header size
-        if (mipmapLevel > 0 && mipmapLevel < mipmap) {
-            for (int i = 0; i < mipmapLevel; i++) {
-                switch (type) {
-                    case DXT1:
-                        offset += 8 * ((width + 3) / 4) * ((height + 3) / 4);
-                        break;
-                    case DXT2:
-                    case DXT3:
-                    case DXT4:
-                    case DXT5:
-                        offset += 16 * ((width + 3) / 4) * ((height + 3) / 4);
-                        break;
-                    case A1R5G5B5:
-                    case X1R5G5B5:
-                    case A4R4G4B4:
-                    case X4R4G4B4:
-                    case R5G6B5:
-                    case R8G8B8:
-                    case A8B8G8R8:
-                    case X8B8G8R8:
-                    case A8R8G8B8:
-                    case X8R8G8B8:
-                        offset += (type & 0xFF) * width * height;
-                        break;
-                }
-                width /= 2;
-                height /= 2;
-            }
-            if (width <= 0) width = 1;
-            if (height <= 0) height = 1;
+        if (type == 0 || ((getPixelFormatFlags(buffer) & 4) != 0 && (type < DXT1 || type > DXT5))) return null;
+        boolean compressed = type >= DXT1 && type <= DXT5;
+        int offset = 128;
+        for (int level = 0; ; level++) {
+            long size = compressed
+                    ? ((width + 3L) / 4) * ((height + 3L) / 4) * (type == DXT1 ? 8 : 16)
+                    : (long) width * height * (type & 255);
+            if (size <= 0 || size > buffer.length - offset) return null;
+            if (level == mipmapLevel) break;
+            if (width == 1 && height == 1) return null;
+            offset += (int) size;
+            width = Math.max(1, width / 2);
+            height = Math.max(1, height / 2);
         }
-
-        int[] pixels = null;
-        switch (type) {
-            case DXT1:
-                pixels = decodeDXT1(width, height, offset, buffer, order);
-                break;
-            case DXT2:
-                pixels = decodeDXT2(width, height, offset, buffer, order);
-                break;
-            case DXT3:
-                pixels = decodeDXT3(width, height, offset, buffer, order);
-                break;
-            case DXT4:
-                pixels = decodeDXT4(width, height, offset, buffer, order);
-                break;
-            case DXT5:
-                pixels = decodeDXT5(width, height, offset, buffer, order);
-                break;
-            case A1R5G5B5:
-                pixels = readA1R5G5B5(width, height, offset, buffer, order);
-                break;
-            case X1R5G5B5:
-                pixels = readX1R5G5B5(width, height, offset, buffer, order);
-                break;
-            case A4R4G4B4:
-                pixels = readA4R4G4B4(width, height, offset, buffer, order);
-                break;
-            case X4R4G4B4:
-                pixels = readX4R4G4B4(width, height, offset, buffer, order);
-                break;
-            case R5G6B5:
-                pixels = readR5G6B5(width, height, offset, buffer, order);
-                break;
-            case R8G8B8:
-                pixels = readR8G8B8(width, height, offset, buffer, order);
-                break;
-            case A8B8G8R8:
-                pixels = readA8B8G8R8(width, height, offset, buffer, order);
-                break;
-            case X8B8G8R8:
-                pixels = readX8B8G8R8(width, height, offset, buffer, order);
-                break;
-            case A8R8G8B8:
-                pixels = readA8R8G8B8(width, height, offset, buffer, order);
-                break;
-            case X8R8G8B8:
-                pixels = readX8R8G8B8(width, height, offset, buffer, order);
-                break;
-        }
-
-        return pixels;
+        if ((long) width * height > 64L * 1024 * 1024) return null;
+        return switch (type) {
+            case DXT1, DXT2, DXT3, DXT4, DXT5 -> decodeBlocks(width, height, input.position(offset), type, order);
+            case A1R5G5B5 -> readA1R5G5B5(width, height, offset, buffer, order);
+            case X1R5G5B5 -> readX1R5G5B5(width, height, offset, buffer, order);
+            case A4R4G4B4 -> readA4R4G4B4(width, height, offset, buffer, order);
+            case X4R4G4B4 -> readX4R4G4B4(width, height, offset, buffer, order);
+            case R5G6B5 -> readR5G6B5(width, height, offset, buffer, order);
+            case R8G8B8 -> readR8G8B8(width, height, offset, buffer, order);
+            case A8B8G8R8 -> readA8B8G8R8(width, height, offset, buffer, order);
+            case X8B8G8R8 -> readX8B8G8R8(width, height, offset, buffer, order);
+            case A8R8G8B8 -> readA8R8G8B8(width, height, offset, buffer, order);
+            case X8R8G8B8 -> readX8R8G8B8(width, height, offset, buffer, order);
+            default -> null;
+        };
     }
 
     private static int getType(byte[] buffer) {
@@ -264,141 +210,28 @@ public final class DDSReader {
 
     }
 
-    private static int[] decodeDXT1(int width, int height, int offset, byte[] buffer, Order order) {
+    /** Every block occupies a full 4x4 packet, even at a partial row or column. */
+    private static int[] decodeBlocks(int width, int height, ByteBuffer input, int type, Order order) {
         int[] pixels = new int[width * height];
-        int index = offset;
-        int w = (width + 3) / 4;
-        int h = (height + 3) / 4;
-        for (int i = 0; i < h; i++) {
-            for (int j = 0; j < w; j++) {
-                int c0 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                int c1 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                for (int k = 0; k < 4; k++) {
-                    if (4 * i + k >= height) break;
-                    int t0 = (buffer[index] & 0x03);
-                    int t1 = (buffer[index] & 0x0C) >> 2;
-                    int t2 = (buffer[index] & 0x30) >> 4;
-                    int t3 = (buffer[index++] & 0xC0) >> 6;
-                    pixels[4 * width * i + 4 * j + width * k + 0] = getDXTColor(c0, c1, 0xFF, t0, order);
-                    if (4 * j + 1 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 1] = getDXTColor(c0, c1, 0xFF, t1, order);
-                    if (4 * j + 2 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 2] = getDXTColor(c0, c1, 0xFF, t2, order);
-                    if (4 * j + 3 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 3] = getDXTColor(c0, c1, 0xFF, t3, order);
-                }
-            }
-        }
-        return pixels;
-    }
-
-    private static int[] decodeDXT2(int width, int height, int offset, byte[] buffer, Order order) {
-        return decodeDXT3(width, height, offset, buffer, order);
-    }
-
-    private static int[] decodeDXT3(int width, int height, int offset, byte[] buffer, Order order) {
-        int index = offset;
-        int w = (width + 3) / 4;
-        int h = (height + 3) / 4;
-        int[] pixels = new int[width * height];
-        int[] alphaTable = new int[16];
-        for (int i = 0; i < h; i++) {
-            for (int j = 0; j < w; j++) {
-                // create alpha table(4bit to 8bit)
-                for (int k = 0; k < 4; k++) {
-                    int a0 = (buffer[index++] & 0xFF);
-                    int a1 = (buffer[index++] & 0xFF);
-                    // 4bit alpha to 8bit alpha
-                    alphaTable[4 * k + 0] = 17 * ((a0 & 0xF0) >> 4);
-                    alphaTable[4 * k + 1] = 17 * (a0 & 0x0F);
-                    alphaTable[4 * k + 2] = 17 * ((a1 & 0xF0) >> 4);
-                    alphaTable[4 * k + 3] = 17 * (a1 & 0x0F);
-                }
-                int c0 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                int c1 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                for (int k = 0; k < 4; k++) {
-                    if (4 * i + k >= height) break;
-                    int t0 = (buffer[index] & 0x03);
-                    int t1 = (buffer[index] & 0x0C) >> 2;
-                    int t2 = (buffer[index] & 0x30) >> 4;
-                    int t3 = (buffer[index++] & 0xC0) >> 6;
-                    pixels[4 * width * i + 4 * j + width * k + 0] = getDXTColor(c0, c1, alphaTable[4 * k +
-                            0], t0, order);
-                    if (4 * j + 1 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 1] = getDXTColor(c0, c1, alphaTable[4 * k +
-                            1], t1, order);
-                    if (4 * j + 2 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 2] = getDXTColor(c0, c1, alphaTable[4 * k +
-                            2], t2, order);
-                    if (4 * j + 3 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 3] = getDXTColor(c0, c1, alphaTable[4 * k +
-                            3], t3, order);
-                }
-            }
-        }
-        return pixels;
-    }
-
-    private static int[] decodeDXT4(int width, int height, int offset, byte[] buffer, Order order) {
-        return decodeDXT5(width, height, offset, buffer, order);
-    }
-
-    private static int[] decodeDXT5(int width, int height, int offset, byte[] buffer, Order order) {
-        int index = offset;
-        int w = (width + 3) / 4;
-        int h = (height + 3) / 4;
-        int[] pixels = new int[width * height];
-        int[] alphaTable = new int[16];
-        for (int i = 0; i < h; i++) {
-            for (int j = 0; j < w; j++) {
-                // create alpha table
-                int a0 = (buffer[index++] & 0xFF);
-                int a1 = (buffer[index++] & 0xFF);
-                int b0 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8 | (buffer[index + 2] & 0xFF) << 16;
-                index += 3;
-                int b1 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8 | (buffer[index + 2] & 0xFF) << 16;
-                index += 3;
-                alphaTable[0] = b0 & 0x07;
-                alphaTable[1] = (b0 >> 3) & 0x07;
-                alphaTable[2] = (b0 >> 6) & 0x07;
-                alphaTable[3] = (b0 >> 9) & 0x07;
-                alphaTable[4] = (b0 >> 12) & 0x07;
-                alphaTable[5] = (b0 >> 15) & 0x07;
-                alphaTable[6] = (b0 >> 18) & 0x07;
-                alphaTable[7] = (b0 >> 21) & 0x07;
-                alphaTable[8] = b1 & 0x07;
-                alphaTable[9] = (b1 >> 3) & 0x07;
-                alphaTable[10] = (b1 >> 6) & 0x07;
-                alphaTable[11] = (b1 >> 9) & 0x07;
-                alphaTable[12] = (b1 >> 12) & 0x07;
-                alphaTable[13] = (b1 >> 15) & 0x07;
-                alphaTable[14] = (b1 >> 18) & 0x07;
-                alphaTable[15] = (b1 >> 21) & 0x07;
-                int c0 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                int c1 = (buffer[index] & 0xFF) | (buffer[index + 1] & 0xFF) << 8;
-                index += 2;
-                for (int k = 0; k < 4; k++) {
-                    if (4 * i + k >= height) break;
-                    int t0 = (buffer[index] & 0x03);
-                    int t1 = (buffer[index] & 0x0C) >> 2;
-                    int t2 = (buffer[index] & 0x30) >> 4;
-                    int t3 = (buffer[index++] & 0xC0) >> 6;
-                    pixels[4 * width * i + 4 * j + width * k + 0] = getDXTColor(c0, c1, getDXT5Alpha(a0, a1, alphaTable[
-                            4 * k + 0]), t0, order);
-                    if (4 * j + 1 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 1] = getDXTColor(c0, c1, getDXT5Alpha(a0, a1, alphaTable[
-                            4 * k + 1]), t1, order);
-                    if (4 * j + 2 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 2] = getDXTColor(c0, c1, getDXT5Alpha(a0, a1, alphaTable[
-                            4 * k + 2]), t2, order);
-                    if (4 * j + 3 >= width) continue;
-                    pixels[4 * width * i + 4 * j + width * k + 3] = getDXTColor(c0, c1, getDXT5Alpha(a0, a1, alphaTable[
-                            4 * k + 3]), t3, order);
+        for (int y = 0; y < height; y += 4) {
+            for (int x = 0; x < width; x += 4) {
+                long alpha = type == DXT1 ? 0 : input.getLong();
+                int c0 = Short.toUnsignedInt(input.getShort());
+                int c1 = Short.toUnsignedInt(input.getShort());
+                int selectors = input.getInt();
+                boolean fourColors = type != DXT1 || c0 > c1;
+                for (int row = 0; row < 4 && y + row < height; row++) {
+                    for (int col = 0; col < 4 && x + col < width; col++) {
+                        int i = row * 4 + col;
+                        int opacity = switch (type) {
+                            case DXT1 -> 255;
+                            case DXT2, DXT3 -> (int) (alpha >>> (i * 4) & 15) * 17;
+                            default -> getDXT5Alpha((int) alpha & 255, (int) (alpha >>> 8) & 255,
+                                    (int) (alpha >>> (16 + i * 3)) & 7);
+                        };
+                        int color = (selectors >>> (2 * i)) & 3;
+                        pixels[(y + row) * width + x + col] = getDXTColor(c0, c1, opacity, color, order, fourColors);
+                    }
                 }
             }
         }
@@ -557,16 +390,16 @@ public final class DDSReader {
         return pixels;
     }
 
-    private static int getDXTColor(int c0, int c1, int a, int t, Order order) {
+    private static int getDXTColor(int c0, int c1, int a, int t, Order order, boolean fourColors) {
         switch (t) {
             case 0:
                 return getDXTColor1(c0, a, order);
             case 1:
                 return getDXTColor1(c1, a, order);
             case 2:
-                return (c0 > c1) ? getDXTColor2_1(c0, c1, a, order) : getDXTColor1_1(c0, c1, a, order);
+                return fourColors ? getDXTColor2_1(c0, c1, a, order) : getDXTColor1_1(c0, c1, a, order);
             case 3:
-                return (c0 > c1) ? getDXTColor2_1(c1, c0, a, order) : 0;
+                return fourColors ? getDXTColor2_1(c1, c0, a, order) : 0;
         }
         return 0;
     }

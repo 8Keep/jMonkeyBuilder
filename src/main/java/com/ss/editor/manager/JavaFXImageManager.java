@@ -105,7 +105,7 @@ public final class JavaFXImageManager {
         }
         BufferedImage original = switch (extension) {
             case IMAGE_DDS -> readDds(Files.readAllBytes(file));
-            case IMAGE_TGA -> (BufferedImage) TGAReader.getImage(Files.readAllBytes(file));
+            case IMAGE_TGA -> TGAReader.getImage(Files.readAllBytes(file));
             case IMAGE_TIFF, IMAGE_HDR -> ImageIO.read(file.toFile());
             default -> null;
         };
@@ -125,9 +125,10 @@ public final class JavaFXImageManager {
     }
 
     private static BufferedImage readDds(byte[] content) {
+        int[] pixels = DDSReader.read(content, DDSReader.ARGB, 0);
+        if (pixels == null) return null;
         int w = DDSReader.getWidth(content);
         int h = DDSReader.getHeight(content);
-        int[] pixels = DDSReader.read(content, DDSReader.ARGB, 0);
         var original = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         original.setRGB(0, 0, w, h, pixels, 0, w);
         return original;
