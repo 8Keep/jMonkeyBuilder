@@ -36,7 +36,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import javafx.collections.ObservableList;
-import javafx.geometry.Point2D;
+import com.ss.editor.ui.component.editor.ViewportPane;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
@@ -184,7 +184,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
      * The pane of editor area.
      */
     @Nullable
-    private Pane editorAreaPane;
+    private ViewportPane editorAreaPane;
 
     /**
      * The change handler.
@@ -298,7 +298,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
 
     @Override
     protected void processKeyReleased(@NotNull final KeyEvent event) {
-        super.processKeyReleased(event);
+        if (event.getTarget() == JFX_APPLICATION.getScene().getViewportImage()) return;
 
         final KeyCode code = event.getCode();
 
@@ -360,7 +360,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     @Override
     protected void createContent(@NotNull final StackPane root) {
         changeHandler = this::handleChanges;
-        editorAreaPane = new Pane();
+        editorAreaPane = new ViewportPane();
 
         materialTexturesComponent = new MaterialTexturesComponent(changeHandler);
         materialColorsComponent = new MaterialColorsComponent(changeHandler);
@@ -389,16 +389,9 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     /**
      * @return the pane of editor area.
      */
-    @NotNull
-    private Pane getEditorAreaPane() {
-        return notNull(editorAreaPane);
-    }
-
     @Override
-    public boolean isInside(final double sceneX, final double sceneY) {
-        final Pane editorAreaPane = getEditorAreaPane();
-        final Point2D point2D = editorAreaPane.sceneToLocal(sceneX, sceneY);
-        return editorAreaPane.contains(point2D);
+    public ViewportPane viewport() {
+        return editorAreaPane;
     }
 
     /**

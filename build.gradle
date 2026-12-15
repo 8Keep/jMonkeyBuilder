@@ -63,6 +63,7 @@ tasks.register('editorSmoke', JavaExec) {
     timeout = Duration.ofSeconds(90)
     environment 'ALSOFT_DRIVERS', 'null'
     systemProperty 'editor.requirePbo', providers.gradleProperty('requirePbo').isPresent()
+    systemProperty 'editor.benchmark', providers.gradleProperty('sceneBenchmark').isPresent()
     systemProperty 'editor.screenshot', layout.buildDirectory.file('reports/editorSmoke.png').get().asFile
     doFirst {
         def home = Files.createTempDirectory(temporaryDir.toPath(), 'editor-').toFile()

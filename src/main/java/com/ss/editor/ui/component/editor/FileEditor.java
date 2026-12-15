@@ -122,14 +122,8 @@ public interface FileEditor {
     default void onDismissed() {
     }
 
-    /**
-     * Is inside boolean.
-     *
-     * @param sceneX the scene x
-     * @param sceneY the scene y
-     * @return true if the point is inside in this editor.
-     */
-    default boolean isInside(double sceneX, double sceneY) {
-        return false;
+    /** The visible 3D area, or null for editors such as plain text. */
+    default ViewportPane viewport() {
+        return null;
     }
 }

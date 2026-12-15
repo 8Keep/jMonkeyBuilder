@@ -1,6 +1,9 @@
 package com.ss.editor.ui.component.editor.state.impl;
 
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
+import com.ss.editor.model.CameraPose;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The base implementation of a state container for the {@link AbstractSceneFileEditor}.
@@ -12,7 +15,16 @@ public abstract class AbstractModelFileEditorState extends AbstractEditorState {
     /**
      * The constant serialVersionUID.
      */
-    public static final long serialVersionUID = 2;
+    public static final long serialVersionUID = 3;
+    private final Map<Integer, CameraPose> bookmarks = new HashMap<>();
+
+    public synchronized void bookmark(int slot, CameraPose pose) {
+        bookmarks.put(slot, pose);
+    }
+
+    public synchronized CameraPose bookmark(int slot) {
+        return bookmarks.get(slot);
+    }
 
     /**
      * The transformation type.

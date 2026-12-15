@@ -1,0 +1,28 @@
+.palette {
+    -fx-padding: 16;
+    -fx-background-color: #222733;
+    -fx-border-color: #586377;
+    -fx-border-width: 1;
+    -fx-font-family: "System";
+    -fx-font-size: 14px;
+}
+.palette .label { -fx-text-fill: #edf1fa; }
+.palette .heading { -fx-font-size: 15px; -fx-font-weight: bold; }
+.palette .hint { -fx-text-fill: #b5c3d9; -fx-font-size: 12px; }
+.palette .text-field {
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #a8b6c9;
+    -fx-highlight-fill: #42679d;
+    -fx-background-color: #161b25;
+    -fx-border-color: #7da5e2;
+    -fx-border-radius: 4;
+    -fx-padding: 9 10;
+}
+.palette .list-view, .palette .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.palette .list-cell { -fx-padding: 4 9; }
+.palette .list-cell:filled:hover { -fx-background-color: #323e50; }
+.palette .list-cell:filled:selected { -fx-background-color: #305181; -fx-background-radius: 4; }
+.palette .list-cell:filled:selected .hint { -fx-text-fill: #dae8ff; }

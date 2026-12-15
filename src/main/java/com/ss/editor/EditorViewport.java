@@ -5,6 +5,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;
 import com.ss.editor.config.EditorConfig;
+import com.ss.editor.model.ViewportMetrics;
 import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
 import io.tlf.jme.jfx.injfx.processor.PixelBufferProcessor;
 import javafx.scene.image.ImageView;
@@ -25,6 +26,20 @@ public final class EditorViewport {
     private Size applied;
     private volatile boolean usingPbo;
     private FrameBuffer output;
+    private volatile ViewportMetrics metrics;
+
+    public void setDeliveryRate(int framesPerSecond) {
+        transfer.setTargetFrameRate(framesPerSecond);
+    }
+
+    public void monitor(boolean enabled) {
+        metrics = enabled ? new ViewportMetrics() : null;
+    }
+
+    public ViewportMetrics.Sample sample() {
+        var meter = metrics;
+        return meter == null ? null : meter.latest();
+    }
 
     public EditorViewport(ImageView image, Editor editor, ViewPort view, boolean primary) {
         this.image = image;
@@ -48,6 +63,8 @@ public final class EditorViewport {
 
     public void setEnabled(boolean value) {
         enabled = value;
+        var meter = metrics;
+        if (meter != null) meter.reset();
     }
 
     public boolean isEnabled() {
@@ -91,6 +108,10 @@ public final class EditorViewport {
         if (view.isEnabled() && output != null) {
             transfer.postFrame(output);
             usingPbo = transfer.isUsingPbo();
+            var meter = metrics;
+            if (meter != null) {
+                meter.frame(System.nanoTime(), transfer.getReadbackCount(), applied.width, applied.height, usingPbo);
+            }
         }
     }
 

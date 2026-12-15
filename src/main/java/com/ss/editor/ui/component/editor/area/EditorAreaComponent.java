@@ -190,7 +190,7 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
         var detach = statesOf(previous);
         var attach = statesOf(next);
         var viewport = application.getSceneProcessor();
-        application.getScene().getViewportImage().setVisible(attach.length != 0);
+        application.getScene().showViewport(next == null ? null : next.viewport());
         tasks.addEditorThreadTask(() -> {
             var manager = Editor.getInstance().getStateManager();
             for (var state : detach) manager.detach(state);

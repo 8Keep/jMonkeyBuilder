@@ -12,6 +12,7 @@ import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.image.ImageView;
+import com.ss.editor.ui.component.editor.ViewportPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -92,12 +93,12 @@ public class EditorFXScene extends Scene {
         final Pane background = new Pane();
         background.setId(CSSIds.ROOT);
 
-        root.getChildren().addAll(hideLayer, background, viewportImage, container, loadingLayer);
+        root.getChildren().addAll(hideLayer, background, container, loadingLayer);
 
         viewportImage.setPickOnBounds(true);
-        viewportImage.fitHeightProperty().bind(heightProperty());
-        viewportImage.fitWidthProperty().bind(widthProperty());
-        viewportImage.setVisible(false);
+        // Unmanaged children cannot push the split pane's minimum size up to the previous frame size.
+        viewportImage.setManaged(false);
+        viewportImage.setOnMousePressed(event -> viewportImage.requestFocus());
 
         FXUtils.bindFixedWidth(background, widthProperty());
         FXUtils.bindFixedHeight(background, heightProperty());
@@ -107,6 +108,17 @@ public class EditorFXScene extends Scene {
         FXUtils.bindFixedHeight(container, heightProperty());
         FXUtils.bindFixedWidth(loadingLayer, widthProperty());
         FXUtils.bindFixedHeight(loadingLayer, heightProperty());
+    }
+
+    /** Move the one image between tabs. Toolbars, inspectors and side panels never enter the framebuffer. */
+    public void showViewport(ViewportPane pane) {
+        if (viewportImage.getParent() instanceof ViewportPane old) old.getChildren().remove(viewportImage);
+        viewportImage.fitWidthProperty().unbind();
+        viewportImage.fitHeightProperty().unbind();
+        if (pane == null) return;
+        viewportImage.fitWidthProperty().bind(pane.widthProperty());
+        viewportImage.fitHeightProperty().bind(pane.heightProperty());
+        pane.getChildren().addFirst(viewportImage);
     }
 
     /**

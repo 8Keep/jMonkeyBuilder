@@ -57,18 +57,20 @@ public final class EditorSmoke {
         private Path scene;
         private Path text;
         private int phase;
+        private NavigationSmoke navigation;
         private long nextSample;
         private long idleStart;
         private boolean dialogChecksPassed;
         private EditorAreaComponent area;
         private long beforeResize;
+        private double initialWidth;
 
         @Override
         void engineReady() {
             super.engineReady();
             if (getFailure() != null) return;
             try {
-                area = getScene().findComponent("EditorAreaComponent");
+                area = getScene().findComponent(EditorAreaComponent.ID);
                 Path root = Files.createTempDirectory(Path.of(System.getProperty("user.home")), "assets-");
                 material = root.resolve("Smoke.j3m");
                 Files.writeString(material, """
@@ -89,7 +91,11 @@ public final class EditorSmoke {
                 node.attachChild(cube);
                 BinaryExporter.getInstance().save(node, model.toFile());
                 var level = new SceneNode();
+                level.setName("Level");
                 level.attachChild(cube.clone());
+                if (Boolean.getBoolean("editor.benchmark")) {
+                    level.attachChild(new BenchScene(Editor.getInstance().getAssetManager()).district());
+                }
                 BinaryExporter.getInstance().save(level, scene.toFile());
                 EditorConfig.getInstance().setCurrentAsset(root);
                 var change = new ChangedCurrentAssetFolderEvent();
@@ -169,6 +175,10 @@ public final class EditorSmoke {
         private boolean checkFrame() throws Exception {
             var viewport = getSceneProcessor();
             Image image = getScene().getViewportImage().getImage();
+            if (phase == 2 && navigation != null) {
+                if (navigation.advance((SceneFileEditor) area.getCurrentEditor())) phase++;
+                return false;
+            }
             if (phase == 1 || phase == 2) {
                 if (phase == 1 && !(area.getCurrentEditor() instanceof ModelFileEditor)) return false;
                 if (phase == 2 && !(area.getCurrentEditor() instanceof SceneFileEditor)) return false;
@@ -180,8 +190,12 @@ public final class EditorSmoke {
                     throw new AssertionError("PBO transfer unavailable in " + active.getFileName());
                 }
                 beforeResize = viewport.getReadbackCount();
-                phase++;
-                open(phase == 2 ? scene : text);
+                if (phase == 1) {
+                    phase++;
+                    open(scene);
+                } else {
+                    navigation = new NavigationSmoke(getScene(), viewport);
+                }
                 return false;
             }
             if (phase == 3) {
@@ -207,7 +221,11 @@ public final class EditorSmoke {
                 return true;
             }
             if (image == null || !(area.getCurrentEditor() instanceof MaterialFileEditor editor)) return false;
-            if (image.getWidth() != getScene().getWidth() || image.getHeight() != getScene().getHeight()) return false;
+            var pane = editor.viewport();
+            if (image.getWidth() != Math.round(pane.getWidth()) || image.getHeight() != Math.round(pane.getHeight())) return false;
+            if (image.getWidth() >= getScene().getWidth() || image.getHeight() >= getScene().getHeight()) {
+                throw new AssertionError("Framebuffer includes editor chrome");
+            }
             var color = image.getPixelReader().getColor((int) image.getWidth() / 2, (int) image.getHeight() / 2);
             if (System.nanoTime() > nextSample) {
                 nextSample = System.nanoTime() + Duration.ofSeconds(2).toNanos();
@@ -216,11 +234,13 @@ public final class EditorSmoke {
             if (color.getRed() < .7 || color.getBlue() > .2 || color.getGreen() > .2) return false;
             if (beforeResize == 0) {
                 beforeResize = viewport.getReadbackCount();
+                initialWidth = image.getWidth();
                 var snapshot = getScene().snapshot(null);
                 var screenshot = Path.of(System.getProperty("editor.screenshot"));
                 Files.createDirectories(screenshot.getParent());
                 javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(snapshot, null), "png", screenshot.toFile());
-                var center = snapshot.getPixelReader().getColor((int) image.getWidth() / 2, (int) image.getHeight() / 2);
+                var mid = pane.localToScene(pane.getWidth() / 2, pane.getHeight() / 2);
+                var center = snapshot.getPixelReader().getColor((int) mid.getX(), (int) mid.getY());
                 if (center.getRed() < .7 || center.getBlue() > .2) throw new AssertionError("Viewport obscured " + center);
                 if (com.ss.editor.ui.Icons.SAVE_16.getPixelReader().getArgb(2, 2) >>> 24 == 0) {
                     throw new AssertionError("Save icon missing");
@@ -229,10 +249,12 @@ public final class EditorSmoke {
                 getScene().getWindow().setWidth(980);
                 return false;
             }
-            if (image.getWidth() > 1000 || viewport.getReadbackCount() <= beforeResize + 2) return false;
+            if (image.getWidth() >= initialWidth || getScene().getWidth() > 1000 || viewport.getReadbackCount() <= beforeResize + 2) return false;
             if (!editor.save()) throw new AssertionError("Save failed");
             if (!Files.readString(material).contains("Color")) throw new AssertionError("Missing saved color");
-            System.out.println("Verified resized viewport and material save after " + viewport.getReadbackCount() + " readbacks");
+            System.out.printf("Verified resized viewport %.0fx%.0f in %.0fx%.0f, %.1f%% fewer pixels%n",
+                    image.getWidth(), image.getHeight(), getScene().getWidth(), getScene().getHeight(),
+                    100 * (1 - image.getWidth() * image.getHeight() / getScene().getWidth() / getScene().getHeight()));
             beforeResize = viewport.getReadbackCount();
             phase++;
             open(model);

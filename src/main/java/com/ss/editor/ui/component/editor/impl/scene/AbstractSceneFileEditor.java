@@ -26,6 +26,9 @@ import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.editor.ModelEditingProvider;
 import com.ss.editor.model.undo.EditorOperation;
+import com.ss.editor.model.CameraPose;
+import com.ss.editor.ui.navigation.SearchPalette;
+import java.util.concurrent.CompletableFuture;
 import com.ss.editor.model.undo.UndoRedoOperationControl;
 import com.ss.editor.model.undo.UndoableEditor;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
@@ -69,7 +72,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import javafx.geometry.Point2D;
+import com.ss.editor.ui.component.editor.ViewportPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
@@ -214,7 +217,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      * The pane of editor area.
      */
     @Nullable
-    private StackPane editorAreaPane;
+    private ViewportPane editorAreaPane;
 
     /**
      * The selection toggle.
@@ -520,6 +523,57 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         EXECUTOR_MANAGER.addEditorThreadTask(() -> editorAppState.updateCamera(cameraLocation, hRotation, vRotation, tDistance));
     }
 
+    public void frame(boolean selectionOnly) {
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> editorAppState.frame(selectionOnly));
+    }
+
+    public CompletableFuture<Void> saveBookmark(int slot) {
+        var state = getEditorState();
+        if (state == null) return CompletableFuture.completedFuture(null);
+        return CompletableFuture.runAsync(() -> state.bookmark(slot, editorAppState.capturePose()),
+                EXECUTOR_MANAGER::addEditorThreadTask);
+    }
+
+    public boolean hasBookmark(int slot) {
+        var state = getEditorState();
+        return state != null && state.bookmark(slot) != null;
+    }
+
+    public void restoreBookmark(int slot) {
+        var state = getEditorState();
+        if (state == null) return;
+        CameraPose pose = state.bookmark(slot);
+        if (pose == null) return;
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            editorAppState.updateCamera(pose.center(), pose.horizontal(), pose.vertical(), pose.distance());
+            notifyChangedCamera(pose.center(), pose.horizontal(), pose.vertical(), pose.distance());
+        });
+    }
+
+    /** Snapshot names on the render thread. Searching the result never reads the live model. */
+    public CompletableFuture<java.util.List<SearchPalette.Result>> sceneObjects() {
+        var result = new CompletableFuture<java.util.List<SearchPalette.Result>>();
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            try {
+                var objects = new java.util.ArrayList<SearchPalette.Result>();
+                var root = getCurrentModel();
+                root.breadthFirstTraversal(spatial -> {
+                    String name = java.util.Objects.toString(spatial.getName(), "(unnamed)");
+                    var parent = spatial.getParent();
+                    String detail = spatial == root || parent == null ? "Root" :
+                            java.util.Objects.toString(parent.getName(), "(unnamed)") + " / " + spatial.getClass().getSimpleName();
+                    objects.add(new SearchPalette.Result(name, detail, () -> {
+                        if (getCurrentModel() == root) notifySelected(spatial);
+                    }));
+                });
+                result.complete(objects);
+            } catch (RuntimeException error) {
+                result.completeExceptionally(error);
+            }
+        });
+        return result;
+    }
+
     @Override
     public void notifyChangedCamera(@NotNull final Vector3f cameraLocation, final float hRotation,
                                     final float vRotation, final float targetDistance) {
@@ -535,7 +589,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     protected void processKeyReleased(@NotNull final KeyEvent event) {
-        super.processKeyReleased(event);
+        if (event.getTarget() == JFX_APPLICATION.getScene().getViewportImage()) return;
 
         final KeyCode code = event.getCode();
 
@@ -847,10 +901,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         final Vector3f position = spatial.getWorldTranslation();
         final Vector3f coordinates = camera.getScreenCoordinates(position, new Vector3f());
 
-        boolean invisible = coordinates.getZ() < 0;
-        invisible = invisible || !isInside(coordinates.getX(), camera.getHeight() - coordinates.getY());
-
-        return !invisible;
+        return coordinates.z >= 0 && coordinates.z <= 1
+                && coordinates.x >= 0 && coordinates.x < camera.getWidth()
+                && coordinates.y >= 0 && coordinates.y < camera.getHeight();
     }
 
     /**
@@ -870,16 +923,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     /**
      * @return the editor are panel.
      */
-    @NotNull
-    private Pane getEditorAreaPane() {
-        return notNull(editorAreaPane);
-    }
-
     @Override
-    public boolean isInside(final double sceneX, final double sceneY) {
-        final Pane editorAreaPane = getEditorAreaPane();
-        final Point2D point2D = editorAreaPane.sceneToLocal(sceneX, sceneY);
-        return editorAreaPane.contains(point2D);
+    public ViewportPane viewport() {
+        return editorAreaPane;
     }
 
     @Override
@@ -1037,7 +1083,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     protected void createContent(@NotNull final StackPane root) {
         this.selectionNodeHandler = this::selectNodeFromTree;
 
-        editorAreaPane = new StackPane();
+        editorAreaPane = new ViewportPane();
         editorAreaPane.setOnDragOver(this::dragOver);
         editorAreaPane.setOnDragDropped(this::dragDropped);
 
@@ -1185,10 +1231,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
         final MaterialKey materialKey = new MaterialKey(assetPath);
 
-        final Camera camera = EDITOR.getCamera();
-
-        final float sceneX = (float) dragEvent.getSceneX();
-        final float sceneY = camera.getHeight() - (float) dragEvent.getSceneY();
+        var point = viewport().toCameraPoint(dragEvent.getSceneX(), dragEvent.getSceneY());
+        float sceneX = (float) point.getX();
+        float sceneY = (float) point.getY();
 
         EXECUTOR_MANAGER.addEditorThreadTask(() -> {
 
@@ -1223,10 +1268,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         final String assetPath = toAssetPath(assetFile);
 
         final ModelKey modelKey = new ModelKey(assetPath);
-        final Camera camera = EDITOR.getCamera();
-
-        final float sceneX = (float) dragEvent.getSceneX();
-        final float sceneY = camera.getHeight() - (float) dragEvent.getSceneY();
+        var point = viewport().toCameraPoint(dragEvent.getSceneX(), dragEvent.getSceneY());
+        float sceneX = (float) point.getX();
+        float sceneY = (float) point.getY();
 
         EXECUTOR_MANAGER.addEditorThreadTask(() -> {
 

@@ -5,6 +5,7 @@ import com.ss.editor.annotation.FXThread;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.ui.component.asset.AssetComponent;
 import com.ss.editor.ui.component.bar.EditorMenuBarComponent;
+import com.ss.editor.ui.component.bar.PerformanceMonitor;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import com.ss.editor.ui.component.log.LogView;
 import com.ss.editor.ui.component.split.pane.GlobalBottomToolSplitPane;
@@ -13,12 +14,10 @@ import com.ss.editor.ui.component.tab.GlobalBottomToolComponent;
 import com.ss.editor.ui.component.tab.GlobalLeftToolComponent;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.css.CssColorTheme;
-import com.ss.editor.ui.event.EventRedirector;
 import com.ss.editor.ui.scene.EditorFXScene;
 import com.ss.rlib.ui.util.FXUtils;
 import javafx.collections.ObservableList;
 import javafx.scene.Group;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -70,7 +69,6 @@ public class EditorFXSceneBuilder {
         final CssColorTheme theme = editorConfig.getTheme();
 
         final Group root = new Group();
-        //root.getTransforms().add(new Scale(1.5, 1.5));
 
         final EditorFXScene scene = new EditorFXScene(root);
         scene.setFill(TRANSPARENT);
@@ -85,10 +83,8 @@ public class EditorFXSceneBuilder {
 
         final StackPane container = scene.getContainer();
 
-        build(scene, container, stage);
+        build(scene, container);
 
-        //TODO implement scalling
-        //bindFixedSize(container, scene.widthProperty().divide(1.5), scene.heightProperty().divide(1.5));
 
         stage.setScene(scene);
 
@@ -96,14 +92,12 @@ public class EditorFXSceneBuilder {
     }
 
     private static void build(@NotNull final EditorFXScene scene,
-                              @NotNull final StackPane container,
-                              @NotNull final Stage stage) {
+                              @NotNull final StackPane container) {
 
-        final ImageView viewportImage = scene.getViewportImage();
         final EditorAreaComponent editorAreaComponent = new EditorAreaComponent();
-        final EditorMenuBarComponent barComponent = new EditorMenuBarComponent(editorAreaComponent);
+        var monitor = new PerformanceMonitor();
+        var barComponent = new EditorMenuBarComponent(editorAreaComponent, monitor);
 
-        new EventRedirector(editorAreaComponent, viewportImage, stage);
 
         final GlobalLeftToolSplitPane leftSplitContainer = new GlobalLeftToolSplitPane(scene);
         leftSplitContainer.prefHeightProperty().bind(container.heightProperty());
@@ -120,6 +114,7 @@ public class EditorFXSceneBuilder {
 
         FXUtils.addToPane(new VBox(barComponent, leftSplitContainer), container);
 
+        container.getChildren().add(monitor);
         FXUtils.bindFixedWidth(leftSplitContainer, container.widthProperty());
         FXUtils.bindFixedWidth(barComponent, container.widthProperty());
 

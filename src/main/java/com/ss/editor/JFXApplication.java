@@ -51,6 +51,7 @@ public class JFXApplication extends Application {
             var image = scene.getViewportImage();
             var context = (JmeOffscreenSurfaceContext) editor.getContext();
             image.getProperties().put(JfxMouseInput.PROP_INVERSE_Y_COORD, true);
+            image.getProperties().put(JfxMouseInput.PROP_USE_LOCAL_COORDS, true);
             context.getMouseInput().bind(image);
             context.getKeyInput().bind(image);
             sceneProcessor = new EditorViewport(image, editor, editor.getViewPort(), true);

@@ -1,6 +1,8 @@
 package com.ss.editor.state.editor.impl.scene;
 
 import com.jme3.app.state.AppState;
+import com.ss.editor.model.CameraPose;
+import com.ss.editor.model.CameraFraming;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.audio.AudioNode;
@@ -1550,6 +1552,23 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         lightModel.setLight(light);
 
         getLightNodes().add(lightModel);
+    }
+
+    @JMEThread
+    public CameraPose capturePose() {
+        return CameraPose.capture(getNodeForCamera().getLocalTranslation(), requireNonNull(getEditorCamera()));
+    }
+
+    @JMEThread
+    public void frame(boolean selectionOnly) {
+        Spatial spatial = selectionOnly && !selected.isEmpty() ? selected.first() : getCurrentModel();
+        if (spatial == null) return;
+        BoundingVolume bounds = spatial.getWorldBound();
+        if (bounds == null) return;
+        float distance = CameraFraming.distance(EDITOR.getCamera(), bounds);
+        if (!Float.isFinite(distance) || !Vector3f.isValidVector(bounds.getCenter())) return;
+        getNodeForCamera().setLocalTranslation(bounds.getCenter());
+        requireNonNull(getEditorCamera()).setTargetDistance(distance);
     }
 
     /**
