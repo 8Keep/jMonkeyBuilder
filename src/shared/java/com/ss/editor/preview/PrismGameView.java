@@ -130,6 +130,7 @@ public final class PrismGameView implements GameView {
             });
             var close = new Button("Close");
             close.setOnAction(event -> dispose());
+            turntable.setId("shared-orbit");
             var toolbar = new HBox(12, turntable, reset, new Label("Drag to orbit    Scroll to zoom"), stats, close);
             toolbar.setStyle("-fx-alignment: center-left; -fx-padding: 8 14; -fx-base: #353b46; -fx-background-color: #282e38;");
             var scene = new Scene(new BorderPane(pane, null, null, toolbar, null));
@@ -161,7 +162,11 @@ public final class PrismGameView implements GameView {
             previous = now;
             if (now - sample >= 1_000_000_000L) {
                 long count = draws.get();
-                stats.setText(Math.round((count - lastDraws) * 1e9 / (now - sample)) + " draws/s   •   Shared GL");
+                double rate = (count - lastDraws) * 1e9 / (now - sample);
+                stats.setText(Math.round(rate) + " draws/s   •   Shared GL");
+                if (Boolean.getBoolean("editor.benchmark")) {
+                    System.out.printf("Shared preview %.0fx%.0f, %.2f draws/s%n", pane.getWidth(), pane.getHeight(), rate);
+                }
                 lastDraws = count;
                 sample = now;
             }

@@ -22,10 +22,14 @@ final class NavigationSmoke {
     private final EditorMenuBarComponent bar;
     private final EditorFXScene scene;
     private final EditorViewport viewport;
-    private int step;
+    private enum Phase { PICK, GIZMO, PLAY, COMMANDS, MONITOR, BOOKMARK, DISTRICT, SELECT, FRAME, CAPTURE, SHARED, OPEN }
+
+    private final boolean district = Boolean.getBoolean("editor.benchmark");
+    private Phase phase = Phase.PICK;
     private long startReadbacks;
     private CompletableFuture<Void> pick;
     private int measured;
+    private final GizmoSmoke gizmo = new GizmoSmoke();
     private final PlaySmoke play = new PlaySmoke();
     private final SharedViewSmoke shared = new SharedViewSmoke();
     private ViewportMetrics.Sample previous;
@@ -109,48 +113,62 @@ final class NavigationSmoke {
     }
 
     boolean advance(SceneFileEditor editor) throws IOException {
-        switch (step) {
-            case 0 -> {
-                if (!Boolean.getBoolean("editor.benchmark")) {
-                    var pane = editor.viewport();
-                    if (startReadbacks == 0) {
-                        startReadbacks = viewport.getReadbackCount();
-                        moveMouse(10, 10);
-                        moveMouse(pane.getWidth() / 2, pane.getHeight() / 2);
-                        return false;
-                    }
-                    if (viewport.getReadbackCount() < startReadbacks + 3) return false;
-                    if (pick == null) verifyPick(editor);
-                    if (!pick.isDone()) return false;
-                    pick.join();
-                    SceneWorkflowSmoke.run(editor, this::fire);
-                    if (Boolean.getBoolean("editor.playSmoke")) {
-                        step = 9;
-                        return false;
-                    }
-                }
-                fire("Command palette");
-            }
-            case 1 -> { if (!choose("perf mon", "Performance monitor")) return false; }
-            case 2 -> {
-                if (viewport.sample() == null) return false;
-                fire("Save camera 1");
-            }
-            case 3 -> {
-                if (!editor.hasBookmark(1)) return false;
-                fire("Frame entire scene");
-                if (Boolean.getBoolean("editor.benchmark")) {
-                    step = 8;
+        switch (phase) {
+            case PICK -> {
+                if (district) {
+                    commands();
                     return false;
                 }
-                fire("Find scene object");
+                var pane = editor.viewport();
+                if (startReadbacks == 0) {
+                    startReadbacks = viewport.getReadbackCount();
+                    moveMouse(10, 10);
+                    moveMouse(pane.getWidth() / 2, pane.getHeight() / 2);
+                    return false;
+                }
+                if (viewport.getReadbackCount() < startReadbacks + 3) return false;
+                if (pick == null) verifyPick(editor);
+                if (!pick.isDone()) return false;
+                pick.join();
+                SceneWorkflowSmoke.run(editor, this::fire);
+                phase = Phase.GIZMO;
             }
-            case 4 -> { if (!choose("Cube", "Cube")) return false; }
-            case 5 -> {
+            case GIZMO -> {
+                if (!gizmo.advance(editor, viewport, scene.getViewportImage())) return false;
+                if (Boolean.getBoolean("editor.playSmoke")) phase = Phase.PLAY;
+                else commands();
+            }
+            case PLAY -> {
+                if (play.advance(editor, this::fire)) commands();
+            }
+            case COMMANDS -> {
+                if (choose("perf mon", "Performance monitor")) phase = Phase.MONITOR;
+            }
+            case MONITOR -> {
+                if (viewport.sample() == null) return false;
+                fire("Save camera 1");
+                phase = Phase.BOOKMARK;
+            }
+            case BOOKMARK -> {
+                if (!editor.hasBookmark(1)) return false;
+                fire("Frame entire scene");
+                if (district) phase = Phase.DISTRICT;
+                else findCube();
+            }
+            case DISTRICT -> {
+                if (!benchmark()) return false;
+                if (Boolean.getBoolean("editor.sharedTexture")) preview();
+                else findCube();
+            }
+            case SELECT -> {
+                if (choose("Cube", "Cube")) phase = Phase.FRAME;
+            }
+            case FRAME -> {
                 fire("Frame selection");
                 fire("30 fps");
+                phase = Phase.CAPTURE;
             }
-            case 6 -> {
+            case CAPTURE -> {
                 var monitor = (Label) scene.lookup("#performance-monitor");
                 if (!monitor.getText().contains("MiB/s")) return false;
                 var screenshot = Path.of(System.getProperty("editor.screenshot")).resolveSibling("scene.png");
@@ -159,41 +177,41 @@ final class NavigationSmoke {
                 System.out.println("Viewport sample " + monitor.getText());
                 fire("Unrestricted");
                 fire("Performance monitor");
-                if (Boolean.getBoolean("editor.sharedTexture")) {
-                    fire("Shared GPU preview");
-                    step = 10;
-                    return false;
-                }
-                fire("Recall camera 1");
-                fire("Quick open asset");
+                if (!district && Boolean.getBoolean("editor.sharedTexture")) preview();
+                else quickOpen();
             }
-            case 7 -> {
+            case SHARED -> {
+                if (!shared.advance(viewport, district)) return false;
+                if (district) findCube();
+                else quickOpen();
+            }
+            case OPEN -> {
                 if (!choose("notes txt", "Notes.txt")) return false;
                 System.out.println("Verified command palette, camera tools, scene search, monitor and quick open");
                 return true;
             }
-            case 8 -> {
-                if (!benchmark()) return false;
-                step = 4;
-                fire("Find scene object");
-                return false;
-            }
-            case 9 -> {
-                if (!play.advance(editor, this::fire)) return false;
-                fire("Command palette");
-                step = 1;
-                return false;
-            }
-            case 10 -> {
-                if (!shared.advance(viewport)) return false;
-                fire("Recall camera 1");
-                fire("Quick open asset");
-                step = 7;
-                return false;
-            }
-            default -> throw new AssertionError(step);
         }
-        step++;
         return false;
+    }
+
+    private void commands() {
+        fire("Command palette");
+        phase = Phase.COMMANDS;
+    }
+
+    private void findCube() {
+        fire("Find scene object");
+        phase = Phase.SELECT;
+    }
+
+    private void preview() {
+        fire("Shared GPU preview");
+        phase = Phase.SHARED;
+    }
+
+    private void quickOpen() {
+        fire("Recall camera 1");
+        fire("Quick open asset");
+        phase = Phase.OPEN;
     }
 }
