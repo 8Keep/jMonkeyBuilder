@@ -10,7 +10,7 @@ import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 
 /**
- * The implementation of {@link AbstractFileConverter} to convert .obj file to .j3o.
+ * The implementation of {@link AbstractModelFileConverter} to convert .obj file to .j3o.
  *
  * @author JavaSaBr
  */

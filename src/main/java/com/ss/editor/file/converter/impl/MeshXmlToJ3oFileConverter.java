@@ -11,7 +11,7 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.nio.file.Path;
 
 /**
- * The implementation of {@link AbstractFileConverter} to convert .mesh.xml file to .j3o.
+ * The implementation of {@link AbstractModelFileConverter} to convert .mesh.xml file to .j3o.
  *
  * @author JavaSaBr
  */
