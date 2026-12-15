@@ -232,11 +232,8 @@ public final class EditorAreaComponent extends TabPane implements ScreenComponen
                 return;
             }
             try {
-                var editor = description == null ? registry.createEditorFor(file) : registry.createEditorFor(description, file);
-                if (editor == null) {
-                    finishOpen(file, requested);
-                    return;
-                }
+                var preferred = description == null ? registry.available(file).getFirst() : description;
+                var editor = preferred.create();
                 tasks.supplyAsync(() -> prepare(editor, file)).whenCompleteAsync((apply, failure) -> {
                     try {
                         if (requested != generation) return;

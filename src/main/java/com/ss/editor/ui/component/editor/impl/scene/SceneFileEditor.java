@@ -61,18 +61,9 @@ public class SceneFileEditor extends
     private static final int APP_STATES_TOOL = 4;
     private static final int FILTERS_TOOL = 5;
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setEditorName(Messages.SCENE_FILE_EDITOR_NAME);
-        DESCRIPTION.setConstructor(SceneFileEditor::new);
-        DESCRIPTION.setEditorId(SceneFileEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.JME_SCENE);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "scene", Messages.SCENE_FILE_EDITOR_NAME, SceneFileEditor::new,
+            FileExtensions.JME_SCENE);
 
     /**
      * The list with app states.

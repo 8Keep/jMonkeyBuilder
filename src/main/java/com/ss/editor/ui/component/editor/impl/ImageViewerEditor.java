@@ -24,30 +24,15 @@ import java.nio.file.Path;
  */
 public class ImageViewerEditor extends AbstractFileEditor<VBox> {
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "image", Messages.IMAGE_VIEWER_EDITOR_NAME, ImageViewerEditor::new,
+            FileExtensions.IMAGE_BMP, FileExtensions.IMAGE_GIF, FileExtensions.IMAGE_JPEG,
+            FileExtensions.IMAGE_PNG, FileExtensions.IMAGE_TGA, FileExtensions.IMAGE_JPG,
+            FileExtensions.IMAGE_TIFF, FileExtensions.IMAGE_DDS, FileExtensions.IMAGE_HDR);
 
     private static final JavaFXImageManager JAVA_FX_IMAGE_MANAGER = JavaFXImageManager.getInstance();
 
     private static final int IMAGE_SIZE = 512;
-
-    static {
-        DESCRIPTION.setConstructor(ImageViewerEditor::new);
-        DESCRIPTION.setEditorName(Messages.IMAGE_VIEWER_EDITOR_NAME);
-        DESCRIPTION.setEditorId(ImageViewerEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_BMP);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_GIF);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_JPEG);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_PNG);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_TGA);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_JPG);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_TIFF);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_DDS);
-        DESCRIPTION.addExtension(FileExtensions.IMAGE_HDR);
-    }
 
     /**
      * The image view.

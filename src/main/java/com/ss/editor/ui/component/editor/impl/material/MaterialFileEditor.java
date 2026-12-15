@@ -65,18 +65,9 @@ import static javafx.collections.FXCollections.observableArrayList;
  */
 public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements UndoableEditor, MaterialChangeConsumer {
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setConstructor(MaterialFileEditor::new);
-        DESCRIPTION.setEditorName(MATERIAL_EDITOR_NAME);
-        DESCRIPTION.setEditorId(MaterialFileEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.JME_MATERIAL);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "material", MATERIAL_EDITOR_NAME, MaterialFileEditor::new,
+            FileExtensions.JME_MATERIAL);
 
     @NotNull
     private static final ResourceManager RESOURCE_MANAGER = ResourceManager.getInstance();

@@ -288,8 +288,8 @@ public class Workspace implements Serializable {
         final EditorDescription description = fileEditor.getDescription();
 
         final Map<String, String> openedFiles = getOpenedFiles();
-        final String previous = openedFiles.put(assetPath, description.getEditorId());
-        if (StringUtils.equals(previous, description.getEditorId())) return;
+        final String previous = openedFiles.put(assetPath, description.id());
+        if (StringUtils.equals(previous, description.id())) return;
 
         incrementChanges();
     }

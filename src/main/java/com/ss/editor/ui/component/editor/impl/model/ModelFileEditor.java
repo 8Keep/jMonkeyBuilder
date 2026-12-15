@@ -49,18 +49,9 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
     @NotNull
     private static final String NO_FAST_SKY = Messages.MODEL_FILE_EDITOR_NO_SKY;
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setEditorName(Messages.MODEL_FILE_EDITOR_NAME);
-        DESCRIPTION.setConstructor(ModelFileEditor::new);
-        DESCRIPTION.setEditorId(ModelFileEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.JME_OBJECT);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "model", Messages.MODEL_FILE_EDITOR_NAME, ModelFileEditor::new,
+            FileExtensions.JME_OBJECT);
 
     @NotNull
     private static final Array<String> FAST_SKY_LIST = ArrayFactory.newArray(String.class);

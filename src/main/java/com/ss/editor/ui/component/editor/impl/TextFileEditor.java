@@ -10,14 +10,9 @@ import javafx.scene.layout.VBox;
 
 /** Plain text editor. Original implementation by JavaSaBr. */
 public final class TextFileEditor extends AbstractTextEditor {
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setConstructor(TextFileEditor::new);
-        DESCRIPTION.setEditorName(Messages.TEXT_FILE_EDITOR_NAME);
-        DESCRIPTION.setEditorId(TextFileEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(EditorRegistry.ALL_FORMATS);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "text", Messages.TEXT_FILE_EDITOR_NAME, TextFileEditor::new,
+            EditorRegistry.ALL_FORMATS);
 
     private TextArea area;
 

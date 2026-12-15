@@ -37,20 +37,9 @@ import java.nio.file.Path;
  */
 public class AudioViewerEditor extends AbstractFileEditor<VBox> {
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setConstructor(AudioViewerEditor::new);
-        DESCRIPTION.setEditorName(Messages.AUDIO_VIEWER_EDITOR_NAME);
-        DESCRIPTION.setEditorId(AudioViewerEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.AUDIO_MP3);
-        DESCRIPTION.addExtension(FileExtensions.AUDIO_OGG);
-        DESCRIPTION.addExtension(FileExtensions.AUDIO_WAV);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "audio", Messages.AUDIO_VIEWER_EDITOR_NAME, AudioViewerEditor::new,
+            FileExtensions.AUDIO_MP3, FileExtensions.AUDIO_OGG, FileExtensions.AUDIO_WAV);
 
     /**
      * The editor app state.
@@ -110,7 +99,6 @@ public class AudioViewerEditor extends AbstractFileEditor<VBox> {
     protected VBox createRoot() {
         return new VBox();
     }
-
 
     @Override
     protected void createContent(@NotNull final VBox root) {

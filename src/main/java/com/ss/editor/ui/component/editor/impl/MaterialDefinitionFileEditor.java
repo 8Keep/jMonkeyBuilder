@@ -19,18 +19,9 @@ import java.util.regex.Pattern;
  */
 public class MaterialDefinitionFileEditor extends CodeAreaFileEditor {
 
-    /**
-     * The constant DESCRIPTION.
-     */
-    @NotNull
-    public static final EditorDescription DESCRIPTION = new EditorDescription();
-
-    static {
-        DESCRIPTION.setConstructor(MaterialDefinitionFileEditor::new);
-        DESCRIPTION.setEditorName(Messages.MATERIAL_DEFINITION_FILE_EDITOR_NAME);
-        DESCRIPTION.setEditorId(MaterialDefinitionFileEditor.class.getSimpleName());
-        DESCRIPTION.addExtension(FileExtensions.JME_MATERIAL_DEFINITION);
-    }
+    public static final EditorDescription DESCRIPTION = new EditorDescription(
+            "materialdefinition", Messages.MATERIAL_DEFINITION_FILE_EDITOR_NAME, MaterialDefinitionFileEditor::new,
+            FileExtensions.JME_MATERIAL_DEFINITION);
 
     @NotNull
     private static final String[] KEYWORDS = {
