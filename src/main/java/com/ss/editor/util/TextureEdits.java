@@ -5,40 +5,65 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Terrain paint history relative to the last save. Image equality depends on mutable pixels. */
+/** Track image identity, since equality depends on mutable pixel data. */
 public final class TextureEdits {
-    private static final List<TextureEdits> DIRTY = new ArrayList<>();
+    private static final List<TextureEdits> HISTORIES = new ArrayList<>();
 
     private final WeakReference<Image> image;
-    private int balance;
+    private long sequence;
+    private long current;
+    private long saved;
 
     private TextureEdits(Image image) {
         this.image = new WeakReference<>(image);
     }
 
     private static TextureEdits find(Image image) {
-        DIRTY.removeIf(edit -> edit.image.refersTo(null));
-        for (var edit : DIRTY) {
+        HISTORIES.removeIf(edit -> edit.image.refersTo(null));
+        for (var edit : HISTORIES) {
             if (edit.image.refersTo(image)) return edit;
         }
         return null;
     }
 
-    public static synchronized void change(Image image, boolean redo) {
-        var edit = find(image);
-        if (edit == null) {
-            edit = new TextureEdits(image);
-            DIRTY.add(edit);
+    /** A paint command keeps this token through undo and redo. Two edits at equal depth can differ. */
+    public static synchronized Stroke stroke(Image image) {
+        var history = find(image);
+        if (history == null) {
+            history = new TextureEdits(image);
+            HISTORIES.add(history);
         }
-        edit.balance += redo ? 1 : -1;
-        if (edit.balance == 0) DIRTY.remove(edit);
+        return new Stroke(history);
+    }
+
+    public static final class Stroke {
+        private final TextureEdits history;
+        private long before;
+        private long after;
+
+        private Stroke(TextureEdits history) {
+            this.history = history;
+        }
+
+        public void applied(boolean forward) {
+            synchronized (TextureEdits.class) {
+                // The render queue may still contain earlier strokes when a command is constructed.
+                if (after == 0) {
+                    before = history.current;
+                    after = ++history.sequence;
+                }
+                history.current = forward ? after : before;
+            }
+        }
     }
 
     public static synchronized boolean isDirty(Image image) {
-        return find(image) != null;
+        var edit = find(image);
+        return edit != null && edit.current != edit.saved;
     }
 
     public static synchronized void saved(Image image) {
-        DIRTY.remove(find(image));
+        var edit = find(image);
+        if (edit != null) edit.saved = edit.current;
     }
 }

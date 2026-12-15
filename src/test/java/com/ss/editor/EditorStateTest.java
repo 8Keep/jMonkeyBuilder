@@ -70,18 +70,30 @@ class EditorStateTest {
     void paintHistoryTracksImageIdentityAndSavePoint() {
         Image first = new Image();
         Image second = new Image();
-        TextureEdits.change(first, true);
+        var stroke = TextureEdits.stroke(first);
+        stroke.applied(true);
         assertTrue(TextureEdits.isDirty(first));
         assertFalse(TextureEdits.isDirty(second));
-        TextureEdits.change(first, false);
+        stroke.applied(false);
         assertFalse(TextureEdits.isDirty(first));
-        TextureEdits.change(first, true);
+        stroke.applied(true);
         TextureEdits.saved(first);
         assertFalse(TextureEdits.isDirty(first));
-        TextureEdits.change(first, false);
+        stroke.applied(false);
         assertTrue(TextureEdits.isDirty(first));
-        TextureEdits.change(first, true);
+        stroke.applied(true);
         assertFalse(TextureEdits.isDirty(first));
+    }
+
+    @Test
+    void paintingAfterUndoOfASavedStrokeCreatesANewDirtyRevision() {
+        Image map = new Image();
+        var original = TextureEdits.stroke(map);
+        original.applied(true);
+        TextureEdits.saved(map);
+        original.applied(false);
+        TextureEdits.stroke(map).applied(true);
+        assertTrue(TextureEdits.isDirty(map), "The texture would be skipped during save");
     }
 
     @Test

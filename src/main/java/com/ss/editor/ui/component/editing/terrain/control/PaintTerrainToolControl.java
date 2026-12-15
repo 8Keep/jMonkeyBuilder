@@ -280,7 +280,11 @@ public class PaintTerrainToolControl extends TerrainToolControl {
 
         final ModelPropertyOperation<Image, Array<ColorPoint>> operation =
                 new ModelPropertyOperation<>(image, "AlphaMap", newColorPoints, prevColorPoints);
-        operation.setApplyHandler((img, toApply) -> applyColorPoints(img, toApply, toApply == newColorPoints));
+        var stroke = TextureEdits.stroke(image);
+        operation.setApplyHandler((img, toApply) -> {
+            applyColorPoints(img, toApply);
+            stroke.applied(toApply == newColorPoints);
+        });
 
         colorPoints.clear();
 
@@ -291,8 +295,7 @@ public class PaintTerrainToolControl extends TerrainToolControl {
     /**
      * Apply color points to an image.
      */
-    private static void applyColorPoints(@NotNull final Image image, @NotNull final Array<ColorPoint> colorPoints,
-                                         final boolean isRedo) {
+    private static void applyColorPoints(@NotNull final Image image, @NotNull final Array<ColorPoint> colorPoints) {
 
         final ByteBuffer buffer = image.getData(0);
 
@@ -321,7 +324,6 @@ public class PaintTerrainToolControl extends TerrainToolControl {
 
         buffer.rewind();
 
-        TextureEdits.change(image, isRedo);
         image.setUpdateNeeded();
     }
 
