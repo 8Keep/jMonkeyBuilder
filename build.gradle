@@ -128,3 +128,32 @@ tasks.register('assetIndexBenchmark', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.ss.editor.file.AssetIndexBenchmark'
 }
+
+// Reuse the bridge sources at the submodule revision. The normal app and distribution
+// neither patch JavaFX nor include the experimental renderer.
+if (providers.gradleProperty('sharedTexture').isPresent()) {
+    def bridge = file('integrations/jme-jfx/src')
+    def fxApi = localFx.isPresent()
+            ? (sourceSets.main.compileClasspath - sourceSets.main.compileClasspath.filter { it.name.startsWith('javafx-') }) +
+                    fileTree(localFx.get()) { include 'javafx*.jar' }
+            : sourceSets.main.compileClasspath
+    sourceSets {
+        prismPatch {
+            java.srcDir new File(bridge, 'openjfx/java')
+            compileClasspath += fxApi
+        }
+        shared {
+            java.srcDir new File(bridge, 'interop/java')
+            java.exclude '**/SharedTextureSmoke.java'
+            compileClasspath += sourceSets.prismPatch.output + sourceSets.main.output + fxApi
+        }
+    }
+    tasks.withType(JavaExec).matching { it.name in ['run', 'editorSmoke'] }.configureEach {
+        dependsOn tasks.named('sharedClasses')
+        classpath += sourceSets.shared.output
+        systemProperty 'prism.order', 'es2'
+        systemProperty 'editor.sharedTexture', true
+        jvmArgs '--patch-module', "javafx.graphics=" + sourceSets.prismPatch.output.classesDirs.asPath,
+                '--add-exports', 'javafx.graphics/com.sun.prism.es2=ALL-UNNAMED'
+    }
+}

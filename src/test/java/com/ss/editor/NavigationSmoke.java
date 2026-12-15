@@ -27,6 +27,7 @@ final class NavigationSmoke {
     private CompletableFuture<Void> pick;
     private int measured;
     private final PlaySmoke play = new PlaySmoke();
+    private final SharedViewSmoke shared = new SharedViewSmoke();
     private ViewportMetrics.Sample previous;
 
     NavigationSmoke(EditorFXScene scene, EditorViewport viewport) {
@@ -156,9 +157,14 @@ final class NavigationSmoke {
                 javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(scene.snapshot(null), null),
                         "png", screenshot.toFile());
                 System.out.println("Viewport sample " + monitor.getText());
-                fire("Recall camera 1");
                 fire("Unrestricted");
                 fire("Performance monitor");
+                if (Boolean.getBoolean("editor.sharedTexture")) {
+                    fire("Shared GPU preview");
+                    step = 10;
+                    return false;
+                }
+                fire("Recall camera 1");
                 fire("Quick open asset");
             }
             case 7 -> {
@@ -176,6 +182,13 @@ final class NavigationSmoke {
                 if (!play.advance(editor, this::fire)) return false;
                 fire("Command palette");
                 step = 1;
+                return false;
+            }
+            case 10 -> {
+                if (!shared.advance(viewport)) return false;
+                fire("Recall camera 1");
+                fire("Quick open asset");
+                step = 7;
                 return false;
             }
             default -> throw new AssertionError(step);

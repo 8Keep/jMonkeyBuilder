@@ -8,6 +8,7 @@ import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.scene.Prefabs;
+import com.ss.editor.preview.GameView;
 import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.component.bar.action.*;
 import com.ss.editor.ui.component.editor.FileEditor;
@@ -27,6 +28,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import javafx.application.Platform;
@@ -73,6 +75,8 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 deliveryRates(), action("Refresh assets", "F5",
                     () -> FXEventManager.getInstance().notify(new RequestedRefreshAssetEvent()), this::hasProject),
                 register(new OpenSettingsAction(), () -> true));
+        ServiceLoader.load(GameView.class).findFirst().ifPresent(renderer ->
+                view.getItems().add(action("Shared GPU preview", "F9", () -> preview(renderer), this::hasScene)));
         var help = new Menu(Messages.EDITOR_MENU_HELP);
         help.getItems().add(register(new AboutAction(), () -> true));
         getMenus().addAll(file, sceneMenu(), navigate, view, help);
@@ -92,6 +96,22 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 event -> refreshEnabled());
         area.getTabs().addListener((InvalidationListener) observable -> refreshEnabled());
         refreshEnabled();
+    }
+
+    private void preview(GameView renderer) {
+        var viewport = JFXApplication.getInstance().getSceneProcessor();
+        if (!viewport.isEnabled()) return;
+        try {
+            var snapshot = sceneEditor().snapshot();
+            viewport.suspend(true);
+            renderer.show(getScene().getWindow(), snapshot).whenCompleteAsync((done, failure) -> {
+                viewport.suspend(false);
+                if (failure != null) EditorUtil.handleException(null, this, new IOException("Shared preview failed", failure));
+            }, Platform::runLater);
+        } catch (IOException | RuntimeException error) {
+            viewport.suspend(false);
+            EditorUtil.handleException(null, this, error);
+        }
     }
 
     private boolean hasProject() {

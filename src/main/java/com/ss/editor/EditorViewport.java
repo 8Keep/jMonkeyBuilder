@@ -23,6 +23,7 @@ public final class EditorViewport {
     private final PixelBufferProcessor transfer;
     private volatile Size requested;
     private volatile boolean enabled;
+    private volatile boolean suspended;
     private Size applied;
     private volatile boolean usingPbo;
     private final boolean mapped;
@@ -66,12 +67,16 @@ public final class EditorViewport {
 
     public void setEnabled(boolean value) {
         enabled = value;
-        var meter = metrics;
-        if (meter != null) meter.reset();
+        if (metrics != null) metrics = new ViewportMetrics();
+    }
+
+    public void suspend(boolean suspended) {
+        this.suspended = suspended;
+        if (metrics != null) metrics = new ViewportMetrics();
     }
 
     public boolean isEnabled() {
-        return enabled;
+        return enabled && !suspended;
     }
 
     public boolean isUsingPbo() {
@@ -88,7 +93,7 @@ public final class EditorViewport {
 
     void prepareFrame() {
         var size = requested;
-        view.setEnabled(enabled && size.width > 0 && size.height > 0);
+        view.setEnabled(isEnabled() && size.width > 0 && size.height > 0);
         if (!view.isEnabled() || size.equals(applied)) return;
 
         // Filters cache their final output at initialization. Release it before swapping targets.
