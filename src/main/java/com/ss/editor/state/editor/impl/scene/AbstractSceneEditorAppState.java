@@ -1,8 +1,6 @@
 package com.ss.editor.state.editor.impl.scene;
 
 import com.jme3.app.state.AppState;
-import com.ss.editor.model.CameraPose;
-import com.ss.editor.model.CameraFraming;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.audio.AudioNode;
@@ -40,6 +38,8 @@ import com.ss.editor.annotation.JMEThread;
 import com.ss.editor.control.editing.EditingControl;
 import com.ss.editor.control.editing.EditingInput;
 import com.ss.editor.control.transform.*;
+import com.ss.editor.model.CameraFraming;
+import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.EditorCamera;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.scene.EditorAudioNode;
@@ -62,6 +62,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
 import static com.ss.editor.state.editor.impl.model.ModelEditorUtils.findToSelect;
 import static com.ss.rlib.util.ObjectUtils.notNull;
 import static java.util.Objects.requireNonNull;

@@ -7,12 +7,11 @@ import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.config.EditorConfig;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import static com.ss.rlib.util.array.ArrayFactory.toArray;
 

@@ -1,8 +1,8 @@
 package com.ss.editor.manager;
 
 import com.ss.editor.config.EditorConfig;
-import com.ss.editor.file.AtomicFiles;
 import com.ss.editor.file.AssetTrash;
+import com.ss.editor.file.AtomicFiles;
 import com.ss.editor.model.workspace.Workspace;
 import com.ss.editor.util.EditorUtil;
 import java.io.IOException;

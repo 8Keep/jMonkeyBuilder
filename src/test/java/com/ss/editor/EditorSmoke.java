@@ -1,16 +1,5 @@
 package com.ss.editor;
 
-import com.ss.editor.config.EditorConfig;
-import com.ss.editor.manager.JavaFXImageManager;
-import com.ss.editor.manager.ExecutorManager;
-import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
-import com.ss.editor.ui.component.editor.impl.GLSLFileEditor;
-import java.util.concurrent.CompletableFuture;
-import org.fxmisc.richtext.CodeArea;
-import com.ss.editor.extension.scene.SceneNode;
-import com.ss.editor.ui.component.editor.impl.TextFileEditor;
-import com.ss.editor.ui.component.editor.impl.model.ModelFileEditor;
-import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.jme3.export.binary.BinaryExporter;
 import com.jme3.export.binary.BinaryImporter;
 import com.jme3.material.Material;
@@ -18,26 +7,36 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.DialogPane;
-import javafx.stage.Window;
-import com.ss.editor.ui.event.impl.FileChangedEvent;
-import java.io.IOException;
+import com.ss.editor.config.EditorConfig;
+import com.ss.editor.extension.scene.SceneNode;
+import com.ss.editor.manager.ExecutorManager;
+import com.ss.editor.manager.JavaFXImageManager;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
+import com.ss.editor.ui.component.editor.impl.GLSLFileEditor;
+import com.ss.editor.ui.component.editor.impl.TextFileEditor;
 import com.ss.editor.ui.component.editor.impl.material.MaterialFileEditor;
+import com.ss.editor.ui.component.editor.impl.model.ModelFileEditor;
+import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
+import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent;
+import com.ss.editor.ui.event.impl.FileChangedEvent;
 import com.ss.editor.ui.event.impl.RequestedOpenFileEvent;
-import javafx.animation.AnimationTimer;
-import javafx.application.Application;
-import javafx.application.Platform;
-import javafx.scene.image.Image;
-
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import javafx.animation.AnimationTimer;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
+import javafx.stage.Window;
+import org.fxmisc.richtext.CodeArea;
 
 /** Standalone JVM. Use the same editor events as the folder chooser and asset browser. */
 public final class EditorSmoke {

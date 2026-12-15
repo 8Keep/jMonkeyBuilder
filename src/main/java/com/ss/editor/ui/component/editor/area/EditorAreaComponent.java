@@ -2,9 +2,9 @@ package com.ss.editor.ui.component.editor.area;
 
 import com.ss.editor.Editor;
 import com.ss.editor.JFXApplication;
+import com.ss.editor.config.EditorConfig;
 import com.ss.editor.file.AtomicFiles.Revision;
 import com.ss.editor.file.ProjectPaths;
-import com.ss.editor.config.EditorConfig;
 import com.ss.editor.file.converter.FileConverterRegistry;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.FileIconManager;

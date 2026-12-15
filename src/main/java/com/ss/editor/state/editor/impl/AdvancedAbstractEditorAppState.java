@@ -22,6 +22,7 @@ import com.ss.rlib.util.dictionary.ObjectDictionary;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
+
 import static java.util.Objects.requireNonNull;
 import static org.apache.commons.lang3.ArrayUtils.toArray;
 

@@ -1,8 +1,5 @@
 package com.ss.editor.ui.controller.choose;
 
-import static com.ss.editor.FileExtensions.TEXTURE_EXTENSIONS;
-import static com.ss.editor.util.EditorUtil.getAssetFile;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.Messages;
 import com.ss.editor.executor.throwable.JfxThreadException;
 import com.ss.editor.manager.JavaFXImageManager;
@@ -15,6 +12,8 @@ import com.ss.editor.ui.tooltip.ImageChannelPreview;
 import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.ui.util.UIUtils;
 import com.ss.rlib.ui.util.FXUtils;
+import java.nio.file.Path;
+import java.util.function.Predicate;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -22,8 +21,10 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.DragEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import java.nio.file.Path;
-import java.util.function.Predicate;
+
+import static com.ss.editor.FileExtensions.TEXTURE_EXTENSIONS;
+import static com.ss.editor.util.EditorUtil.getAssetFile;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The Ui Component to choose textures.

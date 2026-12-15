@@ -2,6 +2,7 @@ package com.ss.editor.ui.scene;
 
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.ui.component.ScreenComponent;
+import com.ss.editor.ui.component.editor.ViewportPane;
 import com.ss.editor.ui.css.CSSIds;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.StringUtils;
@@ -12,12 +13,12 @@ import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.image.ImageView;
-import com.ss.editor.ui.component.editor.ViewportPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
 import static com.ss.editor.ui.util.UIUtils.fillComponents;
 import static com.ss.rlib.util.ClassUtils.unsafeCast;
 

@@ -1,7 +1,5 @@
 package com.ss.editor;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.math.Vector3f;
@@ -12,6 +10,8 @@ import com.ss.editor.model.ViewportMetrics;
 import com.ss.editor.ui.component.editor.state.impl.SceneFileEditorState;
 import java.io.*;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class ViewportToolsTest {
     @Test

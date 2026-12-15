@@ -1,21 +1,21 @@
 package com.ss.editor;
 
+import com.ss.editor.manager.ExecutorManager;
+import com.ss.editor.model.ViewportMetrics;
+import com.ss.editor.state.editor.impl.scene.AbstractSceneEditorAppState;
 import com.ss.editor.ui.component.bar.EditorMenuBarComponent;
 import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.editor.ui.navigation.SearchPalette;
 import com.ss.editor.ui.scene.EditorFXScene;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.stage.Window;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import com.ss.editor.manager.ExecutorManager;
-import com.ss.editor.state.editor.impl.scene.AbstractSceneEditorAppState;
-import java.util.concurrent.CompletableFuture;
-import com.ss.editor.model.ViewportMetrics;
+import javafx.stage.Window;
 
 /** Drive the real menu and keyboard picker. Each step waits for the preceding FX or render update. */
 final class NavigationSmoke {

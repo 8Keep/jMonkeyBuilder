@@ -1,19 +1,14 @@
 package com.ss.editor.ui.controller.material;
 
-import static com.ss.editor.FileExtensions.TEXTURE_EXTENSIONS;
-import static com.ss.editor.Messages.*;
-import static com.ss.editor.util.EditorUtil.getAssetFile;
-import static com.ss.editor.util.EditorUtil.toAssetPath;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.TextureKey;
 import com.jme3.material.MatParamTexture;
 import com.jme3.material.Material;
-import com.jme3.texture.Texture;
 import com.jme3.texture.Texture.WrapAxis;
 import com.jme3.texture.Texture.WrapMode;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.Texture3D;
+import com.jme3.texture.Texture;
 import com.ss.editor.Editor;
 import com.ss.editor.manager.JavaFXImageManager;
 import com.ss.editor.model.undo.EditorOperation;
@@ -28,6 +23,9 @@ import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.ui.util.UIUtils;
 import com.ss.editor.util.EditorUtil;
 import com.ss.rlib.ui.util.FXUtils;
+import java.nio.file.Path;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javafx.scene.CacheHint;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -38,9 +36,11 @@ import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.file.Path;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+import static com.ss.editor.FileExtensions.TEXTURE_EXTENSIONS;
+import static com.ss.editor.Messages.*;
+import static com.ss.editor.util.EditorUtil.getAssetFile;
+import static com.ss.editor.util.EditorUtil.toAssetPath;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of the {@link MaterialParamControl} for editing textures.

@@ -12,14 +12,14 @@ import com.jme3.texture.Image;
 import com.jme3.texture.Texture;
 import com.ss.editor.Editor;
 import com.ss.editor.FileExtensions;
+import com.ss.editor.config.EditorConfig;
+import com.ss.editor.file.AtomicFiles;
+import com.ss.editor.file.ProjectPaths;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.StringUtils;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import com.ss.editor.file.AtomicFiles;
-import com.ss.editor.file.ProjectPaths;
-import com.ss.editor.config.EditorConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -30,6 +30,7 @@ import javax.imageio.ImageIO;
 import jme3tools.converters.ImageToAwt;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
 import static com.ss.editor.util.EditorUtil.*;
 import static java.util.Objects.requireNonNull;
 

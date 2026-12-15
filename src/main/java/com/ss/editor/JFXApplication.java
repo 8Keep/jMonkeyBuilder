@@ -5,6 +5,7 @@ import com.ss.editor.config.EditorConfig;
 import com.ss.editor.executor.impl.GLTaskExecutor;
 import com.ss.editor.manager.*;
 import com.ss.editor.ui.builder.EditorFXSceneBuilder;
+import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import com.ss.editor.ui.scene.EditorFXScene;
 import io.tlf.jme.jfx.injfx.JmeOffscreenSurfaceContext;
 import io.tlf.jme.jfx.injfx.input.JfxMouseInput;
@@ -13,7 +14,6 @@ import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.WindowEvent;
-import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 
 /**
  * Owns the JavaFX stage and coordinates the offscreen renderer.

@@ -1,7 +1,5 @@
 package com.ss.editor;
 
-import static java.nio.file.Files.newInputStream;
-
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetLocator;
@@ -9,16 +7,16 @@ import com.jme3.asset.AssetManager;
 import com.jme3.asset.StreamAssetInfo;
 import com.jme3.asset.plugins.UrlAssetInfo;
 import com.ss.editor.config.EditorConfig;
-
-import java.io.IOException;
-import java.net.URL;
 import com.ss.editor.file.ProjectPaths;
-import java.nio.file.Path;
-
-import org.jetbrains.annotations.NotNull;
 import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.io.IOException;
+import java.net.URL;
+import java.nio.file.Path;
+import org.jetbrains.annotations.NotNull;
+
+import static java.nio.file.Files.newInputStream;
 
 /**
  * The implementation of {@link AssetLocator} to load data from an asset folder.

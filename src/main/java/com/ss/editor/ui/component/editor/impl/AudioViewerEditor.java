@@ -1,7 +1,5 @@
 package com.ss.editor.ui.component.editor.impl;
 
-import static com.jme3.audio.AudioSource.Status.Playing;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioKey;
@@ -18,6 +16,7 @@ import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.util.DynamicIconSupport;
 import com.ss.editor.util.EditorUtil;
 import com.ss.rlib.ui.util.FXUtils;
+import java.nio.file.Path;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -28,7 +27,8 @@ import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.file.Path;
+import static com.jme3.audio.AudioSource.Status.Playing;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of the {@link Editor} to view audio files.

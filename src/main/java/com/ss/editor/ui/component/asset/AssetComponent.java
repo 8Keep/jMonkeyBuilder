@@ -1,6 +1,5 @@
 package com.ss.editor.ui.component.asset;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.config.EditorConfig;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.WorkspaceManager;
@@ -18,12 +17,13 @@ import com.ss.editor.ui.util.UIUtils;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
+import java.nio.file.Path;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.file.Path;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The component to work with asset tree.

@@ -3,7 +3,6 @@ package com.ss.editor.ui.component.editor.state.impl;
 import com.jme3.renderer.queue.RenderQueue;
 import com.ss.editor.state.editor.impl.material.MaterialEditorAppState;
 import com.ss.editor.ui.component.editor.impl.material.MaterialFileEditor;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
