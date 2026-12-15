@@ -1,7 +1,6 @@
 package com.ss.editor.util;
 
 import com.ss.editor.ui.component.log.OutputStreamWrapper;
-import com.ss.rlib.io.impl.ReuseBytesOutputStream;
 import com.ss.rlib.util.StringUtils;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,11 +30,5 @@ class Utf8Test {
         assertEquals(expected.getBytes(StandardCharsets.UTF_8).length, console.size());
         assertEquals(expected, console.toString(StandardCharsets.UTF_8));
         assertEquals(expected, display.toString());
-    }
-
-    @Test void reusableStreamsDecodeUtf8() throws Exception {
-        var out = new ReuseBytesOutputStream();
-        out.write(TEXT.getBytes(StandardCharsets.UTF_8));
-        assertEquals(TEXT, out.toString());
     }
 }

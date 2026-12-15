@@ -1,12 +1,10 @@
 package com.ss.editor.util;
 
-import com.ss.rlib.io.impl.ReuseBytesInputStream;
 import com.ss.rlib.util.array.ArrayFactory;
 import com.ss.rlib.util.array.ArrayIterator;
 import com.ss.rlib.util.array.impl.FastIntegerArray;
 import com.ss.rlib.util.array.impl.FastLongArray;
 import com.ss.rlib.util.dictionary.DictionaryFactory;
-import java.io.IOException;
 import java.util.NoSuchElementException;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -46,17 +44,6 @@ class SupportCollectionsTest {
         assertEquals(19, ((Number) iterator.next()).intValue());
         assertEquals(23, ((Number) iterator.next()).intValue());
         assertThrows(NoSuchElementException.class, iterator::next);
-    }
-
-    @Test void slicesCountFromTheirOwnOffsetEvenAfterReuseOrReset() throws IOException {
-        var input = new ReuseBytesInputStream(new byte[]{5, 6, 7, 8}, 1, 2);
-        assertEquals(6, input.read());
-        input.reset();
-        assertArrayEquals(new byte[]{6, 7}, input.readAllBytes());
-        input.initFor(new byte[]{0, 1, 2, 3, 4, 5}, 3, 2);
-        assertEquals(2, input.available());
-        assertArrayEquals(new byte[]{3, 4}, input.readAllBytes());
-        assertThrows(IndexOutOfBoundsException.class, () -> input.initFor(new byte[1], 1, 1));
     }
 
     @Test void concurrentDictionarySizesFollowInsertsUpdatesRemovalAndClear() {

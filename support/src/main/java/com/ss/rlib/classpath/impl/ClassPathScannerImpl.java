@@ -3,18 +3,16 @@ package com.ss.rlib.classpath.impl;
 import static java.lang.reflect.Modifier.isAbstract;
 import com.ss.rlib.classpath.ClassPathScanner;
 import com.ss.rlib.compiler.Compiler;
-import com.ss.rlib.io.impl.ReuseBytesInputStream;
-import com.ss.rlib.io.impl.ReuseBytesOutputStream;
 import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.util.ArrayUtils;
-import com.ss.rlib.util.IOUtils;
 import com.ss.rlib.util.StringUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Modifier;
@@ -25,7 +23,6 @@ import java.nio.file.Paths;
 import java.util.function.Function;
 import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
-import java.util.zip.ZipException;
 
 /**
  * The base implementation of the {@link ClassPathScanner}.
@@ -217,8 +214,7 @@ public class ClassPathScannerImpl implements ClassPathScanner {
                     continue;
                 }
 
-                final String filename = file.getFileName().toString();
-
+                final String filename = file.toString();
                 if (filename.endsWith(JAR_EXTENSION)) {
                     scanningJar(classes, resources, file);
                 } else if (filename.endsWith(CLASS_EXTENSION)) {
@@ -267,74 +263,34 @@ public class ClassPathScannerImpl implements ClassPathScanner {
             return;
         }
 
-        final ReuseBytesOutputStream rout = new ReuseBytesOutputStream();
-        final ReuseBytesInputStream rin = new ReuseBytesInputStream();
-
-        final byte[] buffer = new byte[128];
-
-        try (final JarInputStream jin = new JarInputStream(Files.newInputStream(jarFile))) {
-
-            for (JarEntry entry = jin.getNextJarEntry(); entry != null; entry = jin.getNextJarEntry()) {
-                if (entry.isDirectory()) continue;
-
-                final String name = entry.getName();
-
-                if (name.endsWith(JAR_EXTENSION)) {
-                    rout.reset();
-                    IOUtils.copy(jin, rout, buffer, false);
-                    rin.initFor(rout.getData(), 0, rout.size());
-                    scanningJar(classes, resources, rin);
-                } else if (name.endsWith(CLASS_EXTENSION)) {
-                    loadClass(name, classes);
-                } else if (!name.endsWith(Compiler.SOURCE_EXTENSION)) {
-                    resources.add(name);
-                }
-            }
-
-        } catch (final ZipException e) {
-            LOGGER.warning("can't open zip file " + jarFile);
-        } catch (final IOException e) {
+        try (var input = Files.newInputStream(jarFile)) {
+            scanEntries(classes, resources, input);
+        } catch (IOException e) {
             LOGGER.warning(e);
         }
     }
 
-    /**
-     * Scan a .jar to load classes.
-     *
-     * @param classes   the classes container.
-     * @param resources the resources container.
-     * @param jarFile   the input stream of a .jar.
-     */
-    private void scanningJar(@NotNull final Array<Class<?>> classes, @NotNull Array<String> resources, @NotNull final InputStream jarFile) {
-
-        final ReuseBytesOutputStream rout = new ReuseBytesOutputStream();
-        final ReuseBytesInputStream rin = new ReuseBytesInputStream();
-
-        final byte[] buffer = new byte[128];
-
-        try (final JarInputStream jin = new JarInputStream(jarFile)) {
-
-            for (JarEntry entry = jin.getNextJarEntry(); entry != null; entry = jin.getNextJarEntry()) {
+    private void scanEntries(Array<Class<?>> classes, Array<String> resources, InputStream input) throws IOException {
+        try (var jar = new JarInputStream(input)) {
+            for (JarEntry entry; (entry = jar.getNextJarEntry()) != null; ) {
                 if (entry.isDirectory()) continue;
-
                 final String name = entry.getName();
-
                 if (name.endsWith(JAR_EXTENSION)) {
-                    rout.reset();
-                    IOUtils.copy(jin, rout, buffer, false);
-                    rin.initFor(rout.getData(), 0, rout.size());
-                    scanningJar(classes, resources, rin);
+                    // JarInputStream stops at the current entry. Closing the nested reader
+                    // must release its inflater while leaving the parent open for its siblings.
+                    try {
+                        scanEntries(classes, resources, new FilterInputStream(jar) {
+                            @Override public void close() {}
+                        });
+                    } catch (IOException e) {
+                        LOGGER.warning(e);
+                    }
                 } else if (name.endsWith(CLASS_EXTENSION)) {
                     loadClass(name, classes);
                 } else if (!name.endsWith(Compiler.SOURCE_EXTENSION)) {
                     resources.add(name);
                 }
             }
-
-        } catch (final ZipException e) {
-            LOGGER.warning("can't open zip file " + jarFile);
-        } catch (final IOException e) {
-            LOGGER.warning(e);
         }
     }
 
@@ -358,11 +314,9 @@ public class ClassPathScannerImpl implements ClassPathScanner {
                 LOGGER.info("scanning " + file);
             }
 
-            final String filename = file.getFileName().toString();
-
             if (Files.isDirectory(file)) {
                 scanningDirectory(file, classes, resources, file);
-            } else if (filename.endsWith(JAR_EXTENSION)) {
+            } else if (path.endsWith(JAR_EXTENSION)) {
                 scanningJar(classes, resources, file);
             }
         }
