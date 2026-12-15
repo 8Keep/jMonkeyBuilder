@@ -1,16 +1,22 @@
 package com.ss.editor.control.transform;
 
+import com.jme3.bounding.BoundingBox;
+import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.collision.CollisionResults;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
+import com.jme3.math.Ray;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
+import com.ss.editor.model.scene.SceneSelection;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /** One render-thread gesture. Every preview is evaluated from the same starting pose. */
@@ -124,6 +130,37 @@ public final class TransformBatch {
             scale.set(i, scale.get(i) * factor);
             return transform;
         });
+    }
+
+    /** Drop each root independently. Query the original graph before applying any positions. */
+    public void dropToFloor(Spatial scene) {
+        var excluded = Set.copyOf(targets());
+        preview(p -> {
+            var bounds = p.target.getWorldBound();
+            if (bounds == null) return p.local;
+            var center = bounds.getCenter();
+            float height = bounds instanceof BoundingBox box ? box.getYExtent() : ((BoundingSphere) bounds).getRadius();
+            float bottom = center.y - height;
+            var ray = new Ray(new Vector3f(center.x, bottom + .001f, center.z), Vector3f.UNIT_Y.negate());
+            var hits = new CollisionResults();
+            scene.collideWith(ray, hits);
+            for (var hit : hits) {
+                var geometry = hit.getGeometry();
+                if (inSelection(geometry, excluded) || !SceneSelection.visible(geometry)) continue;
+                float delta = hit.getContactPoint().y - bottom;
+                if (delta >= -.00001f) return p.local;
+                var point = p.world.getTranslation().add(0, delta, 0);
+                return p.local.clone().setTranslation(p.localPoint(point));
+            }
+            return p.local;
+        });
+    }
+
+    private static boolean inSelection(Spatial spatial, Set<Spatial> selected) {
+        for (Spatial item = spatial; item != null; item = item.getParent()) {
+            if (selected.contains(item)) return true;
+        }
+        return false;
     }
 
     public void align(float spacing) {

@@ -1,9 +1,9 @@
 package com.ss.editor.model.scene;
 
-import com.jme3.scene.Node;
-import com.jme3.scene.AssetLinkNode;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
+import com.jme3.scene.AssetLinkNode;
+import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.extension.scene.SceneLayer;
@@ -86,7 +86,7 @@ public final class HierarchyEdit {
         if (!siblings(targets)) throw new IllegalArgumentException("Select objects with the same parent.");
         var before = original(targets);
         var first = before.getFirst();
-        var group = new Node("Group");
+        var group = new Node(Primitive.uniqueName(first.parent, "Group"));
         var center = new Vector3f();
         for (var slot : before) center.addLocal(slot.pose.getTranslation());
         center.divideLocal(before.size());

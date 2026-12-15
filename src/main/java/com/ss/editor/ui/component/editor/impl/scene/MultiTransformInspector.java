@@ -1,8 +1,8 @@
 package com.ss.editor.ui.component.editor.impl.scene;
 
 import com.jme3.scene.Spatial;
-import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.control.transform.TransformBatch.Axis;
+import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.control.transform.TransformField;
 import com.ss.editor.manager.ExecutorManager;
 import java.util.EnumMap;

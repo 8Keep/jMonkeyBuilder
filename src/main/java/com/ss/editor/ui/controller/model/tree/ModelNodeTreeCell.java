@@ -1,15 +1,16 @@
 package com.ss.editor.ui.controller.model.tree;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.jme3.scene.Node;
-import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
 import com.jme3.scene.Spatial;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
+import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
 import com.ss.editor.ui.controller.model.tree.action.operation.MoveChildOperation;
 import com.ss.editor.ui.controller.tree.AbstractNodeTreeCell;
 import com.ss.editor.ui.controller.tree.node.ModelNode;
 import javafx.scene.control.TreeItem;
 import org.jetbrains.annotations.NotNull;
+
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * THe implementation of {@link AbstractNodeTreeCell} to show model nodes.

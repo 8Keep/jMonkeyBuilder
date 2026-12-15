@@ -16,6 +16,18 @@ final class SceneWorkflowSmoke {
     static void run(SceneFileEditor editor, Consumer<String> command) throws IOException {
         var model = editor.getCurrentModel();
         var cube = model.getChild("Cube");
+        command.accept("Add floor");
+        command.accept("Add cube");
+        var block = editor.selectedObjects().getFirst();
+        editor.transform(batch -> batch.translate(new Vector3f(2, 4, 0)));
+        ExecutorManager.getInstance().onRenderThread(() -> {
+            model.updateGeometricState();
+            return null;
+        });
+        command.accept("Drop to floor");
+        if (Math.abs(block.getWorldTranslation().y - .5f) > .001f) throw new AssertionError("Drop to floor");
+        for (int i = 0; i < 4; i++) editor.undo();
+        if (editor.isDirty() || model.getQuantity() != 1) throw new AssertionError("Undo blockout");
         editor.notifySelected(cube);
         command.accept("Duplicate selection");
         var copy = model.getChild("Cube copy");

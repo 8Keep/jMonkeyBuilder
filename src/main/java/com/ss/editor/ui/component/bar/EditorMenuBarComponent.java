@@ -7,8 +7,9 @@ import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.manager.WorkspaceManager;
-import com.ss.editor.model.scene.Prefabs;
 import com.ss.editor.model.scene.HierarchyEdit;
+import com.ss.editor.model.scene.Prefabs;
+import com.ss.editor.model.scene.Primitive;
 import com.ss.editor.play.PlaySession;
 import com.ss.editor.preview.GameView;
 import com.ss.editor.ui.component.ScreenComponent;
@@ -158,6 +159,11 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
 
     private Menu sceneMenu() {
         var menu = new Menu("Scene");
+        var create = new Menu("Add object");
+        for (var primitive : Primitive.values()) {
+            create.getItems().add(action("Add " + primitive.label().toLowerCase(java.util.Locale.ROOT), null,
+                    () -> sceneEditor().addObject(primitive), () -> hasScene() && sceneEditor().canAddObjects()));
+        }
         BooleanSupplier levelOpen = () -> level() != null;
         BooleanSupplier linked = () -> level() != null && level().selectedPrefab() != null;
         menu.getItems().addAll(
@@ -168,6 +174,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Step paused scene", "Shift+F7", () -> level().playSession().step(),
                         () -> level() != null && level().playSession().state() == PlaySession.State.PAUSED),
                 new SeparatorMenuItem(),
+                create,
                 action("Group selection", "Shortcut+G", () -> sceneEditor().groupSelection(),
                         () -> hasObjects() && HierarchyEdit.siblings(sceneEditor().selectedObjects())),
                 action("Ungroup", "Shortcut+Shift+G", () -> sceneEditor().ungroupSelection(),
@@ -177,6 +184,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Delete selection", null, () -> sceneEditor().deleteSelection(), this::hasObjects),
                 new SeparatorMenuItem(),
                 action("Transform selection…", "Shortcut+M", () -> SceneDialogs.transform(sceneEditor()), this::hasObjects),
+                action("Drop to floor", null, () -> sceneEditor().dropToFloor(), this::hasObjects),
                 action("Reset local transforms", null, () -> sceneEditor().transform(TransformBatch::reset), this::hasObjects),
                 action("Align selection to grid", "Shortcut+Alt+G", () -> {
                     float step = sceneEditor().snapping().move();

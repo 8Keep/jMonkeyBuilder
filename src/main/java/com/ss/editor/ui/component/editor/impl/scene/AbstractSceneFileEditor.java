@@ -32,6 +32,7 @@ import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.editor.ModelEditingProvider;
 import com.ss.editor.model.scene.HierarchyEdit;
+import com.ss.editor.model.scene.Primitive;
 import com.ss.editor.model.undo.EditorOperation;
 import com.ss.editor.model.undo.UndoRedoOperationControl;
 import com.ss.editor.model.undo.UndoableEditor;
@@ -83,7 +84,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
@@ -611,6 +613,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             tools.get(tool).setSelected(true);
             return true;
         }
+        if (keyCode == KeyCode.END && !selectedObjects().isEmpty()) {
+            dropToFloor();
+            return true;
+        }
         if (keyCode == KeyCode.F) {
             frame(true);
             return true;
@@ -702,6 +708,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     protected void setCurrentModel(@NotNull final M currentModel) {
         this.currentModel = currentModel;
+        addObjectsButton.setDisable(!canAddObjects());
     }
 
     @NotNull
@@ -922,7 +929,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         } else if (spatial != null) {
             selection.add(spatial);
         }
-        selectionCount.setText(selection.size() > 1 ? selection.size() + " selected" : "");
         editorAppState.updateSelection(selection);
         multiInspector.refresh();
     }
@@ -958,6 +964,28 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             if (!toggle || !merged.remove(hit)) merged.add(hit);
         }
         selectObjects(List.copyOf(merged));
+    }
+
+    public boolean canAddObjects() {
+        return currentModel instanceof Node && !(currentModel instanceof AssetLinkNode);
+    }
+
+    public void addObject(Primitive primitive) {
+        if (!canAddObjects()) return;
+        var root = (Node) currentModel;
+        editHierarchy(() -> {
+            var created = primitive.create(EDITOR.getAssetManager(), root);
+            var focus = editorAppState.capturePose().center();
+            if (primitive == Primitive.FLOOR) focus.y -= .05f;
+            created.setLocalTranslation(root.worldToLocal(focus, new Vector3f()));
+            SceneLayer.setLayer(getDefaultLayer(this), created);
+            return HierarchyEdit.insert(root, created);
+        });
+    }
+
+    public void dropToFloor() {
+        var model = currentModel;
+        transform(batch -> batch.dropToFloor(model));
     }
 
     public void groupSelection() {
@@ -1027,7 +1055,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         EXECUTOR_MANAGER.addEditorThreadTask(editorAppState::cancelDrag);
     }
 
-    private Label selectionCount;
+    private MenuButton addObjectsButton;
     private ToggleButton snapButton;
     private ToggleButton localButton;
     private SnapSettings snapping = SnapSettings.DEFAULT;
@@ -1126,6 +1154,17 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     @Override
     protected void createToolbar(@NotNull final HBox container) {
         FXUtils.addToPane(createSaveAction(), container);
+        var add = new MenuButton("+ Add");
+        add.setId("add-object");
+        add.setTooltip(new Tooltip("Add an object at the camera target"));
+        for (var primitive : Primitive.values()) {
+            var item = new MenuItem(primitive.label());
+            item.setOnAction(event -> addObject(primitive));
+            add.getItems().add(item);
+        }
+        add.getStyleClass().add("scene-control");
+        container.getChildren().add(add);
+        addObjectsButton = add;
 
         selectionButton = new ToggleButton();
         selectionButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_SELECTION));
@@ -1160,8 +1199,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         localButton.setTooltip(new Tooltip("Use the first selected object's axes for translation and rotation"));
         localButton.setOnAction(event -> setLocalAxes(localButton.isSelected()));
         FXUtils.addClassesTo(snapButton, localButton, "scene-control");
-        selectionCount = new Label();
-        container.getChildren().addAll(snapButton, localButton, selectionCount);
+        container.getChildren().addAll(snapButton, localButton);
     }
 
     private void handlePointer(MouseEvent event) {

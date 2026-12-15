@@ -5,7 +5,10 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
+import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
+import com.jme3.scene.shape.Box;
+import com.ss.editor.util.LayerVisibility;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +63,39 @@ class TransformBatchTest {
         batch.scale(Axis.X, .5f);
         near(new Vector3f(.5f, 1, 1), a.getLocalScale());
         assertThrows(IllegalArgumentException.class, () -> batch.scale(Axis.X, 0));
+    }
+
+    @Test void dropFindsVisibleSupportBelowBoundsAndSkipsOtherTargets() {
+        var root = new Node();
+        var floor = new Geometry("Ground", new Box(10, .5f, 10));
+        floor.move(0, -.5f, 0);
+        root.attachChild(floor);
+        var hidden = new Geometry("Hidden", new Box(10, .5f, 10));
+        hidden.move(0, 1, 0);
+        root.attachChild(hidden);
+        LayerVisibility.setVisible(hidden, false);
+        var parent = new Node();
+        parent.setLocalScale(1, 2, 1);
+        parent.rotate(0, .3f, 0);
+        root.attachChild(parent);
+        var top = new Geometry("Top", new Box(.5f, .5f, .5f));
+        top.move(0, 5, 0);
+        parent.attachChild(top);
+        var lower = new Geometry("Lower", new Box(1, 1, 1));
+        lower.move(0, 4, 0);
+        root.attachChild(lower);
+        var off = new Geometry("Unsupported", new Box(1, 1, 1));
+        off.move(50, 8, 0);
+        root.attachChild(off);
+        root.updateGeometricState();
+        var edit = new TransformBatch(List.of(top, lower, off));
+        edit.dropToFloor(root);
+        assertEquals(1, top.getWorldTranslation().y, .0001);
+        assertEquals(1, lower.getWorldTranslation().y, .0001);
+        assertEquals(8, off.getWorldTranslation().y);
+        edit.apply(false);
+        assertEquals(5, top.getLocalTranslation().y);
+        assertEquals(4, lower.getLocalTranslation().y);
     }
 
     @Test void inspectorSetsOneMixedChannelAndPreservesAllOthers() {
