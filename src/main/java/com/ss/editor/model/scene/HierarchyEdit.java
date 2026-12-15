@@ -4,20 +4,17 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.extension.scene.SceneLayer;
-import com.ss.editor.manager.ExecutorManager;
-import com.ss.editor.model.undo.EditorOperation;
-import com.ss.editor.model.undo.UndoableEditor;
-import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import com.ss.editor.util.LayerVisibility;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 
 /** A reversible set of child-list changes. Indices refer to the complete before and after lists. */
-public final class HierarchyEdit implements EditorOperation {
-    private record Slot(Node parent, Spatial child, int index) {
+public final class HierarchyEdit {
+    public record Change(List<Slot> removed, List<Slot> added) {}
+
+    public record Slot(Node parent, Spatial child, int index) {
         Slot(Spatial child) {
             this(child.getParent(), child, child.getParent().getChildIndex(child));
         }
@@ -27,8 +24,8 @@ public final class HierarchyEdit implements EditorOperation {
     private final List<Slot> after;
 
     private HierarchyEdit(List<Slot> before, List<Slot> after) {
-        this.before = before;
-        this.after = after;
+        this.before = List.copyOf(before);
+        this.after = List.copyOf(after);
     }
 
     private static List<Slot> original(List<Spatial> targets) {
@@ -69,33 +66,14 @@ public final class HierarchyEdit implements EditorOperation {
 
     private static void restoreLayers(Spatial source, Spatial copy) {
         SceneLayer.setLayer(SceneLayer.getLayer(source), copy);
+        LayerVisibility.copyVisibility(source, copy);
         if (source instanceof Node a && copy instanceof Node b) {
             for (int i = 0; i < a.getQuantity(); i++) restoreLayers(a.getChild(i), b.getChild(i));
         }
     }
 
-    @Override public void redo(UndoableEditor editor) { change(editor, true); }
-    @Override public void undo(UndoableEditor editor) { change(editor, false); }
-
-    private void change(UndoableEditor editor, boolean forward) {
-        var scene = (AbstractSceneFileEditor<?, ?, ?, ?>) editor;
-        try {
-            ExecutorManager.getInstance().onRenderThread(() -> {
-                apply(forward);
-                return null;
-            });
-        } catch (IOException error) {
-            throw new UncheckedIOException(error);
-        }
-        var removed = forward ? before : after;
-        var added = forward ? after : before;
-        scene.selectObjects(List.of());
-        removed.reversed().forEach(slot -> scene.notifyRemovedChild(slot.parent, slot.child));
-        added.forEach(slot -> scene.notifyAddedChild(slot.parent, slot.child, slot.index));
-        scene.selectObjects(added.stream().map(Slot::child).toList());
-    }
-
-    void apply(boolean forward) {
+    /** Validate both sides before mutation. Report changes in the order the tree must observe them. */
+    public Change apply(boolean forward) {
         var removed = forward ? before : after;
         var added = forward ? after : before;
         var counts = new IdentityHashMap<Node, Integer>();
@@ -113,5 +91,6 @@ public final class HierarchyEdit implements EditorOperation {
         }
         removed.reversed().forEach(slot -> slot.parent.detachChildAt(slot.index));
         added.forEach(slot -> slot.parent.attachChildAt(slot.child, slot.index));
+        return new Change(removed.reversed(), added);
     }
 }

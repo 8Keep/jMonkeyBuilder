@@ -1,7 +1,7 @@
 package com.ss.editor.util;
 
-import com.jme3.scene.Spatial;
 import com.jme3.export.binary.BinaryExporter;
+import com.jme3.scene.Spatial;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -26,6 +26,12 @@ public final class LayerVisibility {
 
     public static synchronized boolean isVisible(Spatial spatial) {
         return !HIDDEN.containsKey(spatial);
+    }
+
+    /** A clone inherits the temporary Always hint. Preserve the original policy for later unhide/export. */
+    public static synchronized void copyVisibility(Spatial original, Spatial copy) {
+        var hint = HIDDEN.get(original);
+        if (hint != null) HIDDEN.put(copy, hint);
     }
 
     /** Editor layer visibility must never overwrite a model's actual culling policy. */

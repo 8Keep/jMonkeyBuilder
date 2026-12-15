@@ -977,10 +977,11 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     protected final void editHierarchy(Callable<HierarchyEdit> plan) {
         try {
-            execute(EXECUTOR_MANAGER.onRenderThread(() -> {
+            var edit = EXECUTOR_MANAGER.onRenderThread(() -> {
                 editorAppState.cancelDrag();
                 return plan.call();
-            }));
+            });
+            execute(new HierarchyOperation(edit));
         } catch (IOException | RuntimeException error) {
             handleException(LOGGER, this, error);
         }

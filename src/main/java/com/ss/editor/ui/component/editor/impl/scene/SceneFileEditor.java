@@ -617,11 +617,15 @@ public class SceneFileEditor extends
     public void refreshPrefabs() {
         var model = getCurrentModel();
         try {
-            EXECUTOR_MANAGER.onRenderThread(() -> {
-                Prefabs.refresh(EDITOR.getAssetManager(), model);
-                return null;
+            var replacements = EXECUTOR_MANAGER.onRenderThread(() -> {
+                getEditorAppState().cancelDrag();
+                return Prefabs.refresh(EDITOR.getAssetManager(), model);
             });
-            refreshTree();
+            // Keep the link wrappers and their selections. Only the contents have changed.
+            for (var replacement : replacements) {
+                if (replacement.previous() != null) handleRemovedObject(replacement.previous());
+                handleAddedObject(replacement.current());
+            }
         } catch (IOException error) {
             EditorUtil.handleException(LOGGER, this, error);
         }

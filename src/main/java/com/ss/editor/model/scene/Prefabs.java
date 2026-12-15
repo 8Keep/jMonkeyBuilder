@@ -35,6 +35,12 @@ public final class Prefabs {
             if (child.getParent() != first.getParent() || SceneLayer.getLayer(child) != layer) {
                 throw new IllegalArgumentException("Choose siblings on the same layer.");
             }
+            child.depthFirstTraversal(item -> {
+                var nestedLayer = SceneLayer.getLayer(item);
+                if (!LayerVisibility.isVisible(item) || (nestedLayer != null && nestedLayer != layer)) {
+                    throw new IllegalArgumentException("Show the entire subtree and move it to one layer before creating a prefab.");
+                }
+            });
             center.addLocal(child.getLocalTranslation());
         }
         center.divideLocal(siblings.size());
@@ -98,8 +104,10 @@ public final class Prefabs {
 
     private record Loaded(AssetLinkNode link, ModelKey key, Spatial child) {}
 
+    public record Replacement(Spatial previous, Spatial current) {}
+
     /** Resolve all sources first so a missing model cannot leave the scene half refreshed. */
-    public static void refresh(AssetManager assets, Node root) {
+    public static List<Replacement> refresh(AssetManager assets, Node root) {
         var links = new ArrayList<AssetLinkNode>();
         collect(root, links);
         links.stream().map(Prefabs::source).distinct().forEach(assets::deleteFromCache);
@@ -108,12 +116,16 @@ public final class Prefabs {
             ModelKey key = source(link);
             return new Loaded(link, key, assets.loadModel(key));
         }).toList();
+        var replacements = new ArrayList<Replacement>();
         for (var entry : loaded) {
             // jME 3.10 clones the children and keys but clears AssetLinkNode's key-to-child map.
             // Use the actual child so refreshing a cloned or cached model cannot append duplicates.
-            if (entry.link.getQuantity() == 1) entry.link.detachLinkedChild(entry.link.getChild(0), entry.key);
+            Spatial previous = entry.link.getQuantity() == 0 ? null : entry.link.getChild(0);
+            if (previous != null) entry.link.detachLinkedChild(previous, entry.key);
             entry.link.attachLinkedChild(entry.child, entry.key);
+            replacements.add(new Replacement(previous, entry.child));
         }
+        return replacements;
     }
 
     private static void collect(Node parent, List<AssetLinkNode> links) {

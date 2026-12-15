@@ -22,6 +22,14 @@ final class SceneWorkflowSmoke {
         if (copy == null) throw new AssertionError("Duplicate did not attach");
         editor.selectFromViewport(cube, true);
         if (editor.selectedObjects().size() != 2) throw new AssertionError("Multi-selection failed");
+        command.accept("Duplicate selection");
+        if (model.getQuantity() != 4 || editor.selectedObjects().size() != 2) throw new AssertionError("Group copy");
+        command.accept("Delete selection");
+        if (model.getQuantity() != 2 || !editor.selectedObjects().isEmpty()) throw new AssertionError("Group delete");
+        editor.undo();
+        if (model.getQuantity() != 4 || editor.selectedObjects().size() != 2) throw new AssertionError("Restore group");
+        editor.undo();
+        editor.selectObjects(List.of(cube, copy));
         command.accept("Toggle snapping");
         if (!editor.snapping().enabled()) throw new AssertionError("Snapping disabled");
         editor.transform(batch -> batch.transform(new Vector3f(2.2f, 0, 0), Axis.Y, 45, 2));
@@ -54,7 +62,11 @@ final class SceneWorkflowSmoke {
         editor.insertPrefab(editor.getEditFile().getParent().resolve("Prefabs/Pair.j3o"));
         if (model.getQuantity() != 2) throw new AssertionError("Insert");
         editor.undo();
+        editor.selectObjects(List.of(instance));
         command.accept("Refresh prefab instances");
+        if (editor.selectedPrefab() != instance || editor.isDirty()) {
+            throw new AssertionError("Refreshing a linked asset changed selection or dirty state");
+        }
         editor.undo();
         editor.undo();
         editor.undo();

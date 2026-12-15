@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import tonegod.emitter.ParticleEmitterNode;
 import tonegod.emitter.geometry.ParticleGeometry;
+
 import static com.ss.editor.control.transform.SceneEditorControl.LOADED_MODEL_KEY;
 import static com.ss.editor.util.NodeUtils.findParent;
 
@@ -37,6 +38,15 @@ public class ModelEditorUtils {
     public static <T extends AbstractSceneFileEditor & ModelChangeConsumer, M extends Spatial> Object findToSelect(
             @NotNull final AbstractSceneEditorAppState<T, M> state, @NotNull final Object object) {
 
+        if (object instanceof Spatial spatial) {
+            AssetLinkNode outermost = null;
+            for (Spatial item = spatial; item != null; item = item.getParent()) {
+                if (!LayerVisibility.isVisible(item)) return null;
+                if (item instanceof AssetLinkNode link) outermost = link;
+            }
+            if (outermost != null) return outermost;
+        }
+
         if (object instanceof ParticleGeometry) {
             final Spatial parent = findParent((Spatial) object, spatial -> spatial instanceof ParticleEmitterNode);
             if (parent != null && LayerVisibility.isVisible(parent)) return parent;
@@ -54,19 +64,8 @@ public class ModelEditorUtils {
             final EditorAudioNode audioNode = parent == null ? null : state.getAudioNode(parent);
             if (audioNode != null) return audioNode;
 
-            parent = NodeUtils.findParent(spatial, p -> p instanceof AssetLinkNode);
-            if (parent != null) return parent;
-
             parent = NodeUtils.findParent(spatial, p -> p.getUserData(LOADED_MODEL_KEY) == Boolean.TRUE);
             if (parent != null) return parent;
-        }
-
-        if (object instanceof Spatial && !LayerVisibility.isVisible((Spatial) object)) {
-            return null;
-        }
-
-        if (object instanceof Spatial && findParent((Spatial) object, spatial -> !LayerVisibility.isVisible(spatial)) != null) {
-            return null;
         }
 
         return object;
