@@ -1,7 +1,9 @@
 package com.ss.editor.model.undo;
 
+import com.ss.editor.JFXApplication;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.annotation.FromAnyThread;
+import com.ss.editor.manager.EditorStateManager;
 import com.ss.editor.manager.ExecutorManager;
 
 import org.jetbrains.annotations.NotNull;
@@ -15,7 +17,7 @@ import com.ss.rlib.util.array.ArrayFactory;
  *
  * @author JavaSaBr
  */
-public class EditorOperationControl {
+public class UndoRedoOperationControl {
 
     private static final int HISTORY_SIZE = 20;
 
@@ -42,7 +44,7 @@ public class EditorOperationControl {
      *
      * @param editor the editor
      */
-    public EditorOperationControl(@NotNull final UndoableEditor editor) {
+    public UndoRedoOperationControl(@NotNull final UndoableEditor editor) {
         this.editor = editor;
         this.operations = ArrayFactory.newArray(EditorOperation.class);
         this.toRedo = ArrayFactory.newArray(EditorOperation.class);
@@ -137,6 +139,10 @@ public class EditorOperationControl {
 
         final Array<EditorOperation> toRedo = getToRedo();
         toRedo.add(operation);
+
+        JFXApplication.mutex.setMonitorObject(this);
+        JFXApplication.semaphore.unlock(this);
+//        EditorStateManager.setUpdating();
     }
 
     /**
@@ -169,6 +175,11 @@ public class EditorOperationControl {
 
         final Array<EditorOperation> operations = getOperations();
         operations.add(operation);
+
+        JFXApplication.mutex.setMonitorObject(this);
+        JFXApplication.semaphore.unlock(this);
+        EditorStateManager.setUpdating();
+
     }
 
     /**
@@ -198,7 +209,7 @@ public class EditorOperationControl {
 
     @Override
     public String toString() {
-        return "EditorOperationControl{" +
+        return "UndoRedoOperationControl{" +
                 "operations=" + operations +
                 ", toRedo=" + toRedo +
                 ", editor=" + editor +
