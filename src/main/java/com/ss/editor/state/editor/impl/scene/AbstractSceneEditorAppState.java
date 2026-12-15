@@ -32,12 +32,12 @@ import com.jme3.scene.debug.Grid;
 import com.jme3.scene.debug.WireBox;
 import com.jme3.scene.debug.WireSphere;
 import com.jme3.scene.shape.Line;
-import com.jme3.scene.shape.Quad;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.annotation.JMEThread;
 import com.ss.editor.control.editing.EditingControl;
 import com.ss.editor.control.editing.EditingInput;
 import com.ss.editor.control.transform.*;
+import com.ss.editor.control.transform.SceneEditorControl.TransformType;
 import com.ss.editor.model.CameraFraming;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.EditorCamera;
@@ -46,7 +46,6 @@ import com.ss.editor.scene.EditorAudioNode;
 import com.ss.editor.scene.EditorLightNode;
 import com.ss.editor.state.editor.impl.AdvancedAbstractEditorAppState;
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
-import com.ss.editor.ui.controller.model.property.operation.ModelPropertyOperation;
 import com.ss.editor.util.EditingUtils;
 import com.ss.editor.util.EditorUtil;
 import com.ss.editor.util.GeomUtils;
@@ -58,6 +57,8 @@ import com.ss.rlib.util.array.ArrayFactory;
 import com.ss.rlib.util.array.ArrayIterator;
 import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
+import java.util.List;
+import java.util.function.Consumer;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import org.jetbrains.annotations.NotNull;
@@ -75,7 +76,7 @@ import static java.util.Objects.requireNonNull;
  * @author JavaSaBr
  */
 public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEditor & ModelChangeConsumer, M extends Spatial>
-        extends AdvancedAbstractEditorAppState<T> implements SceneEditorControl {
+        extends AdvancedAbstractEditorAppState<T> {
 
     private static final String KEY_S = "SSEditor.sceneEditorState.S";
     private static final String KEY_G = "SSEditor.sceneEditorState.G";
@@ -196,23 +197,12 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @Nullable
     private Node moveTool, rotateTool, scaleTool;
 
-    /**
-     * Center of transformation.
-     */
-    @Nullable
-    private Transform transformCenter;
-
-    /**
-     * The original transformation.
-     */
-    @Nullable
-    private Transform originalTransform;
-
-    /**
-     * Object to transform.
-     */
-    @Nullable
-    private Spatial toTransform;
+    private GizmoDrag drag;
+    private volatile SnapSettings snapping = SnapSettings.DEFAULT;
+    private volatile boolean localAxes;
+    private final Vector3f pivot = new Vector3f();
+    private final Transform handlePose = new Transform();
+    private List<Spatial> targets = List.of();
 
     /**
      * Current display model.
@@ -231,24 +221,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @Nullable
     private volatile TransformType transformType;
-
-    /**
-     * The current direction of transformation.
-     */
-    @Nullable
-    private PickedAxis pickedAxis;
-
-    /**
-     * The difference between the previous point of transformation and new.
-     */
-    @Nullable
-    private Vector3f deltaVector;
-
-    /**
-     * The plane for calculation transforms.
-     */
-    @Nullable
-    private Node collisionPlane;
 
     /**
      * The node on which the camera is looking.
@@ -272,11 +244,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      * The flag of visibility selection.
      */
     private boolean showSelection;
-
-    /**
-     * The flag of existing active transformation.
-     */
-    private boolean activeTransform;
 
     /**
      * The flag of existing active editing.
@@ -320,7 +287,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         modelNode.attachChild(lightNode);
         modelNode.attachChild(audioNode);
 
-        createCollisionPlane();
         createToolElements();
         createManipulators();
         setShowSelection(true);
@@ -384,33 +350,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @NotNull
     protected Node getAudioNode() {
         return audioNode;
-    }
-
-    @Override
-    public void notifyTransformed(@NotNull final Spatial spatial) {
-        getFileEditor().notifyTransformed(spatial);
-    }
-
-    /**
-     * Create collision plane.
-     */
-    private void createCollisionPlane() {
-
-        final AssetManager assetManager = EDITOR.getAssetManager();
-
-        final Material material = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        final RenderState renderState = material.getAdditionalRenderState();
-        renderState.setFaceCullMode(RenderState.FaceCullMode.Off);
-        renderState.setWireframe(true);
-
-        final float size = 20000;
-
-        final Geometry geometry = new Geometry("plane", new Quad(size, size));
-        geometry.setMaterial(material);
-        geometry.setLocalTranslation(-size / 2, -size / 2, 0);
-
-        collisionPlane = new Node();
-        collisionPlane.attachChild(geometry);
     }
 
     /**
@@ -523,7 +462,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         moveTool.getChild("collision_move_z").setMaterial(greenMaterial);
         moveTool.getChild("collision_move_z").setCullHint(Spatial.CullHint.Always);
         moveTool.scale(0.1f);
-        moveTool.addControl(new MoveToolControl(this));
 
         rotateTool = (Node) assetManager.loadModel("graphics/models/manipulators/manipulators_rotate.j3o");
         rotateTool.getChild("rot_x").setMaterial(redMaterial);
@@ -536,7 +474,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         rotateTool.getChild("collision_rot_z").setMaterial(greenMaterial);
         rotateTool.getChild("collision_rot_z").setCullHint(Spatial.CullHint.Always);
         rotateTool.scale(0.1f);
-        rotateTool.addControl(new RotationToolControl(this));
 
         scaleTool = (Node) assetManager.loadModel("graphics/models/manipulators/manipulators_scale.j3o");
         scaleTool.getChild("scale_x").setMaterial(redMaterial);
@@ -549,7 +486,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         scaleTool.getChild("collision_scale_z").setMaterial(greenMaterial);
         scaleTool.getChild("collision_scale_z").setCullHint(Spatial.CullHint.Always);
         scaleTool.scale(0.1f);
-        scaleTool.addControl(new ScaleToolControl(this));
     }
 
     /**
@@ -589,47 +525,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @FromAnyThread
     public TransformType getTransformType() {
         return transformType;
-    }
-
-    @Override
-    @Nullable
-    public Transform getTransformCenter() {
-        return transformCenter;
-    }
-
-    @Override
-    public void setPickedAxis(@NotNull final PickedAxis axis) {
-        this.pickedAxis = axis;
-    }
-
-    @NotNull
-    @Override
-    public PickedAxis getPickedAxis() {
-        return notNull(pickedAxis);
-    }
-
-    @Nullable
-    @Override
-    public Node getCollisionPlane() {
-        if (collisionPlane == null) throw new RuntimeException("collisionPlane is null");
-        return collisionPlane;
-    }
-
-    @Override
-    public void setDeltaVector(@Nullable final Vector3f deltaVector) {
-        this.deltaVector = deltaVector;
-    }
-
-    @Nullable
-    @Override
-    public Vector3f getDeltaVector() {
-        return deltaVector;
-    }
-
-    @Override
-    @Nullable
-    public Spatial getToTransform() {
-        return toTransform;
     }
 
     /**
@@ -675,20 +570,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     }
 
     /**
-     * @param activeTransform true of we have active transformation.
-     */
-    private void setActiveTransform(final boolean activeTransform) {
-        this.activeTransform = activeTransform;
-    }
-
-    /**
-     * @return true of we have active transformation.
-     */
-    private boolean isActiveTransform() {
-        return activeTransform;
-    }
-
-    /**
      * @return true if we have active editing.
      */
     private boolean isActiveEditing() {
@@ -706,57 +587,46 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     public void update(final float tpf) {
         super.update(tpf);
 
-        updateTransformTools();
-        updateUserSelections();
         updateEditorCamera(tpf);
         updateLightNodes();
         updateAudioNodes();
-
-        transformToolNode.detachAllChildren();
-
-        if (transformType == TransformType.MOVE_TOOL) {
-            transformToolNode.attachChild(getMoveTool());
-        } else if (transformType == TransformType.ROTATE_TOOL) {
-            transformToolNode.attachChild(getRotateTool());
-        } else if (transformType == TransformType.SCALE_TOOL) {
-            transformToolNode.attachChild(getScaleTool());
+        if (drag != null) {
+            drag.update(EDITOR.getInputManager().getCursorPosition(), isControlDown() ? snapping.toggle() : snapping);
         }
-
-        final Node toolNode = getToolNode();
-
-        if (selected.isEmpty()) {
-            toolNode.detachChild(transformToolNode);
-        } else if (!isEditingMode()) {
-            toolNode.attachChild(transformToolNode);
-        }
-
+        updateUserSelections();
+        updateHandles();
         if (isEditingMode()) {
             updateEditingNodes();
             updateEditing();
         }
     }
-    private void updateTransformTools() {
-        final Node transformToolNode = getTransformToolNode();
-        final Transform selectionCenter = getTransformCenter();
-        final TransformType transformType = getTransformType();
 
-        // Transform Selected Objects!
-        if (isActiveTransform() && selectionCenter != null) {
-            if (transformType == TransformType.MOVE_TOOL) {
-                final TransformControl control = getMoveTool().getControl(TransformControl.class);
-                transformToolNode.detachAllChildren();
-                control.processTransform();
-            } else if (transformType == TransformType.ROTATE_TOOL) {
-                final TransformControl control = getRotateTool().getControl(TransformControl.class);
-                transformToolNode.detachAllChildren();
-                control.processTransform();
-            } else if (transformType == TransformType.SCALE_TOOL) {
-                final TransformControl control = getScaleTool().getControl(TransformControl.class);
-                transformToolNode.detachAllChildren();
-                control.processTransform();
-            }
+    private void updateHandles() {
+        if (targets.isEmpty() || isEditingMode() || transformType == TransformType.NONE) {
+            transformToolNode.removeFromParent();
+            return;
         }
+        Node tool = switch (transformType) {
+            case MOVE_TOOL -> getMoveTool();
+            case ROTATE_TOOL -> getRotateTool();
+            case SCALE_TOOL -> getScaleTool();
+            default -> throw new IllegalStateException("Unknown tool");
+        };
+        if (tool.getParent() != transformToolNode) {
+            transformToolNode.detachAllChildren();
+            transformToolNode.attachChild(tool);
+        }
+        if (transformToolNode.getParent() == null) toolNode.attachChild(transformToolNode);
+        pivot.set(0, 0, 0);
+        for (Spatial target : targets) pivot.addLocal(target.getWorldTranslation());
+        handlePose.setTranslation(pivot.divideLocal(targets.size()));
+        handlePose.setRotation(localAxes || transformType == TransformType.SCALE_TOOL
+                ? targets.getFirst().getWorldRotation() : Quaternion.IDENTITY);
+        updateTransformNode(handlePose);
     }
+
+    public void setSnapping(SnapSettings settings) { snapping = settings; }
+    public void setLocalAxes(boolean local) { localAxes = local; }
 
     private void updateEditorCamera(final float tpf) {
         final EditorCamera editorCamera = getEditorCamera();
@@ -802,7 +672,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
                 spatial = ((EditorAudioNode) spatial).getModel();
             }
             if (spatial != null) {
-                state.updateTransformNode(spatial.getWorldTransform());
                 shape.setLocalTranslation(spatial.getWorldTranslation());
                 shape.setLocalRotation(spatial.getWorldRotation());
                 shape.setLocalScale(spatial.getWorldScale());
@@ -922,6 +791,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @JMEThread
     private void updateSelectionImpl(@NotNull final Array<Spatial> spatials) {
+        cancelDrag();
 
         final Array<Spatial> selected = getSelected();
 
@@ -940,43 +810,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
             }
         }
 
-        updateToTransform();
-    }
-
-    /**
-     * Update transformation.
-     */
-    private void updateToTransform() {
-        setToTransform(getSelected().first());
-    }
-
-    /**
-     * @return the original transformation.
-     */
-    @Nullable
-    private Transform getOriginalTransform() {
-        return originalTransform;
-    }
-
-    /**
-     * @param originalTransform the original transformation.
-     */
-    private void setOriginalTransform(@Nullable final Transform originalTransform) {
-        this.originalTransform = originalTransform;
-    }
-
-    /**
-     * Update the transformation's center.
-     */
-    @JMEThread
-    private void updateTransformCenter() {
-
-        final Spatial toTransform = getToTransform();
-        final Transform transform = toTransform == null ? null : toTransform.getLocalTransform().clone();
-        final Transform originalTransform = transform == null ? null : transform.clone();
-
-        setTransformCenter(transform);
-        setOriginalTransform(originalTransform);
+        targets = TransformBatch.roots(spatials.stream().toList());
     }
 
     /**
@@ -1014,8 +848,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @JMEThread
     private void removeFromSelection(@NotNull final Spatial spatial) {
-        setTransformCenter(null);
-        setToTransform(null);
 
         final ObjectDictionary<Spatial, Spatial> selectionShape = getSelectionShape();
         final Spatial shape = selectionShape.remove(spatial);
@@ -1178,7 +1010,9 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
             return;
         }
 
-        EXECUTOR_MANAGER.addFXTask(() -> notifySelected(findToSelect(this, geometry)));
+        var hit = findToSelect(this, geometry);
+        boolean toggle = isControlDown() || isShiftDown();
+        EXECUTOR_MANAGER.addFXTask(() -> getFileEditor().selectFromViewport(hit, toggle));
     }
 
     /**
@@ -1315,80 +1149,47 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @JMEThread
     private void endTransform() {
-        if (!isActiveTransform()) return;
-
-        final Transform originalTransform = getOriginalTransform();
-        final Spatial toTransform = getToTransform();
-        final Spatial currentModel = getCurrentModel();
-
-        if (currentModel == null) {
-            LOGGER.warning(this, "not found current model for finishing transform...");
-            return;
-        } else if (originalTransform == null || toTransform == null) {
-            LOGGER.warning(this, "not found originalTransform or toTransform");
-            return;
-        }
-
-        final Transform oldValue = originalTransform.clone();
-        final Transform newValue = toTransform.getLocalTransform().clone();
-
-        final ModelPropertyOperation<Spatial, Transform> operation = new ModelPropertyOperation<>(toTransform, "transform", newValue, oldValue);
-        operation.setApplyHandler(Spatial::setLocalTransform);
-
-        final T fileEditor = getFileEditor();
-        fileEditor.execute(operation);
-
-        setPickedAxis(PickedAxis.NONE);
-        setActiveTransform(false);
-        setDeltaVector(null);
-        updateTransformCenter();
+        if (drag == null) return;
+        var batch = drag.batch();
+        drag = null;
+        getFileEditor().commitTransform(batch);
     }
 
-    /**
-     * Start transformation.
-     */
+    public void cancelDrag() {
+        if (drag == null) return;
+        drag.batch().apply(false);
+        drag = null;
+    }
+
+    @Override
+    public void cleanup() {
+        cancelDrag();
+        super.cleanup();
+    }
+
     @JMEThread
-    private boolean startTransform() {
-        updateTransformCenter();
-
-        final Camera camera = EDITOR.getCamera();
-        final InputManager inputManager = EDITOR.getInputManager();
-        final Vector2f cursorPosition = inputManager.getCursorPosition();
-
-        final CollisionResults collisionResults = new CollisionResults();
-
-        final Vector3f position = camera.getWorldCoordinates(cursorPosition, 0f);
-        final Vector3f direction = camera.getWorldCoordinates(cursorPosition, 1f);
-        direction.subtractLocal(position).normalizeLocal();
-
-        final Ray ray = new Ray();
-        ray.setOrigin(position);
-        ray.setDirection(direction);
-
-        final Node transformToolNode = getTransformToolNode();
-        transformToolNode.collideWith(ray, collisionResults);
-
-        if (collisionResults.size() < 1) return false;
-
-        final CollisionResult collisionResult = collisionResults.getClosestCollision();
-        final TransformType transformType = getTransformType();
-
-        if (transformType == TransformType.MOVE_TOOL) {
-            final Node moveTool = getMoveTool();
-            final TransformControl control = moveTool.getControl(TransformControl.class);
-            control.setCollisionPlane(collisionResult);
-        } else if (transformType == TransformType.ROTATE_TOOL) {
-            final Node rotateTool = getRotateTool();
-            final TransformControl control = rotateTool.getControl(TransformControl.class);
-            control.setCollisionPlane(collisionResult);
-        } else if (transformType == TransformType.SCALE_TOOL) {
-            final Node scaleTool = getScaleTool();
-            final TransformControl control = scaleTool.getControl(TransformControl.class);
-            control.setCollisionPlane(collisionResult);
+    private void startTransform() {
+        if (targets.isEmpty() || drag != null || transformToolNode.getParent() == null) return;
+        Camera camera = EDITOR.getCamera();
+        Vector2f cursor = EDITOR.getInputManager().getCursorPosition();
+        var origin = camera.getWorldCoordinates(cursor, 0);
+        var direction = camera.getWorldCoordinates(cursor, 1).subtractLocal(origin).normalizeLocal();
+        var hits = new CollisionResults();
+        transformToolNode.collideWith(new Ray(origin, direction), hits);
+        for (var hit : hits) {
+            var axis = GizmoDrag.hitAxis(hit.getGeometry().getName());
+            if (axis == null) continue;
+            drag = new GizmoDrag(new TransformBatch(targets), transformType, axis, handlePose.getRotation(), camera, cursor);
+            return;
         }
+    }
 
-        setActiveTransform(true);
-        return true;
+    /** Numeric edits share the same gesture, pivot, validation and history as the viewport. */
+    public TransformBatch transform(Consumer<TransformBatch> action) {
+        cancelDrag();
+        var batch = new TransformBatch(targets);
+        action.accept(batch);
+        return batch;
     }
 
     /**
@@ -1431,20 +1232,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         final Spatial editedModel = EditingUtils.getEditedModel(control);
         if (control == null || editedModel == null || !control.isStartedEditing()) return;
         control.updateEditing(cursorNode.getLocalTranslation());
-    }
-
-    /**
-     * @param toTransform the object to transform.
-     */
-    private void setToTransform(@Nullable final Spatial toTransform) {
-        this.toTransform = toTransform;
-    }
-
-    /**
-     * @param transformCenter the center of transformation.
-     */
-    private void setTransformCenter(@Nullable final Transform transformCenter) {
-        this.transformCenter = transformCenter;
     }
 
     /**
@@ -1585,9 +1372,9 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
     @JMEThread
     public void frame(boolean selectionOnly) {
-        Spatial spatial = selectionOnly && !selected.isEmpty() ? selected.first() : getCurrentModel();
-        if (spatial == null) return;
-        BoundingVolume bounds = spatial.getWorldBound();
+        if (getCurrentModel() == null) return;
+        BoundingVolume bounds = selectionOnly && !targets.isEmpty()
+                ? TransformBatch.bounds(targets) : getCurrentModel().getWorldBound();
         if (bounds == null) return;
         float distance = CameraFraming.distance(EDITOR.getCamera(), bounds);
         if (!Float.isFinite(distance) || !Vector3f.isValidVector(bounds.getCenter())) return;

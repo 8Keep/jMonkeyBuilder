@@ -2,10 +2,12 @@ package com.ss.editor.ui.component.editor.impl.scene;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.ModelKey;
+import com.jme3.scene.AssetLinkNode;
 import com.jme3.scene.Spatial;
 import com.ss.editor.FileExtensions;
 import com.ss.editor.Messages;
 import com.ss.editor.annotation.FXThread;
+import com.ss.editor.config.EditorConfig;
 import com.ss.editor.extension.property.EditableProperty;
 import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.extension.scene.SceneNode;
@@ -13,6 +15,9 @@ import com.ss.editor.extension.scene.app.state.EditableSceneAppState;
 import com.ss.editor.extension.scene.app.state.SceneAppState;
 import com.ss.editor.extension.scene.filter.EditableSceneFilter;
 import com.ss.editor.extension.scene.filter.SceneFilter;
+import com.ss.editor.file.ProjectPaths;
+import com.ss.editor.model.scene.HierarchyEdit;
+import com.ss.editor.model.scene.Prefabs;
 import com.ss.editor.model.undo.editor.SceneChangeConsumer;
 import com.ss.editor.state.editor.impl.scene.SceneEditorAppState;
 import com.ss.editor.ui.Icons;
@@ -28,10 +33,13 @@ import com.ss.editor.ui.controller.model.property.ModelPropertyEditor;
 import com.ss.editor.ui.controller.model.tree.ModelNodeTree;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.util.DynamicIconSupport;
+import com.ss.editor.util.EditorUtil;
 import com.ss.editor.util.LayerVisibility;
 import com.ss.editor.util.MaterialUtils;
 import com.ss.rlib.ui.util.FXUtils;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -511,6 +519,53 @@ public class SceneFileEditor extends
         }
 
         super.updateSelection(spatial);
+    }
+
+    public void createPrefab(String name) {
+        var selection = selectedObjects();
+        Path root = EditorConfig.getInstance().getCurrentAsset();
+        editHierarchy(() -> HierarchyEdit.replace(selection,
+                Prefabs.create(EDITOR.getAssetManager(), root, name.strip(), selection)));
+    }
+
+    public void insertPrefab(Path source) {
+        Path root = EditorConfig.getInstance().getCurrentAsset();
+        editHierarchy(() -> {
+            if (ProjectPaths.existingFile(root, source) == null || !source.toString().endsWith(".j3o")) {
+                throw new IOException("Choose a j3o model inside this project.");
+            }
+            var key = new ModelKey(EditorUtil.toAssetPath(root.relativize(source)));
+            var instance = Prefabs.instantiate(EDITOR.getAssetManager(), key);
+            var target = getEditorAppState().capturePose().center();
+            var model = getCurrentModel();
+            instance.setLocalTranslation(model.worldToLocal(target, null));
+            SceneLayer.setLayer(EditorUtil.getDefaultLayer(this), instance);
+            return HierarchyEdit.insert(model, instance);
+        });
+    }
+
+    public AssetLinkNode selectedPrefab() {
+        var objects = selectedObjects();
+        return objects.size() == 1 && objects.getFirst() instanceof AssetLinkNode link
+                && link.getAssetLoaderKeys().size() == 1 ? link : null;
+    }
+
+    public void unpackPrefab() {
+        var link = selectedPrefab();
+        if (link != null) editHierarchy(() -> HierarchyEdit.replace(List.of(link), Prefabs.unpack(link)));
+    }
+
+    public void refreshPrefabs() {
+        var model = getCurrentModel();
+        try {
+            EXECUTOR_MANAGER.onRenderThread(() -> {
+                Prefabs.refresh(EDITOR.getAssetManager(), model);
+                return null;
+            });
+            refreshTree();
+        } catch (IOException error) {
+            EditorUtil.handleException(LOGGER, this, error);
+        }
     }
 
     @Override

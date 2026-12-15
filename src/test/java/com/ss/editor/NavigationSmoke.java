@@ -121,6 +121,7 @@ final class NavigationSmoke {
                     if (pick == null) verifyPick(editor);
                     if (!pick.isDone()) return false;
                     pick.join();
+                    SceneWorkflowSmoke.run(editor, this::fire);
                 }
                 fire("Command palette");
             }

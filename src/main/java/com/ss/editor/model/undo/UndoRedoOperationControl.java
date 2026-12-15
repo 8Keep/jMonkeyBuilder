@@ -18,6 +18,11 @@ public final class UndoRedoOperationControl {
         });
     }
 
+    /** A gesture has already applied its final pose on the render thread. */
+    public void recordApplied(EditorOperation operation) {
+        update(() -> history.record(operation));
+    }
+
     public void undo() {
         update(() -> history.undo(operation -> operation.undo(editor)));
     }

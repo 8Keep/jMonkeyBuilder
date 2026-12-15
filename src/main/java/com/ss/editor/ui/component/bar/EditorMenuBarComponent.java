@@ -3,14 +3,17 @@ package com.ss.editor.ui.component.bar;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
+import com.ss.editor.control.transform.TransformBatch;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.manager.ResourceManager;
 import com.ss.editor.manager.WorkspaceManager;
+import com.ss.editor.model.scene.Prefabs;
 import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.component.bar.action.*;
 import com.ss.editor.ui.component.editor.FileEditor;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
+import com.ss.editor.ui.component.editor.impl.scene.SceneFileEditor;
 import com.ss.editor.ui.css.CSSIds;
 import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent;
@@ -72,10 +75,14 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 register(new OpenSettingsAction(), () -> true));
         var help = new Menu(Messages.EDITOR_MENU_HELP);
         help.getItems().add(register(new AboutAction(), () -> true));
-        getMenus().addAll(file, navigate, view, help);
+        getMenus().addAll(file, sceneMenu(), navigate, view, help);
         getMenus().forEach(menu -> menu.setOnShowing(event -> refreshEnabled()));
         InvalidationListener dirty = observable -> refreshEnabled();
         area.getSelectionModel().selectedItemProperty().addListener((property, before, after) -> {
+            if (before != null && before.getUserData() instanceof AbstractSceneFileEditor<?, ?, ?, ?> oldScene) {
+                oldScene.hierarchySelection().removeListener(dirty);
+            }
+            if (hasScene()) sceneEditor().hierarchySelection().addListener(dirty);
             if (before != null) ((FileEditor) before.getUserData()).dirtyProperty().removeListener(dirty);
             if (after != null) area.getCurrentEditor().dirtyProperty().addListener(dirty);
             refreshEnabled();
@@ -99,7 +106,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
 
     private MenuItem action(String label, String shortcut, Runnable handler, BooleanSupplier enabled) {
         var item = new MenuItem(label);
-        item.setAccelerator(KeyCombination.valueOf(shortcut));
+        if (shortcut != null) item.setAccelerator(KeyCombination.valueOf(shortcut));
         item.setOnAction(event -> {
             if (enabled.getAsBoolean()) handler.run();
         });
@@ -113,6 +120,44 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
 
     private void refreshEnabled() {
         commands.forEach(command -> command.item().setDisable(!command.enabled().getAsBoolean()));
+    }
+
+    private SceneFileEditor level() {
+        return area.getCurrentEditor() instanceof SceneFileEditor level ? level : null;
+    }
+
+    private boolean hasObjects() {
+        return hasScene() && !sceneEditor().selectedObjects().isEmpty();
+    }
+
+    private Menu sceneMenu() {
+        var menu = new Menu("Scene");
+        BooleanSupplier levelOpen = () -> level() != null;
+        BooleanSupplier linked = () -> level() != null && level().selectedPrefab() != null;
+        menu.getItems().addAll(
+                action("Duplicate selection", "Shortcut+D", () -> sceneEditor().duplicateSelection(), this::hasObjects),
+                action("Delete selection", null, () -> sceneEditor().deleteSelection(), this::hasObjects),
+                new SeparatorMenuItem(),
+                action("Transform selection…", "Shortcut+M", () -> SceneDialogs.transform(sceneEditor()), this::hasObjects),
+                action("Reset local transforms", null, () -> sceneEditor().transform(TransformBatch::reset), this::hasObjects),
+                action("Align selection to grid", "Shortcut+Shift+G", () -> {
+                    float step = sceneEditor().snapping().move();
+                    sceneEditor().transform(batch -> batch.align(step));
+                }, this::hasObjects),
+                action("Toggle snapping", "Shortcut+G", () -> sceneEditor().setSnapping(sceneEditor().snapping().toggle()), this::hasScene),
+                action("Snap increments…", null, () -> SceneDialogs.snapping(sceneEditor()), this::hasScene),
+                action("Toggle local axes", null, () -> sceneEditor().setLocalAxes(!sceneEditor().localAxes()), this::hasScene),
+                new SeparatorMenuItem(),
+                action("Create linked prefab…", "Shortcut+Shift+E", () -> SceneDialogs.createPrefab(level()),
+                        () -> level() != null && hasObjects()),
+                action("Insert prefab…", "Shortcut+I", () -> SceneDialogs.insertPrefab(level()), levelOpen),
+                action("Open prefab source", null, () -> {
+                    var key = Prefabs.source(level().selectedPrefab());
+                    area.open(EditorConfig.getInstance().getCurrentAsset().resolve(key.getName()));
+                }, linked),
+                action("Refresh prefab instances", "Shortcut+F5", () -> level().refreshPrefabs(), levelOpen),
+                action("Unpack prefab", null, () -> level().unpackPrefab(), linked));
+        return menu;
     }
 
     private Menu bookmarks() {

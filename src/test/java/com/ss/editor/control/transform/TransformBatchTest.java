@@ -1,0 +1,97 @@
+package com.ss.editor.control.transform;
+
+import com.jme3.math.FastMath;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Vector2f;
+import com.jme3.math.Vector3f;
+import com.jme3.renderer.Camera;
+import com.jme3.scene.Node;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static com.ss.editor.control.transform.SceneEditorControl.TransformType.MOVE_TOOL;
+import static com.ss.editor.control.transform.TransformBatch.Axis;
+import static org.junit.jupiter.api.Assertions.*;
+
+class TransformBatchTest {
+    private static void near(Vector3f expected, Vector3f actual) {
+        assertEquals(0, actual.distance(expected), .0001, () -> expected + " vs " + actual);
+    }
+
+    @Test void translatedOnceThroughRotatedNonuniformParentAndUndoIsExact() {
+        var parent = new Node();
+        parent.rotate(0, FastMath.HALF_PI, 0);
+        parent.setLocalScale(2, 4, 3);
+        var a = new Node();
+        var b = new Node();
+        parent.attachChild(a);
+        a.attachChild(b);
+        a.setLocalTranslation(2, 1, -3);
+        var before = a.getLocalTransform().clone();
+        var world = b.getWorldTranslation().clone();
+        var batch = new TransformBatch(List.of(b, a, a));
+        assertEquals(List.of(a), batch.targets());
+        batch.translate(new Vector3f(2, 0, 0));
+        batch.translate(new Vector3f(3, 0, 0));
+        near(world.add(3, 0, 0), b.getWorldTranslation());
+        batch.apply(false);
+        assertEquals(before, a.getLocalTransform());
+        batch.apply(true);
+        near(world.add(3, 0, 0), b.getWorldTranslation());
+        batch.translate(Vector3f.ZERO);
+        assertFalse(batch.changed());
+    }
+
+    @Test void worldRotationAndUniformScaleUseTheCentroid() {
+        var a = new Node();
+        var b = new Node();
+        var parent = new Node();
+        parent.rotate(0, FastMath.HALF_PI, 0);
+        parent.attachChild(b);
+        b.setLocalTranslation(0, 0, 2);
+        var batch = new TransformBatch(List.of(a, b));
+        batch.rotate(Vector3f.UNIT_Z, 90);
+        near(new Vector3f(1, -1, 0), a.getWorldTranslation());
+        near(new Vector3f(1, 1, 0), b.getWorldTranslation());
+        near(Vector3f.UNIT_Y, b.getWorldRotation().mult(Vector3f.UNIT_Z));
+        batch.scale(null, 2);
+        near(new Vector3f(-1, 0, 0), a.getWorldTranslation());
+        near(new Vector3f(3, 0, 0), b.getWorldTranslation());
+        batch.scale(Axis.X, .5f);
+        near(new Vector3f(.5f, 1, 1), a.getLocalScale());
+        assertThrows(IllegalArgumentException.class, () -> batch.scale(null, 0));
+    }
+
+    @Test void invalidInputsCannotPartiallyChangeTheGroup() {
+        var a = new Node();
+        var b = new Node();
+        var singular = new Node();
+        singular.attachChild(b);
+        singular.setLocalScale(1, 0, 1);
+        var batch = new TransformBatch(List.of(a, b));
+        assertThrows(IllegalArgumentException.class, () -> batch.translate(Vector3f.UNIT_X));
+        near(Vector3f.ZERO, a.getLocalTranslation());
+        assertFalse(batch.changed());
+        assertThrows(IllegalArgumentException.class, () -> new SnapSettings(true, Float.NaN, 1, 1));
+    }
+
+    @Test void dragUsesViewportPixelsAndTogglingSnapDoesNotAccumulateError() {
+        var cam = new Camera(800, 600);
+        cam.setFrustumPerspective(60, 4f / 3, .1f, 100);
+        cam.setLocation(new Vector3f(0, 0, 10));
+        cam.lookAt(Vector3f.ZERO, Vector3f.UNIT_Y);
+        cam.update();
+        var item = new Node();
+        var batch = new TransformBatch(List.of(item));
+        var drag = new GizmoDrag(batch, MOVE_TOOL, Axis.X, Quaternion.IDENTITY, cam, new Vector2f(400, 300));
+        var snapped = SnapSettings.DEFAULT.toggle();
+        drag.update(new Vector2f(435, 300), snapped);
+        near(Vector3f.UNIT_X, item.getLocalTranslation());
+        drag.update(new Vector2f(435, 300), snapped.toggle());
+        assertEquals(.6736, item.getLocalTranslation().x, .001);
+        drag.update(new Vector2f(365, 300), snapped);
+        near(Vector3f.UNIT_X.negate(), item.getLocalTranslation());
+        assertEquals(-15, snapped.angle(-7.5f));
+        assertEquals(1.1, snapped.factor(1.12f), .0001);
+    }
+}

@@ -256,7 +256,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     @Override
     protected void writeFile(Path file) throws IOException {
         final Material currentMaterial = getCurrentMaterial();
-        String content = EXECUTOR_MANAGER.captureForSave(() -> MaterialSerializer.serializeToString(currentMaterial));
+        String content = EXECUTOR_MANAGER.onRenderThread(() -> MaterialSerializer.serializeToString(currentMaterial));
 
         Files.writeString(file, content);
     }

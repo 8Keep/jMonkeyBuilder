@@ -1,8 +1,5 @@
 package com.ss.editor.ui.controller.tree;
 
-import static com.ss.editor.ui.controller.tree.node.ModelNodeFactory.createFor;
-import static com.ss.editor.ui.util.UIUtils.findItemForValue;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.manager.ExecutorManager;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
@@ -10,13 +7,16 @@ import com.ss.editor.ui.controller.tree.node.ModelNode;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
+import java.util.function.Consumer;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
+import static com.ss.editor.ui.controller.tree.node.ModelNodeFactory.createFor;
+import static com.ss.editor.ui.util.UIUtils.findItemForValue;
+import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The implementation of {@link TreeView} to present some structure.
@@ -74,7 +74,10 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         treeView.prefWidthProperty().bind(widthProperty());
 
         final MultipleSelectionModel<TreeItem<ModelNode<?>>> selectionModel = treeView.getSelectionModel();
-        selectionModel.selectedItemProperty().addListener((observable, oldValue, newValue) -> processSelect(newValue));
+        selectionModel.getSelectedItems().addListener((javafx.collections.ListChangeListener<TreeItem<ModelNode<?>>>) change -> {
+            var items = change.getList();
+            processSelect(items.isEmpty() ? null : items.getLast());
+        });
 
         FXUtils.addToPane(treeView, this);
     }
@@ -477,24 +480,30 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
      */
     @FXThread
     public void select(@Nullable final Object object) {
+        select(object, false);
+    }
 
-        final TreeView<ModelNode<?>> treeView = getTreeView();
-        final MultipleSelectionModel<TreeItem<ModelNode<?>>> selectionModel = treeView.getSelectionModel();
-
+    public void select(@Nullable Object object, boolean toggle) {
+        var tree = getTreeView();
+        var selection = tree.getSelectionModel();
         if (object == null) {
-            selectionModel.select(null);
+            selection.clearSelection();
             return;
         }
-
-        final ModelNode<Object> modelNode = createFor(object);
-        final TreeItem<ModelNode<?>> treeItem = findItemForValue(treeView, modelNode);
-
-        if (treeItem == null) {
-            selectionModel.select(null);
+        var item = findItemForValue(tree, createFor(object));
+        if (item == null) {
+            if (!toggle) selection.clearSelection();
             return;
         }
-
-        selectionModel.select(treeItem);
+        for (var ancestor = item.getParent(); ancestor != null; ancestor = ancestor.getParent()) {
+            ancestor.setExpanded(true);
+        }
+        int row = tree.getRow(item);
+        if (row < 0) return;
+        if (!toggle) selection.clearAndSelect(row);
+        else if (selection.isSelected(row)) selection.clearSelection(row);
+        else selection.select(row);
+        tree.scrollTo(row);
     }
 
     /**

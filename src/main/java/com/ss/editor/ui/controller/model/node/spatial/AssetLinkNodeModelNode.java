@@ -24,6 +24,13 @@ public class AssetLinkNodeModelNode extends NodeModelNode<AssetLinkNode> {
         super(element, objectId);
     }
 
+    // Only the wrapper and model keys are serialized by AssetLinkNode.
+    @Override protected java.util.List<com.jme3.scene.Spatial> getSpatials() { return java.util.List.of(); }
+    @Override protected javafx.scene.control.Menu createCreationMenu(com.ss.editor.ui.controller.tree.AbstractNodeTree<?> tree) { return null; }
+    @Override protected javafx.scene.control.Menu createToolMenu(com.ss.editor.ui.controller.tree.AbstractNodeTree<?> tree) { return null; }
+    @Override public boolean canAccept(com.ss.editor.ui.controller.tree.node.ModelNode<?> child) { return false; }
+    @Override public boolean canAcceptExternal(javafx.scene.input.Dragboard board) { return false; }
+
     @Nullable
     @Override
     public Image getIcon() {

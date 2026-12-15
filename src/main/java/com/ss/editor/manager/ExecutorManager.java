@@ -58,12 +58,12 @@ public final class ExecutorManager {
     }
 
     /**
-     * Serialize live jME objects between frames, after earlier edits. The FX caller must know
+     * Use live jME objects between frames, after earlier edits. The FX caller must know
      * the result before marking a document clean or closing it. Only queueing times out.
      * Once export starts the staging file must remain alive until the writer has finished.
      */
-    public <T> T captureForSave(Callable<T> export) throws IOException {
-        if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Save must start on FX");
+    public <T> T onRenderThread(Callable<T> export) throws IOException {
+        if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Request must start on FX");
         var start = new CompletableFuture<Void>();
         var finished = start.orTimeout(10, TimeUnit.SECONDS).thenApply(ignored -> {
             try {
@@ -77,7 +77,7 @@ public final class ExecutorManager {
             return finished.join();
         } catch (CompletionException failure) {
             if (failure.getCause() instanceof IOException io) throw io;
-            throw new IOException("Could not capture the document on the render thread", failure.getCause());
+            throw new IOException("Render thread operation failed", failure.getCause());
         }
     }
 

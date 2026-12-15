@@ -1,5 +1,6 @@
 package com.ss.editor.ui.component.editor.state.impl;
 
+import com.ss.editor.control.transform.SnapSettings;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.ui.component.editor.impl.scene.AbstractSceneFileEditor;
 import java.util.HashMap;
@@ -17,6 +18,14 @@ public abstract class AbstractModelFileEditorState extends AbstractEditorState {
      */
     public static final long serialVersionUID = 3;
     private final Map<Integer, CameraPose> bookmarks = new HashMap<>();
+
+    private SnapSettings snapping = SnapSettings.DEFAULT;
+    private boolean localAxes;
+
+    public SnapSettings snapping() { return snapping == null ? SnapSettings.DEFAULT : snapping; }
+    public void setSnapping(SnapSettings settings) { snapping = settings; }
+    public boolean localAxes() { return localAxes; }
+    public void setLocalAxes(boolean localAxes) { this.localAxes = localAxes; }
 
     public synchronized void bookmark(int slot, CameraPose pose) {
         bookmarks.put(slot, pose);

@@ -22,10 +22,14 @@ import com.ss.editor.Messages;
 import com.ss.editor.annotation.FXThread;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.control.transform.SceneEditorControl.TransformType;
+import com.ss.editor.control.transform.SnapSettings;
+import com.ss.editor.control.transform.TransformBatch;
+import com.ss.editor.control.transform.TransformOperation;
 import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.editor.ModelEditingProvider;
+import com.ss.editor.model.scene.HierarchyEdit;
 import com.ss.editor.model.undo.EditorOperation;
 import com.ss.editor.model.undo.UndoRedoOperationControl;
 import com.ss.editor.model.undo.UndoableEditor;
@@ -67,9 +71,12 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
@@ -268,6 +275,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public AbstractSceneFileEditor() {
         this.editorAppState = createEditorAppState();
         this.operationControl = new UndoRedoOperationControl(this);
+        getPage().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) cancelTransform();
+        });
         this.statsAppState = new StatsAppState(statsContainer);
         addEditorState(editorAppState);
         addEditorState(statsAppState);
@@ -486,6 +496,8 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
         editorState = currentWorkspace.getEditorState(getEditFile(), defaultState());
         mainSplitContainer.updateFor(editorState);
+        setSnapping(editorState.snapping());
+        setLocalAxes(editorState.localAxes());
         gridButton.setSelected(editorState.isEnableGrid());
         statisticsButton.setSelected(editorState.isShowStatistics());
         selectionButton.setSelected(editorState.isEnableSelection());
@@ -555,6 +567,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
                 var objects = new java.util.ArrayList<SearchPalette.Result>();
                 var root = getCurrentModel();
                 root.breadthFirstTraversal(spatial -> {
+                    for (var n = spatial.getParent(); n != null && n != root; n = n.getParent()) {
+                        if (n instanceof AssetLinkNode) return;
+                    }
                     String name = java.util.Objects.toString(spatial.getName(), "(unnamed)");
                     var parent = spatial.getParent();
                     String detail = spatial == root || parent == null ? "Root" :
@@ -619,6 +634,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             scaleToolButton.setSelected(true);
             return true;
         } else if (keyCode == KeyCode.DELETE) {
+            if (modelNodeTree.getTreeView().getSelectionModel().getSelectedItems().size() > 1) {
+                deleteSelection();
+                return true;
+            }
 
             final ModelNodeTree modelNodeTree = getModelNodeTree();
             final ModelNode<?> selected = modelNodeTree.getSelected();
@@ -810,6 +829,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     @FXThread
     public void notifySelected(@Nullable Object object) {
+        selectFromViewport(object, false);
+    }
+
+    public void selectFromViewport(@Nullable Object object, boolean toggle) {
 
         if (object instanceof EditorLightNode) {
             object = ((EditorLightNode) object).getLight();
@@ -822,7 +845,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         setIgnoreCameraMove(true);
         try {
             final ModelNodeTree modelNodeTree = getModelNodeTree();
-            modelNodeTree.select(object);
+            modelNodeTree.select(object, toggle);
         } finally {
             setIgnoreCameraMove(false);
         }
@@ -905,16 +928,98 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     protected void updateSelection(@Nullable final Spatial spatial) {
 
-        final Array<Spatial> selection = ArrayFactory.newArray(Spatial.class);
-        if (spatial != null) selection.add(spatial);
-
-        final MA editorAppState = getEditorAppState();
+        Array<Spatial> selection = ArrayFactory.newArray(Spatial.class);
+        var items = hierarchySelection();
+        if (items.size() > 1) {
+            selectedObjects().forEach(selection::add);
+        } else if (spatial != null) {
+            selection.add(spatial);
+        }
+        selectionCount.setText(selection.size() > 1 ? selection.size() + " selected" : "");
         editorAppState.updateSelection(selection);
     }
 
-    /**
-     * @return the editor are panel.
-     */
+    /** Structural edits operate on the highest selected ancestor once. Never remove the document root. */
+    public javafx.collections.ObservableList<javafx.scene.control.TreeItem<ModelNode<?>>> hierarchySelection() {
+        return getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems();
+    }
+
+    public List<Spatial> selectedObjects() {
+        var items = hierarchySelection();
+        return TransformBatch.roots(items.stream().filter(java.util.Objects::nonNull).map(item -> item.getValue().getElement())
+                .filter(Spatial.class::isInstance).map(Spatial.class::cast)
+                .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s))
+                .toList());
+    }
+
+    public void selectObjects(List<Spatial> objects) {
+        if (objects.isEmpty()) notifySelected(null);
+        for (int i = 0; i < objects.size(); i++) selectFromViewport(objects.get(i), i > 0);
+    }
+
+    public void duplicateSelection() {
+        var selection = selectedObjects();
+        if (!selection.isEmpty()) editHierarchy(() -> HierarchyEdit.duplicate(selection));
+    }
+
+    public void deleteSelection() {
+        var selection = selectedObjects();
+        if (!selection.isEmpty()) editHierarchy(() -> HierarchyEdit.remove(selection));
+    }
+
+    protected final void editHierarchy(Callable<HierarchyEdit> plan) {
+        try {
+            execute(EXECUTOR_MANAGER.onRenderThread(() -> {
+                editorAppState.cancelDrag();
+                return plan.call();
+            }));
+        } catch (IOException | RuntimeException error) {
+            handleException(LOGGER, this, error);
+        }
+    }
+
+    public void transform(Consumer<TransformBatch> edit) {
+        try {
+            var batch = EXECUTOR_MANAGER.onRenderThread(() -> editorAppState.transform(edit));
+            commitTransform(batch);
+        } catch (IOException error) {
+            handleException(LOGGER, this, error);
+        }
+    }
+
+    public void commitTransform(TransformBatch batch) {
+        if (!batch.changed()) return;
+        operationControl.recordApplied(new TransformOperation(batch));
+        notifyTransformed(batch.targets().getFirst());
+    }
+
+    public void cancelTransform() {
+        EXECUTOR_MANAGER.addEditorThreadTask(editorAppState::cancelDrag);
+    }
+
+    private Label selectionCount;
+    private ToggleButton snapButton;
+    private ToggleButton localButton;
+    private SnapSettings snapping = SnapSettings.DEFAULT;
+    private boolean localAxes;
+
+    public SnapSettings snapping() { return snapping; }
+    public boolean localAxes() { return localAxes; }
+
+    public void setSnapping(SnapSettings settings) {
+        snapping = settings;
+        editorAppState.setSnapping(settings);
+        snapButton.setSelected(settings.enabled());
+        if (editorState != null) editorState.setSnapping(settings);
+    }
+
+    public void setLocalAxes(boolean local) {
+        localAxes = local;
+        editorAppState.setLocalAxes(local);
+        localButton.setSelected(local);
+        if (editorState != null) editorState.setLocalAxes(local);
+    }
+
     @Override
     public ViewportPane viewport() {
         return editorAreaPane;
@@ -923,7 +1028,8 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     @Override
     protected void writeFile(Path file) throws IOException {
         var model = getCurrentModel();
-        EXECUTOR_MANAGER.captureForSave(() -> {
+        EXECUTOR_MANAGER.onRenderThread(() -> {
+            editorAppState.cancelDrag();
             NodeUtils.visitGeometry(model, geometry -> saveIfNeedTextures(geometry.getMaterial()));
             try (var output = Files.newOutputStream(file)) {
                 LayerVisibility.export(model, output);
@@ -1071,6 +1177,14 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         FXUtils.addToPane(moveToolButton, container);
         FXUtils.addToPane(rotationToolButton, container);
         FXUtils.addToPane(scaleToolButton, container);
+        snapButton = new ToggleButton("Snap");
+        snapButton.setTooltip(new Tooltip("Snap drags to increments. Hold Ctrl to invert. Configure in Scene."));
+        snapButton.setOnAction(event -> setSnapping(snapping.toggle()));
+        localButton = new ToggleButton("Local");
+        localButton.setTooltip(new Tooltip("Use the first selected object's axes for translation and rotation"));
+        localButton.setOnAction(event -> setLocalAxes(localButton.isSelected()));
+        selectionCount = new Label();
+        container.getChildren().addAll(snapButton, localButton, selectionCount);
     }
 
     @Override
