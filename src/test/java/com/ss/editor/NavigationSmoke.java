@@ -1,6 +1,8 @@
 package com.ss.editor;
 
+import com.jme3.scene.Spatial;
 import com.ss.editor.manager.ExecutorManager;
+import com.ss.editor.model.scene.SceneSelection;
 import com.ss.editor.model.ViewportMetrics;
 import com.ss.editor.state.editor.impl.scene.AbstractSceneEditorAppState;
 import com.ss.editor.ui.component.bar.EditorMenuBarComponent;
@@ -9,6 +11,8 @@ import com.ss.editor.ui.navigation.SearchPalette;
 import com.ss.editor.ui.scene.EditorFXScene;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
@@ -22,13 +26,16 @@ final class NavigationSmoke {
     private final EditorMenuBarComponent bar;
     private final EditorFXScene scene;
     private final EditorViewport viewport;
-    private enum Phase { PICK, GIZMO, PLAY, COMMANDS, MONITOR, BOOKMARK, DISTRICT, SELECT, FRAME, CAPTURE, SHARED, OPEN }
+    private enum Phase { PICK, GIZMO, PLAY, COMMANDS, MONITOR, BOOKMARK, DISTRICT, BULK_SELECT, SELECT, FRAME, CAPTURE, SHARED, OPEN }
 
     private final boolean district = Boolean.getBoolean("editor.benchmark");
     private Phase phase = Phase.PICK;
     private long startReadbacks;
     private CompletableFuture<Void> pick;
     private int measured;
+    private List<Spatial> districtObjects;
+    private int selections;
+    private long nextReadback;
     private final GizmoSmoke gizmo = new GizmoSmoke();
     private final PlaySmoke play = new PlaySmoke();
     private final SharedViewSmoke shared = new SharedViewSmoke();
@@ -112,6 +119,28 @@ final class NavigationSmoke {
         return true;
     }
 
+    // Measure the synchronous FX work separately from scene traversal and eventual presentation.
+    // Give JavaFX and jME a chance to process each selection before repeating it on the expanded tree.
+    private boolean measureSelection(SceneFileEditor editor) {
+        if (viewport.getReadbackCount() < nextReadback) return false;
+        if (selections > 0) {
+            var selected = editor.selectedObjects();
+            if (selected.size() != districtObjects.size()
+                    || !new HashSet<>(selected).containsAll(districtObjects)) {
+                throw new AssertionError("District selection lost or substituted objects");
+            }
+            editor.selectObjects(List.of());
+            if (selections == 6) return true;
+        }
+        long start = System.nanoTime();
+        editor.selectObjects(districtObjects);
+        long elapsed = System.nanoTime() - start;
+        System.out.printf(java.util.Locale.ROOT, "District selection %d (%d objects) FX call %.2f ms%n",
+                ++selections, districtObjects.size(), elapsed / 1e6);
+        nextReadback = viewport.getReadbackCount() + 3;
+        return false;
+    }
+
     boolean advance(SceneFileEditor editor) throws IOException {
         switch (phase) {
             case PICK -> {
@@ -157,6 +186,14 @@ final class NavigationSmoke {
             }
             case DISTRICT -> {
                 if (!benchmark()) return false;
+                var root = editor.getCurrentModel();
+                districtObjects = ExecutorManager.getInstance().onRenderThread(() ->
+                        SceneSelection.matching(root, item -> true));
+                if (districtObjects.size() != 1026) throw new AssertionError("Incomplete district fixture");
+                phase = Phase.BULK_SELECT;
+            }
+            case BULK_SELECT -> {
+                if (!measureSelection(editor)) return false;
                 if (Boolean.getBoolean("editor.sharedTexture")) preview();
                 else findCube();
             }
