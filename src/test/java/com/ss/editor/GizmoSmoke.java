@@ -8,6 +8,7 @@ import java.io.IOException;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.image.ImageView;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -24,6 +25,7 @@ final class GizmoSmoke {
         if (viewport.getReadbackCount() < waitUntil) return false;
         var cube = editor.getCurrentModel().getChild("Cube");
         var position = ExecutorManager.getInstance().onRenderThread(() -> cube.getLocalTranslation().clone());
+        var center = new Point2D(view.getFitWidth() / 2, view.getFitHeight() / 2);
         switch (phase) {
             case 0 -> {
                 editor.setSnapping(new SnapSettings(true, .25f, 15, .1f));
@@ -31,7 +33,6 @@ final class GizmoSmoke {
             }
             case 1, 5 -> {
                 handle = greenHandle(view);
-                var center = new Point2D(view.getFitWidth() / 2, view.getFitHeight() / 2);
                 destination = handle.add(handle.subtract(center).normalize().multiply(46));
                 mouse(view, MouseEvent.MOUSE_MOVED, handle);
                 mouse(view, MouseEvent.MOUSE_PRESSED, handle);
@@ -54,8 +55,31 @@ final class GizmoSmoke {
                 if (phase == 9) {
                     editor.setSnapping(SnapSettings.DEFAULT);
                     System.out.println("Verified visible gizmo drag, snapping, Escape, release and undo");
-                    return true;
+                    tool(editor, view, KeyCode.Q, "none");
+                    editor.selectObjects(java.util.List.of());
+                    mouse(view, MouseEvent.MOUSE_PRESSED, center);
+                    mouse(view, MouseEvent.MOUSE_RELEASED, center);
                 }
+            }
+            case 10 -> {
+                if (!editor.selectedObjects().equals(java.util.List.of(cube))) throw new AssertionError("Left pick failed");
+                editor.selectObjects(java.util.List.of());
+                mouse(view, MouseEvent.MOUSE_PRESSED, center.add(55, 60));
+                mouse(view, MouseEvent.MOUSE_DRAGGED, center.subtract(55, 60));
+            }
+            case 11 -> {
+                if (!editor.viewport().lookup("#selection-marquee").isVisible()) throw new AssertionError("Missing marquee");
+                mouse(view, MouseEvent.MOUSE_RELEASED, center.subtract(55, 60));
+            }
+            case 12 -> {
+                if (!editor.selectedObjects().equals(java.util.List.of(cube))
+                        || editor.viewport().lookup("#selection-marquee").isVisible()) throw new AssertionError("Box pick");
+                tool(editor, view, KeyCode.W, "move_tool");
+                tool(editor, view, KeyCode.E, "rotate_tool");
+                tool(editor, view, KeyCode.R, "scale_tool");
+                tool(editor, view, KeyCode.W, "move_tool");
+                System.out.println("Verified left pick, marquee selection and Q/W/E/R tool keys");
+                return true;
             }
             case 8 -> {
                 if (!editor.isDirty() || position.z <= 0) throw new AssertionError("Drag did not commit");
@@ -66,6 +90,12 @@ final class GizmoSmoke {
         waitUntil = viewport.getReadbackCount() + 4;
         phase++;
         return false;
+    }
+
+    private static void tool(SceneFileEditor editor, ImageView view, KeyCode code, String id) {
+        view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+        var button = (ToggleButton) editor.getPage().lookup("#tool-" + id);
+        if (button == null || !button.isSelected()) throw new AssertionError("Tool shortcut " + code);
     }
 
     private static Point2D greenHandle(ImageView view) {

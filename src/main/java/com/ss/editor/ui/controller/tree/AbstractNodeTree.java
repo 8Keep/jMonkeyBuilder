@@ -7,7 +7,11 @@ import com.ss.editor.ui.controller.tree.node.ModelNode;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.rlib.ui.util.FXUtils;
 import com.ss.rlib.util.array.Array;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -519,12 +523,34 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         return item;
     }
 
+    private void collectMatches(TreeItem<ModelNode<?>> item, Set<Object> wanted, List<TreeItem<ModelNode<?>>> items) {
+        if (item == null || wanted.isEmpty()) return;
+        if (wanted.remove(item.getValue().getElement())) items.add(item);
+        int count = items.size();
+        for (var child : item.getChildren()) {
+            collectMatches(child, wanted, items);
+            if (wanted.isEmpty()) break;
+        }
+        if (items.size() != count) item.setExpanded(true);
+    }
+
     /** Expand all paths before computing row numbers. Expanding an earlier branch shifts later rows. */
     @FXThread
     public void selectAll(List<?> objects) {
         var tree = getTreeView();
         var selection = tree.getSelectionModel();
-        var items = objects.stream().map(this::reveal).filter(java.util.Objects::nonNull).toList();
+        if (objects.isEmpty()) {
+            selection.clearSelection();
+            return;
+        }
+        if (objects.size() == 1) {
+            select(objects.getFirst());
+            return;
+        }
+        Set<Object> wanted = Collections.newSetFromMap(new IdentityHashMap<>());
+        wanted.addAll(objects);
+        var items = new ArrayList<TreeItem<ModelNode<?>>>();
+        collectMatches(tree.getRoot(), wanted, items);
         int[] rows = items.stream().mapToInt(tree::getRow).filter(row -> row >= 0).toArray();
         selection.clearSelection();
         if (rows.length == 0) return;

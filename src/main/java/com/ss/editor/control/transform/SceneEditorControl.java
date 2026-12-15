@@ -11,7 +11,7 @@ public final class SceneEditorControl {
         MOVE_TOOL, ROTATE_TOOL, SCALE_TOOL, NONE;
 
         public static TransformType valueOf(int index) {
-            return index >= 0 && index < NONE.ordinal() ? values()[index] : MOVE_TOOL;
+            return index >= 0 && index < values().length ? values()[index] : MOVE_TOOL;
         }
     }
 }

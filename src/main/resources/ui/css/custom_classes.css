@@ -321,6 +321,20 @@
     -fx-text-fill: -var-font-focused-color;
 }
 
+#selection-marquee {
+    -fx-fill: rgba(80, 155, 240, 0.16);
+    -fx-stroke: #83c0ff;
+    -fx-stroke-width: 1px;
+}
+
+.selection-pointer {
+    -fx-fill: -var-font-color;
+}
+
+.toggle-button:selected .selection-pointer {
+    -fx-fill: -var-font-focused-color;
+}
+
 .file-editor-toolbar-label {
     -fx-min-height: 24px;
     -fx-pref-height: -fx-min-height;

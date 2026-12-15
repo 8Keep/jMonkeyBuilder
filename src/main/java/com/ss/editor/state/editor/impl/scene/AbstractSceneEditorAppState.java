@@ -10,9 +10,6 @@ import com.jme3.bounding.BoundingVolume;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.effect.ParticleEmitter;
-import com.jme3.input.InputManager;
-import com.jme3.input.KeyInput;
-import com.jme3.input.controls.KeyTrigger;
 import com.jme3.light.DirectionalLight;
 import com.jme3.light.Light;
 import com.jme3.light.PointLight;
@@ -41,6 +38,7 @@ import com.ss.editor.control.transform.SceneEditorControl.TransformType;
 import com.ss.editor.model.CameraFraming;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.EditorCamera;
+import com.ss.editor.model.scene.SceneSelection;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.scene.EditorAudioNode;
 import com.ss.editor.scene.EditorLightNode;
@@ -50,7 +48,6 @@ import com.ss.editor.util.EditingUtils;
 import com.ss.editor.util.EditorUtil;
 import com.ss.editor.util.GeomUtils;
 import com.ss.editor.util.NodeUtils;
-import com.ss.rlib.function.BooleanFloatConsumer;
 import com.ss.rlib.geom.util.AngleUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
@@ -59,7 +56,6 @@ import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
 import java.util.List;
 import java.util.function.Consumer;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -78,20 +74,8 @@ import static java.util.Objects.requireNonNull;
 public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEditor & ModelChangeConsumer, M extends Spatial>
         extends AdvancedAbstractEditorAppState<T> {
 
-    private static final String KEY_S = "SSEditor.sceneEditorState.S";
-    private static final String KEY_G = "SSEditor.sceneEditorState.G";
-    private static final String KEY_R = "SSEditor.sceneEditorState.R";
-    private static final String KEY_DEL = "SSEditor.sceneEditorState.Del";
-
     private static final float H_ROTATION = AngleUtils.degreeToRadians(45);
     private static final float V_ROTATION = AngleUtils.degreeToRadians(15);
-
-    static {
-        TRIGGERS.put(KEY_S, new KeyTrigger(KeyInput.KEY_S));
-        TRIGGERS.put(KEY_G, new KeyTrigger(KeyInput.KEY_G));
-        TRIGGERS.put(KEY_R, new KeyTrigger(KeyInput.KEY_R));
-        TRIGGERS.put(KEY_DEL, new KeyTrigger(KeyInput.KEY_DELETE));
-    }
 
     /**
      * The table with models to present lights on a scene.
@@ -198,6 +182,10 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     private Node moveTool, rotateTool, scaleTool;
 
     private GizmoDrag drag;
+    private Vector2f pressed;
+    private Vector2f pointer;
+    private boolean marquee;
+    private boolean invertSnap;
     private volatile SnapSettings snapping = SnapSettings.DEFAULT;
     private volatile boolean localAxes;
     private final Vector3f pivot = new Vector3f();
@@ -292,24 +280,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         setShowSelection(true);
         setShowGrid(true);
         setTransformType(TransformType.MOVE_TOOL);
-    }
-
-    @Override
-    protected void registerActionHandlers(@NotNull final ObjectDictionary<String, BooleanFloatConsumer> actionHandlers) {
-        super.registerActionHandlers(actionHandlers);
-
-        final T fileEditor = getFileEditor();
-
-        actionHandlers.put(KEY_S, (isPressed, tpf) -> fileEditor.handleKeyAction(KeyCode.S, isPressed, isControlDown(), isButtonMiddleDown()));
-        actionHandlers.put(KEY_G, (isPressed, tpf) -> fileEditor.handleKeyAction(KeyCode.G, isPressed, isControlDown(), isButtonMiddleDown()));
-        actionHandlers.put(KEY_R, (isPressed, tpf) -> fileEditor.handleKeyAction(KeyCode.R, isPressed, isControlDown(), isButtonMiddleDown()));
-        actionHandlers.put(KEY_DEL, (isPressed, tpf) -> fileEditor.handleKeyAction(KeyCode.DELETE, isPressed, isControlDown(), isButtonMiddleDown()));
-    }
-
-    @Override
-    protected void registerActionListener(@NotNull final InputManager inputManager) {
-        super.registerActionListener(inputManager);
-        inputManager.addListener(actionListener, KEY_S, KEY_G, KEY_R, KEY_DEL);
     }
 
     @Override
@@ -590,7 +560,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         updateEditorCamera(tpf);
         updateLightNodes();
         updateAudioNodes();
-        updateDrag();
+        updatePointer();
         updateUserSelections();
         updateHandles();
         if (isEditingMode()) {
@@ -951,21 +921,10 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @Override
     protected void onActionImpl(@NotNull final String name, final boolean isPressed, final float tpf) {
         super.onActionImpl(name, isPressed, tpf);
-        if (MOUSE_RIGHT_CLICK.equals(name)) {
-            if(isEditingMode()) {
-                if (isPressed) startEditing(getEditingInput(MouseButton.SECONDARY));
-                else finishEditing(getEditingInput(MouseButton.SECONDARY));
-            } else if(!isPressed) {
-                processSelect();
-            }
-        } else if (MOUSE_LEFT_CLICK.equals(name)) {
-            if(isEditingMode()) {
-                if (isPressed) startEditing(getEditingInput(MouseButton.PRIMARY));
-                else finishEditing(getEditingInput(MouseButton.PRIMARY));
-            } else {
-                if (isPressed) startTransform();
-                else endTransform();
-            }
+        if (isEditingMode() && (MOUSE_RIGHT_CLICK.equals(name) || MOUSE_LEFT_CLICK.equals(name))) {
+            var button = MOUSE_RIGHT_CLICK.equals(name) ? MouseButton.SECONDARY : MouseButton.PRIMARY;
+            if (isPressed) startEditing(getEditingInput(button));
+            else finishEditing(getEditingInput(button));
         }
     }
 
@@ -994,22 +953,11 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         return EditingInput.MOUSE_PRIMARY;
     }
 
-    /**
-     * Handling a click in the area of the editor.
-     */
     @JMEThread
-    private void processSelect() {
-        if (isEditingMode()) return;
-
-        final Geometry geometry = GeomUtils.getGeometryFromCursor(getModelNode());
-
-        if (geometry == null) {
-            EXECUTOR_MANAGER.addFXTask(() -> notifySelected(null));
-            return;
-        }
-
-        var hit = findToSelect(this, geometry);
-        boolean toggle = isControlDown() || isShiftDown();
+    private void pick(Vector2f cursor, boolean toggle) {
+        var geometry = SceneSelection.pick(getModelNode(), EDITOR.getCamera(), cursor);
+        var hit = geometry == null ? null : findToSelect(this, geometry);
+        if (hit == null && toggle) return;
         EXECUTOR_MANAGER.addFXTask(() -> getFileEditor().selectFromViewport(hit, toggle));
     }
 
@@ -1055,33 +1003,8 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @Nullable
     @JMEThread
-    public Geometry getGeometryByScreenPos(final float worldX, final float worldY) {
-
-        final Camera camera = EDITOR.getCamera();
-
-        final Vector2f cursor = new Vector2f(worldX, worldY);
-        final Vector3f click3d = camera.getWorldCoordinates(cursor, 0f);
-        final Vector3f dir = camera.getWorldCoordinates(cursor, 1f).subtractLocal(click3d).normalizeLocal();
-
-        final Ray ray = new Ray();
-        ray.setOrigin(click3d);
-        ray.setDirection(dir);
-
-        final CollisionResults results = new CollisionResults();
-
-        final M currentModel = requireNonNull(getCurrentModel());
-        currentModel.updateModelBound();
-        currentModel.collideWith(ray, results);
-
-        final CollisionResult closestCollision = results.getClosestCollision();
-        if (closestCollision == null) return null;
-
-        return closestCollision.getGeometry();
-    }
-
-    @JMEThread
-    private void notifySelected(@Nullable final Object object) {
-        getFileEditor().notifySelected(object);
+    public Geometry getGeometryByScreenPos(float x, float y) {
+        return SceneSelection.pick(requireNonNull(getCurrentModel()), EDITOR.getCamera(), new Vector2f(x, y));
     }
 
     /**
@@ -1142,33 +1065,71 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         setShowGrid(showGrid);
     }
 
-    /**
-     * Finish the transformation of the model.
-     */
+    /** Keep press and release coordinates in order even if they land in the same render frame. */
     @JMEThread
-    private void updateDrag() {
-        if (drag == null) return;
-        try {
-            drag.update(EDITOR.getInputManager().getCursorPosition(), isControlDown() ? snapping.toggle() : snapping);
-        } catch (IllegalArgumentException error) {
-            cancelDrag();
-            EditorUtil.handleException(LOGGER, this, error);
+    public void press(Vector2f point, boolean primary, boolean shift, boolean shortcut) {
+        if (isEditingMode() || currentModel == null) return;
+        cancelDrag();
+        pressed = pointer = point;
+        invertSnap = shortcut;
+        if (primary && !shift) startTransform(point);
+    }
+
+    @JMEThread
+    public void movePointer(Vector2f point, boolean shortcut) {
+        if (pressed == null) return;
+        pointer = point;
+        invertSnap = shortcut;
+    }
+
+    private void updatePointer() {
+        if (pointer == null) return;
+        var point = pointer;
+        pointer = null;
+        if (drag != null) {
+            try {
+                drag.update(point, invertSnap ? snapping.toggle() : snapping);
+            } catch (IllegalArgumentException error) {
+                cancelDrag();
+                EditorUtil.handleException(LOGGER, this, error);
+            }
+        } else if (marquee || pressed.distanceSquared(point) >= 16) {
+            marquee = true;
+            var box = SceneSelection.Rectangle.between(pressed, point);
+            EXECUTOR_MANAGER.addFXTask(() -> getFileEditor().viewport().showMarquee(box));
         }
     }
 
     @JMEThread
-    private void endTransform() {
-        // A release can arrive in the same input poll as the final pointer movement.
-        updateDrag();
-        if (drag == null) return;
-        var batch = drag.batch();
-        drag = null;
-        getFileEditor().commitTransform(batch);
+    public void release(Vector2f point, boolean primary, boolean shift, boolean shortcut) {
+        if (pressed == null) return;
+        movePointer(point, shortcut);
+        updatePointer();
+        if (pressed == null) return;
+        var start = pressed;
+        pressed = null;
+        if (drag != null) {
+            var batch = drag.batch();
+            drag = null;
+            getFileEditor().commitTransform(batch);
+        } else if (marquee) {
+            marquee = false;
+            var box = SceneSelection.Rectangle.between(start, point);
+            var hits = SceneSelection.inside(currentModel, EDITOR.getCamera(), box);
+            EXECUTOR_MANAGER.addFXTask(() -> {
+                getFileEditor().viewport().showMarquee(null);
+                getFileEditor().selectRegion(hits, shift, shortcut);
+            });
+        } else if (primary || start.distanceSquared(point) < 16) {
+            pick(point, shift || shortcut);
+        }
     }
 
     public void cancelDrag() {
-        if (drag == null) return;
-        drag.batch().apply(false);
+        if (drag != null) drag.batch().apply(false);
+        if (marquee) EXECUTOR_MANAGER.addFXTask(() -> getFileEditor().viewport().showMarquee(null));
+        marquee = false;
+        pressed = pointer = null;
         drag = null;
     }
 
@@ -1179,15 +1140,12 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     }
 
     @JMEThread
-    private void startTransform() {
+    private void startTransform(Vector2f cursor) {
         if (targets.isEmpty() || drag != null || isEditingMode() || transformType == TransformType.NONE
                 || transformToolNode.getParent() == null) return;
         Camera camera = EDITOR.getCamera();
-        Vector2f cursor = EDITOR.getInputManager().getCursorPosition();
-        var origin = camera.getWorldCoordinates(cursor, 0);
-        var direction = camera.getWorldCoordinates(cursor, 1).subtractLocal(origin).normalizeLocal();
         var hits = new CollisionResults();
-        transformToolNode.collideWith(new Ray(origin, direction), hits);
+        transformToolNode.collideWith(SceneSelection.ray(camera, cursor), hits);
         for (var hit : hits) {
             var axis = GizmoDrag.hitAxis(hit.getGeometry().getName());
             if (axis == null) continue;
@@ -1597,6 +1555,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @JMEThread
     private void changeEditingModeImpl(final boolean editingMode) {
+        cancelDrag();
         setEditingMode(editingMode);
 
         final Node cursorNode = getCursorNode();

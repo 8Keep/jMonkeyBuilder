@@ -9,6 +9,7 @@ import com.jme3.light.Light;
 import com.jme3.light.PointLight;
 import com.jme3.light.SpotLight;
 import com.jme3.material.Material;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.AssetLinkNode;
@@ -73,6 +74,8 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -82,15 +85,20 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
@@ -245,23 +253,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     @Nullable
     private ToggleButton statisticsButton;
 
-    /**
-     * The move tool toggle.
-     */
-    @Nullable
-    private ToggleButton moveToolButton;
-
-    /**
-     * The rotation tool toggle.
-     */
-    @Nullable
-    private ToggleButton rotationToolButton;
-
-    /**
-     * The scaling tool toggle.
-     */
-    @Nullable
-    private ToggleButton scaleToolButton;
+    private EnumMap<TransformType, ToggleButton> tools;
 
     /**
      * The flag of ignoring listeners.
@@ -505,23 +497,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
         final TransformType transformType = TransformType.valueOf(editorState.getTransformationType());
 
-        switch (transformType) {
-            case MOVE_TOOL: {
-                moveToolButton.setSelected(true);
-                break;
-            }
-            case ROTATE_TOOL: {
-                rotationToolButton.setSelected(true);
-                break;
-            }
-            case SCALE_TOOL: {
-                scaleToolButton.setSelected(true);
-                break;
-            }
-            default: {
-                break;
-            }
-        }
+        tools.get(transformType).setSelected(true);
 
         final MA editorAppState = getEditorAppState();
         final Vector3f cameraLocation = editorState.getCameraLocation();
@@ -602,11 +578,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     protected void processKeyReleased(@NotNull final KeyEvent event) {
-        if (event.getTarget() == JFX_APPLICATION.getScene().getViewportImage()) return;
-
-        final KeyCode code = event.getCode();
-
-        if (handleKeyActionImpl(code, false, event.isControlDown(), isButtonMiddleDown())) {
+        if (event.getTarget() instanceof TextInputControl || event.isAltDown() || event.isMetaDown()) return;
+        // The engine already handles Ctrl+Z/Y while the viewport owns focus.
+        if (event.isControlDown() && event.getTarget() == JFX_APPLICATION.getScene().getViewportImage()) return;
+        if (handleKeyActionImpl(event.getCode(), false, event.isControlDown(), isButtonMiddleDown())) {
             event.consume();
         }
     }
@@ -622,17 +597,21 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         } else if (isControlDown && keyCode == KeyCode.Y) {
             redo();
             return true;
-        } else if (keyCode == KeyCode.G && !isControlDown && !isButtonMiddleDown) {
-            final ToggleButton moveToolButton = getMoveToolButton();
-            moveToolButton.setSelected(true);
+        }
+        if (isControlDown || isButtonMiddleDown) return false;
+        TransformType tool = switch (keyCode) {
+            case Q -> TransformType.NONE;
+            case W, G -> TransformType.MOVE_TOOL;
+            case E -> TransformType.ROTATE_TOOL;
+            case R, S -> TransformType.SCALE_TOOL;
+            default -> null;
+        };
+        if (tool != null) {
+            tools.get(tool).setSelected(true);
             return true;
-        } else if (keyCode == KeyCode.R && !isControlDown && !isButtonMiddleDown) {
-            final ToggleButton rotationToolButton = getRotationToolButton();
-            rotationToolButton.setSelected(true);
-            return true;
-        } else if (keyCode == KeyCode.S && !isControlDown && !isButtonMiddleDown) {
-            final ToggleButton scaleToolButton = getScaleToolButton();
-            scaleToolButton.setSelected(true);
+        }
+        if (keyCode == KeyCode.F) {
+            frame(true);
             return true;
         } else if (keyCode == KeyCode.DELETE) {
             if (modelNodeTree.getTreeView().getSelectionModel().getSelectedItems().size() > 1) {
@@ -965,6 +944,19 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         }
     }
 
+    /** Shift adds to a marquee, Ctrl toggles membership. */
+    public void selectRegion(List<Spatial> hits, boolean add, boolean toggle) {
+        if (!add && !toggle) {
+            selectObjects(hits);
+            return;
+        }
+        var merged = new LinkedHashSet<>(selectedObjects());
+        for (Spatial hit : hits) {
+            if (!toggle || !merged.remove(hit)) merged.add(hit);
+        }
+        selectObjects(List.copyOf(merged));
+    }
+
     public void duplicateSelection() {
         var selection = selectedObjects();
         if (!selection.isEmpty()) editHierarchy(() -> HierarchyEdit.duplicate(selection));
@@ -1072,70 +1064,43 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         operationControl.markSaved();
     }
 
-    /**
-     * @return the scaling tool toggle.
-     */
-    @NotNull
-    private ToggleButton getScaleToolButton() {
-        return notNull(scaleToolButton);
+    private void addTool(HBox container, ToggleGroup group, TransformType type,
+                         javafx.scene.Node icon, String text) {
+        var button = new ToggleButton("", icon);
+        button.setId("tool-" + type.name().toLowerCase(java.util.Locale.ROOT));
+        button.setAccessibleText(text);
+        button.setTooltip(new Tooltip(text));
+        button.setToggleGroup(group);
+        button.setUserData(type);
+        button.getStyleClass().add(CSSClasses.FILE_EDITOR_TOOLBAR_BUTTON);
+        if (icon instanceof ImageView) DynamicIconSupport.addSupport(button);
+        container.getChildren().add(button);
+        tools.put(type, button);
     }
 
-    /**
-     * @return the move tool toggle.
-     */
-    @NotNull
-    private ToggleButton getMoveToolButton() {
-        return notNull(moveToolButton);
-    }
-
-    /**
-     * @return the rotation tool toggle.
-     */
-    @NotNull
-    private ToggleButton getRotationToolButton() {
-        return notNull(rotationToolButton);
-    }
-
-    /**
-     * Switch transformation mode.
-     */
-    private void updateTransformTool(@NotNull final TransformType transformType, @NotNull final Boolean newValue) {
-
-        final MA editorAppState = getEditorAppState();
-        final ToggleButton scaleToolButton = getScaleToolButton();
-        final ToggleButton moveToolButton = getMoveToolButton();
-        final ToggleButton rotationToolButton = getRotationToolButton();
-
-        if (newValue != Boolean.TRUE) {
-            if (editorAppState.getTransformType() == transformType) {
-                if (transformType == TransformType.MOVE_TOOL) {
-                    moveToolButton.setSelected(true);
-                } else if (transformType == TransformType.ROTATE_TOOL) {
-                    rotationToolButton.setSelected(true);
-                } else if (transformType == TransformType.SCALE_TOOL) {
-                    scaleToolButton.setSelected(true);
-                }
+    private void createTools(HBox container) {
+        tools = new EnumMap<>(TransformType.class);
+        var group = new ToggleGroup();
+        var pointer = new SVGPath();
+        pointer.setContent("M 1 1 L 14 9 L 8 10 L 5 16 Z");
+        pointer.getStyleClass().add("selection-pointer");
+        addTool(container, group, TransformType.NONE, pointer, "Select without handles (Q)");
+        addTool(container, group, TransformType.MOVE_TOOL, new ImageView(Icons.MOVE_16),
+                Messages.SCENE_FILE_EDITOR_ACTION_MOVE_TOOL + " (W)");
+        addTool(container, group, TransformType.ROTATE_TOOL, new ImageView(Icons.ROTATION_16),
+                Messages.SCENE_FILE_EDITOR_ACTION_ROTATION_TOOL + " (E)");
+        addTool(container, group, TransformType.SCALE_TOOL, new ImageView(Icons.SCALE_16),
+                Messages.SCENE_FILE_EDITOR_ACTION_SCALE_TOOL + " (R)");
+        tools.get(TransformType.MOVE_TOOL).setSelected(true);
+        group.selectedToggleProperty().addListener((property, before, after) -> {
+            if (after == null) {
+                group.selectToggle(before);
+                return;
             }
-            return;
-        }
-
-        final ES editorState = getEditorState();
-        editorAppState.setTransformType(transformType);
-
-        if (transformType == TransformType.MOVE_TOOL) {
-            rotationToolButton.setSelected(false);
-            scaleToolButton.setSelected(false);
-        } else if (transformType == TransformType.ROTATE_TOOL) {
-            moveToolButton.setSelected(false);
-            scaleToolButton.setSelected(false);
-        } else if (transformType == TransformType.SCALE_TOOL) {
-            rotationToolButton.setSelected(false);
-            moveToolButton.setSelected(false);
-        }
-
-        if (editorState != null) {
-            editorState.setTransformationType(transformType.ordinal());
-        }
+            var type = (TransformType) after.getUserData();
+            editorAppState.setTransformType(type);
+            if (editorState != null) editorState.setTransformationType(type.ordinal());
+        });
     }
 
     @Override
@@ -1164,37 +1129,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         statisticsButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeStatisticsVisible(newValue));
 
-        moveToolButton = new ToggleButton();
-        moveToolButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_MOVE_TOOL + " (G)"));
-        moveToolButton.setGraphic(new ImageView(Icons.MOVE_16));
-        moveToolButton.setSelected(true);
-        moveToolButton.selectedProperty().addListener((observable, oldValue, newValue) ->
-                updateTransformTool(TransformType.MOVE_TOOL, newValue));
-
-        rotationToolButton = new ToggleButton();
-        rotationToolButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_ROTATION_TOOL + " (R)"));
-        rotationToolButton.setGraphic(new ImageView(Icons.ROTATION_16));
-        rotationToolButton.selectedProperty().addListener((observable, oldValue, newValue) ->
-                updateTransformTool(TransformType.ROTATE_TOOL, newValue));
-
-        scaleToolButton = new ToggleButton();
-        scaleToolButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_SCALE_TOOL + " (S)"));
-        scaleToolButton.setGraphic(new ImageView(Icons.SCALE_16));
-        scaleToolButton.selectedProperty().addListener((observable, oldValue, newValue) ->
-                updateTransformTool(TransformType.SCALE_TOOL, newValue));
-
-        DynamicIconSupport.addSupport(selectionButton, gridButton, statisticsButton, moveToolButton, rotationToolButton,
-                scaleToolButton);
-
-        FXUtils.addClassesTo(selectionButton, gridButton, statisticsButton, moveToolButton, rotationToolButton,
-                scaleToolButton, CSSClasses.FILE_EDITOR_TOOLBAR_BUTTON);
-
-        FXUtils.addToPane(selectionButton, container);
-        FXUtils.addToPane(gridButton, container);
-        FXUtils.addToPane(statisticsButton, container);
-        FXUtils.addToPane(moveToolButton, container);
-        FXUtils.addToPane(rotationToolButton, container);
-        FXUtils.addToPane(scaleToolButton, container);
+        DynamicIconSupport.addSupport(selectionButton, gridButton, statisticsButton);
+        FXUtils.addClassesTo(selectionButton, gridButton, statisticsButton, CSSClasses.FILE_EDITOR_TOOLBAR_BUTTON);
+        container.getChildren().addAll(selectionButton, gridButton, statisticsButton);
+        createTools(container);
         snapButton = new ToggleButton("Snap");
         snapButton.setTooltip(new Tooltip("Snap drags to increments. Hold Ctrl to invert. Configure in Scene."));
         snapButton.setOnAction(event -> setSnapping(snapping.toggle()));
@@ -1206,11 +1144,30 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         container.getChildren().addAll(snapButton, localButton, selectionCount);
     }
 
+    private void handlePointer(MouseEvent event) {
+        var button = event.getButton();
+        if (button != MouseButton.PRIMARY && button != MouseButton.SECONDARY) return;
+        var position = editorAreaPane.toCameraPoint(event.getSceneX(), event.getSceneY());
+        var point = new Vector2f((float) position.getX(), (float) position.getY());
+        boolean primary = button == MouseButton.PRIMARY;
+        boolean shift = event.isShiftDown();
+        boolean shortcut = event.isShortcutDown();
+        var type = event.getEventType();
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            if (type == MouseEvent.MOUSE_PRESSED) editorAppState.press(point, primary, shift, shortcut);
+            else if (type == MouseEvent.MOUSE_DRAGGED) editorAppState.movePointer(point, shortcut);
+            else editorAppState.release(point, primary, shift, shortcut);
+        });
+    }
+
     @Override
     protected void createContent(@NotNull final StackPane root) {
         this.selectionNodeHandler = this::selectNodeFromTree;
 
         editorAreaPane = new ViewportPane();
+        editorAreaPane.addEventFilter(MouseEvent.MOUSE_PRESSED, this::handlePointer);
+        editorAreaPane.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::handlePointer);
+        editorAreaPane.addEventFilter(MouseEvent.MOUSE_RELEASED, this::handlePointer);
         editorAreaPane.setOnDragOver(this::dragOver);
         editorAreaPane.setOnDragDropped(this::dragDropped);
 
