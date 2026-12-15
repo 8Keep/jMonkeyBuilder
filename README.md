@@ -61,20 +61,21 @@ See the [engineering reviews and measurements](docs/editor-reviews.md) for the d
 
 ## Check the editor
 
-```sh
-./gradlew build
-./gradlew editorSmoke -PrequirePbo -PplaySmoke
-./gradlew editorSmoke -PsyncReadback
-```
-
-The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels, resize, picking, box selection, a snapped drag, cancellation, grouping, multi-object editing, viewport visibility, floor placement, prefab edits, queued edits, model and scene round trips, navigation, Save All, file conflicts, thumbnail reuse, shader highlighting and idle readbacks. It writes snapshots to `build/reports/editorSmoke.png` and `build/reports/scene.png`.
-
-For software rendering on Ubuntu CI, install Mesa with its EGL driver, Xvfb and Xauth.
+Use JDK 25. The editor and bridge unit tests run without a display.
 
 ```sh
-sudo apt-get install xvfb xauth libgtk-3-0t64 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri
-LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./gradlew editorSmoke -PprismOrder=sw -PrequirePbo
+./gradlew test bridgeTest
 ```
+
+The full suite also installs the editor, runs JavaFX and OpenGL workflows, launches a game in Play mode, restarts the editor and checks combined coverage. **Use a dedicated display.** One scenario moves the mouse and sends keyboard shortcuts. On Ubuntu with Xvfb and Mesa, run
+
+```sh
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./gradlew build allTests --continue
+```
+
+See the [testing guide](docs/testing.md) for setup, individual scenarios, rendering variants and coverage limits. Open `build/reports/tests/e2eTest/index.html` for results and `build/reports/editor/` for screenshots and logs.
+
+To run just the viewport and scene workflow from source on a graphical desktop, use `./gradlew editorSmoke -PrequirePbo -PplaySmoke`. It uses a disposable project under `build/tmp/editorSmoke` and writes snapshots under `build/reports`.
 
 ## Profile rendering
 
