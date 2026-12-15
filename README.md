@@ -4,7 +4,7 @@ A desktop asset editor for jMonkeyEngine. Open an asset folder to work with mode
 
 ## Run from source
 
-Use a JDK 25 installation and a graphical session with desktop OpenGL 3.2 or newer. Linux also needs GTK 3. The Gradle 9.5 wrapper selects jME 3.10.0-stable and JavaFX 25.0.5.1.
+Use a JDK 25 installation and a graphical session with desktop OpenGL 3.2 or newer. Linux also needs GTK 3, libGL, libEGL and the EGL driver for your graphics stack. The Gradle 9.5 wrapper selects jME 3.10.0-stable and JavaFX 25.0.5.1.
 
 ```sh
 git clone --recurse-submodules https://github.com/8Keep/jMonkeyBuilder.git
@@ -26,9 +26,10 @@ Use `./gradlew installDist` for a host-specific distribution in `build/install/j
 
 The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels in the composed scene, resizes the window, saves a material, opens and round-trips model and scene geometry, saves text and checks that a text tab stops viewport copies. It writes a snapshot to `build/reports/editorSmoke.png`.
 
-On a Linux CI machine with Mesa, Xvfb and Xauth installed, run the following.
+For software rendering on Ubuntu CI, install Mesa with its EGL driver, Xvfb and Xauth.
 
 ```sh
+sudo apt-get install xvfb xauth libgtk-3-0t64 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./gradlew editorSmoke -PprismOrder=sw -PrequirePbo
 ```
 
