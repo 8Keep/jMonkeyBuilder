@@ -124,10 +124,11 @@ tasks.register('reviewEditor', JavaExec) {
     def support = project(':support').layout.buildDirectory.dir('classes/java/main')
     def libraries = sourceSets.main.compileClasspath + sourceSets.main.runtimeClasspath
     inputs.files classes, support, libraries
-    outputs.file output
+    def xml = layout.buildDirectory.file('reports/spotbugs/editor.xml')
+    outputs.files output, xml
     doFirst {
         output.get().asFile.parentFile.mkdirs()
-        args '-textui', '-medium', '-effort:max', '-html', '-output', output.get().asFile,
+        args '-textui', '-medium', '-effort:max', "-xml:withMessages=${xml.get().asFile}", "-html=${output.get().asFile}",
                 '-auxclasspath', libraries.asPath, classes.singleFile, support.get().asFile
     }
 }
