@@ -124,7 +124,8 @@ class ModelExportTest {
         export(true).write(assets, () -> geometry);
         assertEquals("original", Files.readString(existing));
         String key = geometry.getMaterial().getKey().getName();
-        assertEquals(materials, root.resolve(key).toRealPath().getParent());
+        // Windows can give JUnit an 8.3 temp path that expands when the model is loaded.
+        assertEquals(materials.toRealPath(), root.resolve(key).toRealPath().getParent());
     }
 
     @Test void refusesExternalOutputDirectories() {

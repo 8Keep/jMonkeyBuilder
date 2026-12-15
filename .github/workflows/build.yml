@@ -22,7 +22,7 @@ jobs:
         with:
           cache-provider: basic
       - name: Test and package on Windows
-        run: .\gradlew.bat build bridgeTest --continue
+        run: .\gradlew.bat build bridgeTest --continue --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()
         with:
