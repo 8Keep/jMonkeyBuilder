@@ -1,6 +1,7 @@
 package com.ss.editor.ui.controller.property.impl;
 
 import static com.ss.rlib.util.ObjectUtils.notNull;
+import static java.util.Objects.requireNonNullElse;
 import com.jme3.math.Vector3f;
 import com.ss.editor.model.undo.editor.ChangeConsumer;
 import com.ss.editor.ui.controller.property.AbstractPropertyControl;
@@ -65,28 +66,15 @@ public abstract class AbstractVector3fPropertyControl<C extends ChangeConsumer, 
         super.createComponents(container);
 
         final Label xLabel = new Label("x:");
-
-        xField = new FloatTextField();
-        xField.setOnKeyReleased(this::updateVector);
-        xField.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
-        xField.prefWidthProperty().bind(widthProperty().divide(3));
-        xField.setScrollPower(getScrollPower());
-
         final Label yLabel = new Label("y:");
-
-        yField = new FloatTextField();
-        yField.setOnKeyReleased(this::updateVector);
-        yField.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
-        yField.prefWidthProperty().bind(widthProperty().divide(3));
-        yField.setScrollPower(getScrollPower());
-
         final Label zLabel = new Label("z:");
 
-        zField = new FloatTextField();
-        zField.setOnKeyReleased(this::updateVector);
-        zField.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
-        zField.prefWidthProperty().bind(widthProperty().divide(3));
-        zField.setScrollPower(getScrollPower());
+        final FloatTextField xField = createAxisField();
+        final FloatTextField yField = createAxisField();
+        final FloatTextField zField = createAxisField();
+        this.xField = xField;
+        this.yField = yField;
+        this.zField = zField;
 
         FXUtils.addToPane(xLabel, container);
         FXUtils.addToPane(xField, container);
@@ -100,6 +88,16 @@ public abstract class AbstractVector3fPropertyControl<C extends ChangeConsumer, 
                 CSSClasses.ABSTRACT_PARAM_CONTROL_MULTI_VALUE_CONTAINER);
         FXUtils.addClassesTo(xField, yField, zField, CSSClasses.ABSTRACT_PARAM_CONTROL_VECTOR3F_FIELD,
                 CSSClasses.TRANSPARENT_TEXT_FIELD);
+    }
+
+    @NotNull
+    private FloatTextField createAxisField() {
+        final FloatTextField field = new FloatTextField();
+        field.setOnKeyReleased(this::updateVector);
+        field.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
+        field.prefWidthProperty().bind(widthProperty().divide(3));
+        field.setScrollPower(getScrollPower());
+        return field;
     }
 
     /**
@@ -122,12 +120,12 @@ public abstract class AbstractVector3fPropertyControl<C extends ChangeConsumer, 
     }
 
     /**
-     * Gets y filed.
+     * Gets y field.
      *
      * @return the field Y.
      */
     @NotNull
-    protected FloatTextField getYFiled() {
+    protected FloatTextField getYField() {
         return notNull(yField);
     }
 
@@ -144,19 +142,19 @@ public abstract class AbstractVector3fPropertyControl<C extends ChangeConsumer, 
     @Override
     protected void reload() {
 
-        final Vector3f vector = getPropertyValue() == null ? Vector3f.ZERO : getPropertyValue();
+        final Vector3f vector = requireNonNullElse(getPropertyValue(), Vector3f.ZERO);
 
         final FloatTextField xField = getXField();
         xField.setValue(vector.getX());
-        xField.positionCaret(xField.getText().length());
+        xField.end();
 
-        final FloatTextField yFiled = getYFiled();
-        yFiled.setValue(vector.getY());
-        yFiled.positionCaret(xField.getText().length());
+        final FloatTextField yField = getYField();
+        yField.setValue(vector.getY());
+        yField.end();
 
         final FloatTextField zField = getZField();
         zField.setValue(vector.getZ());
-        zField.positionCaret(xField.getText().length());
+        zField.end();
     }
 
     /**
@@ -172,13 +170,13 @@ public abstract class AbstractVector3fPropertyControl<C extends ChangeConsumer, 
         final FloatTextField xField = getXField();
         final float x = xField.getValue();
 
-        final FloatTextField yFiled = getYFiled();
-        final float y = yFiled.getValue();
+        final FloatTextField yField = getYField();
+        final float y = yField.getValue();
 
         final FloatTextField zField = getZField();
         final float z = zField.getValue();
 
-        final Vector3f oldValue = getPropertyValue() == null ? Vector3f.ZERO : getPropertyValue();
+        final Vector3f oldValue = requireNonNullElse(getPropertyValue(), Vector3f.ZERO);
         final Vector3f newValue = new Vector3f();
         newValue.set(x, y, z);
 

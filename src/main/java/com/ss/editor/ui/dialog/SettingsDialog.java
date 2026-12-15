@@ -241,7 +241,8 @@ public class SettingsDialog extends EditorDialog {
     protected void createContent(@NotNull final VBox root) {
         super.createContent(root);
 
-        messageLabel = new Label();
+        final Label messageLabel = new Label();
+        this.messageLabel = messageLabel;
 
         final VBox graphicsRoot = new VBox();
         graphicsRoot.prefHeightProperty().bind(root.heightProperty());
@@ -298,7 +299,8 @@ public class SettingsDialog extends EditorDialog {
         final Label label = new Label(Messages.SETTINGS_DIALOG_CLASSPATH_FOLDER_LABEL + ":");
         final HBox fieldContainer = new HBox();
 
-        additionalClasspathField = new TextField();
+        final TextField additionalClasspathField = new TextField();
+        this.additionalClasspathField = additionalClasspathField;
         additionalClasspathField.setEditable(false);
         additionalClasspathField.prefWidthProperty().bind(root.widthProperty());
 
@@ -336,7 +338,8 @@ public class SettingsDialog extends EditorDialog {
         final Label label = new Label(Messages.SETTINGS_DIALOG_ENVS_FOLDER_LABEL + ":");
         final HBox fieldContainer = new HBox();
 
-        additionalEnvsField = new TextField();
+        final TextField additionalEnvsField = new TextField();
+        this.additionalEnvsField = additionalEnvsField;
         additionalEnvsField.setEditable(false);
         additionalEnvsField.prefWidthProperty().bind(root.widthProperty());
 
@@ -455,7 +458,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label gammaCorrectionLabel = new Label(Messages.SETTINGS_DIALOG_GAMMA_CORRECTION + ":");
 
-        gammaCorrectionCheckBox = new CheckBox();
+        final CheckBox gammaCorrectionCheckBox = new CheckBox();
+        this.gammaCorrectionCheckBox = gammaCorrectionCheckBox;
         gammaCorrectionCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(gammaCorrectionLabel, container);
@@ -477,7 +481,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label toneMapFilterLabel = new Label(Messages.SETTINGS_DIALOG_TONEMAP_FILTER + ":");
 
-        toneMapFilterCheckBox = new CheckBox();
+        final CheckBox toneMapFilterCheckBox = new CheckBox();
+        this.toneMapFilterCheckBox = toneMapFilterCheckBox;
         toneMapFilterCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(toneMapFilterLabel, container);
@@ -510,7 +515,8 @@ public class SettingsDialog extends EditorDialog {
 
         SpinnerValueFactory<Double> valueFactory = new DoubleSpinnerValueFactory(-30, 30, 0, 0.1);
 
-        toneMapFilterWhitePointX = new Spinner<>();
+        final Spinner<Double> toneMapFilterWhitePointX = new Spinner<>();
+        this.toneMapFilterWhitePointX = toneMapFilterWhitePointX;
         toneMapFilterWhitePointX.setValueFactory(valueFactory);
         toneMapFilterWhitePointX.setEditable(true);
         toneMapFilterWhitePointX.setOnScroll(event -> processScroll(toneMapFilterWhitePointX, event));
@@ -519,7 +525,8 @@ public class SettingsDialog extends EditorDialog {
 
         valueFactory = new DoubleSpinnerValueFactory(-30, 30, 0, 0.1);
 
-        toneMapFilterWhitePointY = new Spinner<>();
+        final Spinner<Double> toneMapFilterWhitePointY = new Spinner<>();
+        this.toneMapFilterWhitePointY = toneMapFilterWhitePointY;
         toneMapFilterWhitePointY.setValueFactory(valueFactory);
         toneMapFilterWhitePointY.setEditable(true);
         toneMapFilterWhitePointY.setOnScroll(event -> processScroll(toneMapFilterWhitePointY, event));
@@ -528,7 +535,8 @@ public class SettingsDialog extends EditorDialog {
 
         valueFactory = new DoubleSpinnerValueFactory(-30, 30, 0, 0.1);
 
-        toneMapFilterWhitePointZ = new Spinner<>();
+        final Spinner<Double> toneMapFilterWhitePointZ = new Spinner<>();
+        this.toneMapFilterWhitePointZ = toneMapFilterWhitePointZ;
         toneMapFilterWhitePointZ.setValueFactory(valueFactory);
         toneMapFilterWhitePointZ.setEditable(true);
         toneMapFilterWhitePointZ.setOnScroll(event -> processScroll(toneMapFilterWhitePointZ, event));
@@ -581,7 +589,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_FXAA + ":");
 
-        fxaaFilterCheckBox = new CheckBox();
+        final CheckBox fxaaFilterCheckBox = new CheckBox();
+        this.fxaaFilterCheckBox = fxaaFilterCheckBox;
         fxaaFilterCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(label, container);
@@ -602,7 +611,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_STOP_RENDER_ON_LOST_FOCUS + ":");
 
-        stopRenderOnLostFocusCheckBox = new CheckBox();
+        final CheckBox stopRenderOnLostFocusCheckBox = new CheckBox();
+        this.stopRenderOnLostFocusCheckBox = stopRenderOnLostFocusCheckBox;
         stopRenderOnLostFocusCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(label, container);
@@ -623,7 +633,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_AUTO_TANGENT_GENERATING + ":");
 
-        autoTangentGeneratingCheckBox = new CheckBox();
+        final CheckBox autoTangentGeneratingCheckBox = new CheckBox();
+        this.autoTangentGeneratingCheckBox = autoTangentGeneratingCheckBox;
         autoTangentGeneratingCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(label, container);
@@ -644,7 +655,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_DEFAULT_FLIPPED_TEXTURE + ":");
 
-        defaultUseFlippedTextureCheckBox = new CheckBox();
+        final CheckBox defaultUseFlippedTextureCheckBox = new CheckBox();
+        this.defaultUseFlippedTextureCheckBox = defaultUseFlippedTextureCheckBox;
         defaultUseFlippedTextureCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(label, container);
@@ -665,7 +677,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_DEFAULT_EDITOR_CAMERA_LAMP_ENABLED + ":");
 
-        defaultCameraLampEnabledCheckBox = new CheckBox();
+        final CheckBox defaultCameraLampEnabledCheckBox = new CheckBox();
+        this.defaultCameraLampEnabledCheckBox = defaultCameraLampEnabledCheckBox;
         defaultCameraLampEnabledCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         FXUtils.addToPane(label, container);
@@ -686,7 +699,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_ANISOTROPY + ":");
 
-        anisotropyComboBox = new ComboBox<>();
+        final ComboBox<Integer> anisotropyComboBox = new ComboBox<>();
+        this.anisotropyComboBox = anisotropyComboBox;
         anisotropyComboBox.prefWidthProperty().bind(root.widthProperty());
         anisotropyComboBox.getSelectionModel()
                 .selectedItemProperty()
@@ -713,7 +727,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_THEME_LABEL + ":");
 
-        themeComboBox = new ComboBox<>();
+        final ComboBox<CssColorTheme> themeComboBox = new ComboBox<>();
+        this.themeComboBox = themeComboBox;
         themeComboBox.prefWidthProperty().bind(root.widthProperty());
         themeComboBox.getSelectionModel()
                 .selectedItemProperty()
@@ -740,7 +755,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_OPEN_GL_LABEL + ":");
 
-        openGLVersionComboBox = new ComboBox<>();
+        final ComboBox<OpenGLVersion> openGLVersionComboBox = new ComboBox<>();
+        this.openGLVersionComboBox = openGLVersionComboBox;
         openGLVersionComboBox.prefWidthProperty().bind(root.widthProperty());
         openGLVersionComboBox.getSelectionModel()
                 .selectedItemProperty()
@@ -767,7 +783,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_FRAME_RATE + ":");
 
-        frameRateField = new IntegerTextField();
+        final IntegerTextField frameRateField = new IntegerTextField();
+        this.frameRateField = frameRateField;
         frameRateField.prefWidthProperty().bind(root.widthProperty());
         frameRateField.setMinMax(5, 100);
         frameRateField.addChangeListener((observable, oldValue, newValue) -> validate());
@@ -790,7 +807,8 @@ public class SettingsDialog extends EditorDialog {
 
         final Label label = new Label(Messages.SETTINGS_DIALOG_CAMERA_ANGLE + ":");
 
-        cameraAngleField = new IntegerTextField();
+        final IntegerTextField cameraAngleField = new IntegerTextField();
+        this.cameraAngleField = cameraAngleField;
         cameraAngleField.prefWidthProperty().bind(root.widthProperty());
         cameraAngleField.setMinMax(30, 160);
         cameraAngleField.addChangeListener((observable, oldValue, newValue) -> validate());

@@ -62,16 +62,20 @@ public class DestinationWeightInterpolationElement extends InterpolationElement<
         final Label zLabel = new Label("z:");
         final Label weightLabel = new Label("w:");
 
-        xField = new FloatTextField();
+        final FloatTextField xField = new FloatTextField();
+        this.xField = xField;
         xField.addChangeListener((observable, oldValue, newValue) -> processDestinationChange());
 
-        yField = new FloatTextField();
+        final FloatTextField yField = new FloatTextField();
+        this.yField = yField;
         yField.addChangeListener((observable, oldValue, newValue) -> processDestinationChange());
 
-        zField = new FloatTextField();
+        final FloatTextField zField = new FloatTextField();
+        this.zField = zField;
         zField.addChangeListener((observable, oldValue, newValue) -> processDestinationChange());
 
-        weightField = new FloatTextField();
+        final FloatTextField weightField = new FloatTextField();
+        this.weightField = weightField;
         weightField.addChangeListener((observable, oldValue, newValue) -> processWeightChange());
 
         final HBox container = new HBox(xLabel, xField, yLabel, yField, zLabel, zField, weightLabel, weightField);

@@ -92,7 +92,8 @@ public class PhysicsNodeListControl extends VBox implements UpdatableControl {
 
         final Label propertyNameLabel = new Label(getControlTitle() + ":");
 
-        elementContainer = new VBox();
+        final VBox elementContainer = new VBox();
+        this.elementContainer = elementContainer;
 
         final Button addButton = new Button();
         addButton.setGraphic(new ImageView(Icons.ADD_16));

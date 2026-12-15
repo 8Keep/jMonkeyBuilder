@@ -136,11 +136,13 @@ public class AudioViewerEditor extends AbstractFileEditor<VBox> {
         gridPane.add(dataTypeField, 1, 3);
         gridPane.add(sampleRateField, 1, 4);
 
-        playButton = new Button();
+        final Button playButton = new Button();
+        this.playButton = playButton;
         playButton.setGraphic(new ImageView(Icons.PLAY_128));
         playButton.setOnAction(event -> processPlay());
 
-        stopButton = new Button();
+        final Button stopButton = new Button();
+        this.stopButton = stopButton;
         stopButton.setGraphic(new ImageView(Icons.STOP_128));
         stopButton.setOnAction(event -> processStop());
         stopButton.setDisable(true);

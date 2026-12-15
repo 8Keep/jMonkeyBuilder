@@ -1,7 +1,6 @@
 package com.ss.editor.ui.controller.model.node.control.motion;
 
-import static com.ss.editor.ui.controller.tree.node.ModelNodeFactory.createFor;
-import static java.util.Objects.requireNonNull;
+import static com.ss.editor.ui.controller.tree.node.ModelNodeFactory.createPosition;
 import com.jme3.cinematic.MotionPath;
 import com.ss.editor.Messages;
 import com.ss.editor.ui.Icons;
@@ -54,7 +53,7 @@ public class MotionPathModelNode extends ModelNode<MotionPath> {
         final Array<ModelNode<?>> result = ArrayFactory.newArray(ModelNode.class);
 
         for (int i = 0; i < wayPoints; i++) {
-            final PositionModelNode modelNode = requireNonNull(createFor(element.getWayPoint(i)));
+            final PositionModelNode modelNode = createPosition(element.getWayPoint(i));
             modelNode.setName(Messages.MODEL_FILE_EDITOR_NODE_WAY_POINT + " #" + (i + 1));
             result.add(modelNode);
         }

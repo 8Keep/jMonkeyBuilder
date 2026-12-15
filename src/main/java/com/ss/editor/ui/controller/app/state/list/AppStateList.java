@@ -74,7 +74,8 @@ public class AppStateList extends VBox {
      */
     private void createComponents() {
 
-        listView = new ListView<>();
+        final ListView<EditableSceneAppState> listView = new ListView<>();
+        this.listView = listView;
         listView.setCellFactory(param -> new AppStateListCell(this));
         listView.setEditable(false);
         listView.setFocusTraversable(true);

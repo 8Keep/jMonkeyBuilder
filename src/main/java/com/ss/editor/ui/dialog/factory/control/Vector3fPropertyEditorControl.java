@@ -1,5 +1,6 @@
 package com.ss.editor.ui.dialog.factory.control;
 
+import static java.util.Objects.requireNonNull;
 import com.jme3.math.Vector3f;
 import com.ss.editor.ui.css.CSSClasses;
 import com.ss.editor.ui.dialog.factory.PropertyDefinition;
@@ -48,17 +49,20 @@ public class Vector3fPropertyEditorControl extends PropertyEditorControl<Vector3
         final GridPane gridPane = new GridPane();
         gridPane.prefWidthProperty().bind(widthProperty().multiply(0.5F));
 
-        xField = new FloatTextField();
+        final FloatTextField xField = new FloatTextField();
+        this.xField = xField;
         xField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         xField.addChangeListener((observable, oldValue, newValue) -> change());
         xField.prefWidthProperty().bind(gridPane.widthProperty().divide(3));
 
-        yField = new FloatTextField();
+        final FloatTextField yField = new FloatTextField();
+        this.yField = yField;
         yField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         yField.addChangeListener((observable, oldValue, newValue) -> change());
         yField.prefWidthProperty().bind(gridPane.widthProperty().divide(3));
 
-        zField = new FloatTextField();
+        final FloatTextField zField = new FloatTextField();
+        this.zField = zField;
         zField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         zField.addChangeListener((observable, oldValue, newValue) -> change());
         zField.prefWidthProperty().bind(gridPane.widthProperty().divide(3));
@@ -79,7 +83,7 @@ public class Vector3fPropertyEditorControl extends PropertyEditorControl<Vector3
      */
     @NotNull
     private FloatTextField getXField() {
-        return xField;
+        return requireNonNull(xField);
     }
 
     /**
@@ -87,7 +91,7 @@ public class Vector3fPropertyEditorControl extends PropertyEditorControl<Vector3
      */
     @NotNull
     private FloatTextField getYField() {
-        return yField;
+        return requireNonNull(yField);
     }
 
     /**
@@ -95,7 +99,7 @@ public class Vector3fPropertyEditorControl extends PropertyEditorControl<Vector3
      */
     @NotNull
     private FloatTextField getZField() {
-        return zField;
+        return requireNonNull(zField);
     }
 
     @Override

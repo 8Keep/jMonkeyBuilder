@@ -83,7 +83,8 @@ public class ChooseFolderControl extends HBox {
      */
     protected void createComponents() {
 
-        folderLabel = new Label(StringUtils.EMPTY);
+        final Label folderLabel = new Label(StringUtils.EMPTY);
+        this.folderLabel = folderLabel;
         folderLabel.prefWidthProperty().bind(widthProperty());
 
         final Button addButton = new Button();

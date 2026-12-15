@@ -1,6 +1,5 @@
 package com.ss.editor.ui.controller.tree.node;
 
-import static com.ss.rlib.util.ClassUtils.unsafeCast;
 import com.jme3.animation.*;
 import com.jme3.audio.AudioNode;
 import com.jme3.bullet.collision.shapes.*;
@@ -78,187 +77,107 @@ public class ModelNodeFactory {
     @NotNull
     private static final AtomicLong ID_GENERATOR = new AtomicLong();
 
-    /**
-     * Create a model node for an element.
-     *
-     * @param <T>     the type parameter
-     * @param <V>     the type parameter
-     * @param element the element
-     * @return the model node.
-     */
+    /** Returns null for elements that have no representation in the tree. */
     @Nullable
-    public static <T, V extends ModelNode<T>> V createFor(@Nullable final T element) {
-
+    public static ModelNode<?> createFor(@Nullable final Object element) {
         final long objectId = ID_GENERATOR.incrementAndGet();
-
-        if (element instanceof Vector3f) {
-            return unsafeCast(new PositionModelNode((Vector3f) element, objectId));
-        } else if (element instanceof VertexBuffer) {
-            return unsafeCast(new VertexBufferModelNode((VertexBuffer) element, objectId));
-        } else if (element instanceof Buffer) {
-            return unsafeCast(new BufferModelNode((Buffer) element, objectId));
-        } else if (element instanceof VehicleWheel) {
-            return unsafeCast(new VehicleWheelModelNode((VehicleWheel) element, objectId));
-        } else if (element instanceof MotionPath) {
-            return unsafeCast(new MotionPathModelNode((MotionPath) element, objectId));
-        }
-
-        if (element instanceof ChildCollisionShape) {
-            return unsafeCast(new ChildCollisionShapeModelNode((ChildCollisionShape) element, objectId));
-        } else if (element instanceof CollisionShape) {
-            return getCollisionShapeModelNode((CollisionShape) element, objectId);
-        }
-
-        if (element instanceof LayersRoot) {
-            return unsafeCast(new LayersRootModelNode((LayersRoot) element, objectId));
-        } else if (element instanceof Animation) {
-            return unsafeCast(new AnimationModelNode((Animation) element, objectId));
-        } else if (element instanceof BoneTrack) {
-            return unsafeCast(new AnimationBoneTrackModelNode((BoneTrack) element, objectId));
-        } else if (element instanceof EffectTrack) {
-            return unsafeCast(new AnimationEffectTrackModelNode((EffectTrack) element, objectId));
-        } else if (element instanceof AudioTrack) {
-            return unsafeCast(new AnimationAudioTrackModelNode((AudioTrack) element, objectId));
-        } else if (element instanceof SpatialTrack) {
-            return unsafeCast(new AnimationSpatialTrackModelNode((SpatialTrack) element, objectId));
-        }
-
-        if (element instanceof MotionEvent) {
-            return unsafeCast(new MotionEventModelNode((MotionEvent) element, objectId));
-        } else if (element instanceof KinematicRagdollControl) {
-            return unsafeCast(new RagdollControlModelNode((KinematicRagdollControl) element, objectId));
-        } else if (element instanceof VehicleControl) {
-            return unsafeCast(new VehicleControlModelNode((VehicleControl) element, objectId));
-        } else if (element instanceof SkeletonControl) {
-            return unsafeCast(new SkeletonControlModelNode((SkeletonControl) element, objectId));
-        } else if (element instanceof CharacterControl) {
-            return unsafeCast(new CharacterControlModelNode((CharacterControl) element, objectId));
-        } else if (element instanceof RigidBodyControl) {
-            return unsafeCast(new RigidBodyControlModelNode((RigidBodyControl) element, objectId));
-        } else if (element instanceof AnimControl) {
-            return unsafeCast(new AnimationControlModelNode((AnimControl) element, objectId));
-        } else if (element instanceof Control) {
-            return unsafeCast(new ControlModelNode<>((Control) element, objectId));
-        }
-
-        if(element instanceof Light) {
-            return getLightModelNode((Light) element, objectId);
-        }
-
-        if (element instanceof ParticleEmitter) {
-            return unsafeCast(new ParticleEmitterModelNode((ParticleEmitter) element, objectId));
-        } else if (element instanceof EmitterShape) {
-            return getEmitterShapeModelNode((EmitterShape) element, objectId);
-        } else if (element instanceof com.jme3.effect.influencers.ParticleInfluencer) {
-            return getParticleInfluencerModelNode((com.jme3.effect.influencers.ParticleInfluencer) element, objectId);
-        } else if (element instanceof TerrainGrid) {
-            return unsafeCast(new TerrainGridModelNode((TerrainGrid) element, objectId));
-        } else if (element instanceof TerrainQuad) {
-            return unsafeCast(new TerrainQuadModelNode((TerrainQuad) element, objectId));
-        } else if (element instanceof SceneNode) {
-            return unsafeCast(new SceneNodeModelNode((SceneNode) element, objectId));
-        } else if (element instanceof SceneLayer) {
-            return unsafeCast(new SceneLayerModelNode((SceneLayer) element, objectId));
-        } else if (element instanceof ParticleEmitterNode) {
-            return unsafeCast(new Toneg0dParticleEmitterNodeModelNode((ParticleEmitterNode) element, objectId));
-        } else if (element instanceof Toneg0dParticleInfluencers) {
-            return unsafeCast(new Toneg0dParticleInfluencersModelNode((Toneg0dParticleInfluencers) element, objectId));
-        } else if (element instanceof ParticleInfluencer) {
-            return unsafeCast(new Toneg0dParticleInfluencerModelNode((ParticleInfluencer) element, objectId));
-        } else if (element instanceof Mesh) {
-            return unsafeCast(new MeshModelNode((Mesh) element, objectId));
-        } else if (element instanceof Geometry) {
-            return unsafeCast(new GeometryModelNode<>((Geometry) element, objectId));
-        } else if (element instanceof AudioNode) {
-            return unsafeCast(new AudioModelNode((AudioNode) element, objectId));
-        } else if (element instanceof AssetLinkNode) {
-            return unsafeCast(new AssetLinkNodeModelNode((AssetLinkNode) element, objectId));
-        } else if (element instanceof Node) {
-            return unsafeCast(new NodeModelNode<>((Node) element, objectId));
-        }
-
-        return null;
+        return switch (element) {
+            case Vector3f value -> new PositionModelNode(value, objectId);
+            case VertexBuffer value -> new VertexBufferModelNode(value, objectId);
+            case Buffer value -> new BufferModelNode(value, objectId);
+            case VehicleWheel value -> new VehicleWheelModelNode(value, objectId);
+            case MotionPath value -> new MotionPathModelNode(value, objectId);
+            case ChildCollisionShape value -> new ChildCollisionShapeModelNode(value, objectId);
+            case CollisionShape value -> getCollisionShapeModelNode(value, objectId);
+            case LayersRoot value -> new LayersRootModelNode(value, objectId);
+            case Animation value -> new AnimationModelNode(value, objectId);
+            case BoneTrack value -> new AnimationBoneTrackModelNode(value, objectId);
+            case EffectTrack value -> new AnimationEffectTrackModelNode(value, objectId);
+            case AudioTrack value -> new AnimationAudioTrackModelNode(value, objectId);
+            case SpatialTrack value -> new AnimationSpatialTrackModelNode(value, objectId);
+            case MotionEvent value -> new MotionEventModelNode(value, objectId);
+            case KinematicRagdollControl value -> new RagdollControlModelNode(value, objectId);
+            case VehicleControl value -> new VehicleControlModelNode(value, objectId);
+            case SkeletonControl value -> new SkeletonControlModelNode(value, objectId);
+            case CharacterControl value -> new CharacterControlModelNode(value, objectId);
+            case RigidBodyControl value -> new RigidBodyControlModelNode(value, objectId);
+            case AnimControl value -> new AnimationControlModelNode(value, objectId);
+            case Control value -> new ControlModelNode<>(value, objectId);
+            case Light value -> getLightModelNode(value, objectId);
+            case ParticleEmitter value -> new ParticleEmitterModelNode(value, objectId);
+            case EmitterShape value -> getEmitterShapeModelNode(value, objectId);
+            case com.jme3.effect.influencers.ParticleInfluencer value ->
+                    getParticleInfluencerModelNode(value, objectId);
+            case TerrainGrid value -> new TerrainGridModelNode(value, objectId);
+            case TerrainQuad value -> new TerrainQuadModelNode(value, objectId);
+            case SceneNode value -> new SceneNodeModelNode(value, objectId);
+            case SceneLayer value -> new SceneLayerModelNode(value, objectId);
+            case ParticleEmitterNode value -> new Toneg0dParticleEmitterNodeModelNode(value, objectId);
+            case Toneg0dParticleInfluencers value -> new Toneg0dParticleInfluencersModelNode(value, objectId);
+            case ParticleInfluencer value -> new Toneg0dParticleInfluencerModelNode(value, objectId);
+            case Mesh value -> new MeshModelNode(value, objectId);
+            case Geometry value -> new GeometryModelNode<>(value, objectId);
+            case AudioNode value -> new AudioModelNode(value, objectId);
+            case AssetLinkNode value -> new AssetLinkNodeModelNode(value, objectId);
+            case Node value -> new NodeModelNode<>(value, objectId);
+            case null, default -> null;
+        };
     }
 
     @NotNull
-    private static <T, V extends ModelNode<T>> V getParticleInfluencerModelNode(
-            @NotNull final com.jme3.effect.influencers.ParticleInfluencer element, final long objectId) {
-
-        if (element instanceof EmptyParticleInfluencer) {
-            return unsafeCast(new EmptyParticleInfluencerModelNode((EmptyParticleInfluencer) element, objectId));
-        } else if (element instanceof RadialParticleInfluencer) {
-            return unsafeCast(new RadialParticleInfluencerModelNode((RadialParticleInfluencer) element, objectId));
-        } else if (element instanceof DefaultParticleInfluencer) {
-            return unsafeCast(new DefaultParticleInfluencerModelNode((DefaultParticleInfluencer) element, objectId));
-        }
-
-        return unsafeCast(new ParticleInfluencerModelNode(element, objectId));
+    private static ModelNode<?> getParticleInfluencerModelNode(@NotNull final com.jme3.effect.influencers.ParticleInfluencer element, final long objectId) {
+        return switch (element) {
+            case EmptyParticleInfluencer value -> new EmptyParticleInfluencerModelNode(value, objectId);
+            case RadialParticleInfluencer value -> new RadialParticleInfluencerModelNode(value, objectId);
+            case DefaultParticleInfluencer value -> new DefaultParticleInfluencerModelNode(value, objectId);
+            default -> new ParticleInfluencerModelNode(element, objectId);
+        };
     }
 
     @NotNull
-    private static <T, V extends ModelNode<T>> V getCollisionShapeModelNode(@NotNull final CollisionShape element,
-                                                                            final long objectId) {
-
-        if (element instanceof BoxCollisionShape) {
-            return unsafeCast(new BoxCollisionShapeModelNode((BoxCollisionShape) element, objectId));
-        } else if (element instanceof CapsuleCollisionShape) {
-            return unsafeCast(new CapsuleCollisionShapeModelNode((CapsuleCollisionShape) element, objectId));
-        } else if (element instanceof CompoundCollisionShape) {
-            return unsafeCast(new ComputedCollisionShapeModelNode((CompoundCollisionShape) element, objectId));
-        } else if (element instanceof ConeCollisionShape) {
-            return unsafeCast(new ConeCollisionShapeModelNode((ConeCollisionShape) element, objectId));
-        } else if (element instanceof CylinderCollisionShape) {
-            return unsafeCast(new CylinderCollisionShapeModelNode((CylinderCollisionShape) element, objectId));
-        } else if (element instanceof GImpactCollisionShape) {
-            return unsafeCast(new GImpactCollisionShapeModelNode((GImpactCollisionShape) element, objectId));
-        } else if (element instanceof HullCollisionShape) {
-            return unsafeCast(new HullCollisionShapeModelNode((HullCollisionShape) element, objectId));
-        } else if (element instanceof MeshCollisionShape) {
-            return unsafeCast(new MeshCollisionShapeModelNode((MeshCollisionShape) element, objectId));
-        } else if (element instanceof PlaneCollisionShape) {
-            return unsafeCast(new PlaneCollisionShapeModelNode((PlaneCollisionShape) element, objectId));
-        } else if (element instanceof SphereCollisionShape) {
-            return unsafeCast(new SphereCollisionShapeModelNode((SphereCollisionShape) element, objectId));
-        }
-
-        return unsafeCast(new CollisionShapeModelNode<>(element, objectId));
+    private static ModelNode<?> getCollisionShapeModelNode(@NotNull final CollisionShape element, final long objectId) {
+        return switch (element) {
+            case BoxCollisionShape value -> new BoxCollisionShapeModelNode(value, objectId);
+            case CapsuleCollisionShape value -> new CapsuleCollisionShapeModelNode(value, objectId);
+            case CompoundCollisionShape value -> new ComputedCollisionShapeModelNode(value, objectId);
+            case ConeCollisionShape value -> new ConeCollisionShapeModelNode(value, objectId);
+            case CylinderCollisionShape value -> new CylinderCollisionShapeModelNode(value, objectId);
+            case GImpactCollisionShape value -> new GImpactCollisionShapeModelNode(value, objectId);
+            case HullCollisionShape value -> new HullCollisionShapeModelNode(value, objectId);
+            case MeshCollisionShape value -> new MeshCollisionShapeModelNode(value, objectId);
+            case PlaneCollisionShape value -> new PlaneCollisionShapeModelNode(value, objectId);
+            case SphereCollisionShape value -> new SphereCollisionShapeModelNode(value, objectId);
+            default -> new CollisionShapeModelNode<>(element, objectId);
+        };
     }
 
     @NotNull
-    private static <T, V extends ModelNode<T>> V getLightModelNode(@NotNull final Light element, final long objectId) {
-
-        if (element instanceof LightProbe) {
-            return unsafeCast(new LightProbeModelNode((LightProbe) element, objectId));
-        } else if (element instanceof AmbientLight) {
-            return unsafeCast(new AmbientLightModelNode((AmbientLight) element, objectId));
-        } else if (element instanceof DirectionalLight) {
-            return unsafeCast(new DirectionalLightModelNode((DirectionalLight) element, objectId));
-        } else if (element instanceof SpotLight) {
-            return unsafeCast(new SpotLightModelNode((SpotLight) element, objectId));
-        } else if (element instanceof PointLight) {
-            return unsafeCast(new PointLightModelNode((PointLight) element, objectId));
-        }
-
-        throw new IllegalArgumentException("Unsupported light " + element);
+    private static ModelNode<?> getLightModelNode(@NotNull final Light element, final long objectId) {
+        return switch (element) {
+            case LightProbe value -> new LightProbeModelNode(value, objectId);
+            case AmbientLight value -> new AmbientLightModelNode(value, objectId);
+            case DirectionalLight value -> new DirectionalLightModelNode(value, objectId);
+            case SpotLight value -> new SpotLightModelNode(value, objectId);
+            case PointLight value -> new PointLightModelNode(value, objectId);
+            default -> throw new IllegalArgumentException("Unsupported light " + element);
+        };
     }
 
     @NotNull
-    private static <T, V extends ModelNode<T>> V getEmitterShapeModelNode(@NotNull final EmitterShape element,
-                                                                          final long objectId) {
-        if (element instanceof EmitterBoxShape) {
-            return unsafeCast(new EmitterBoxShapeModelNode((EmitterBoxShape) element, objectId));
-        } else if (element instanceof EmitterSphereShape) {
-            return unsafeCast(new EmitterSphereShapeModelNode((EmitterSphereShape) element, objectId));
-        } else if (element instanceof EmitterPointShape) {
-            return unsafeCast(new EmitterPointShapeModelNode((EmitterPointShape) element, objectId));
-        } else if (element instanceof EmitterMeshConvexHullShape) {
-            return unsafeCast(new EmitterMeshConvexHullShapeModelNode((EmitterMeshConvexHullShape) element, objectId));
-        } else if (element instanceof EmitterMeshFaceShape) {
-            return unsafeCast(new EmitterMeshFaceShapeModelNode((EmitterMeshFaceShape) element, objectId));
-        } else if (element instanceof EmitterMeshVertexShape) {
-            return unsafeCast(new EmitterMeshVertexShapeModelNode((EmitterMeshVertexShape) element, objectId));
-        }
+    private static ModelNode<?> getEmitterShapeModelNode(@NotNull final EmitterShape element, final long objectId) {
+        return switch (element) {
+            case EmitterBoxShape value -> new EmitterBoxShapeModelNode(value, objectId);
+            case EmitterSphereShape value -> new EmitterSphereShapeModelNode(value, objectId);
+            case EmitterPointShape value -> new EmitterPointShapeModelNode(value, objectId);
+            case EmitterMeshConvexHullShape value -> new EmitterMeshConvexHullShapeModelNode(value, objectId);
+            case EmitterMeshFaceShape value -> new EmitterMeshFaceShapeModelNode(value, objectId);
+            case EmitterMeshVertexShape value -> new EmitterMeshVertexShapeModelNode(value, objectId);
+            default -> new EmitterShapeModelNode(element, objectId);
+        };
+    }
 
-        return unsafeCast(new EmitterShapeModelNode(element, objectId));
+    @NotNull
+    public static PositionModelNode createPosition(@NotNull final Vector3f position) {
+        return new PositionModelNode(position, ID_GENERATOR.incrementAndGet());
     }
 }

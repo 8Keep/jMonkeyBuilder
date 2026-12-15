@@ -106,7 +106,8 @@ public class Texture2DMaterialParamControl extends MaterialParamControl {
 
         final VBox previewContainer = new VBox();
 
-        texturePreview = new ImageView();
+        final ImageView texturePreview = new ImageView();
+        this.texturePreview = texturePreview;
         texturePreview.fitHeightProperty().bind(previewContainer.heightProperty().subtract(2));
         texturePreview.fitWidthProperty().bind(previewContainer.widthProperty().subtract(2));
         texturePreview.setCache(true);
@@ -119,11 +120,13 @@ public class Texture2DMaterialParamControl extends MaterialParamControl {
         addButton.setGraphic(new ImageView(Icons.ADD_12));
         addButton.setOnAction(event -> processAdd());
 
-        repeatButton = new CheckBox();
+        final CheckBox repeatButton = new CheckBox();
+        this.repeatButton = repeatButton;
         repeatButton.setTooltip(new Tooltip(TEXTURE_2D_MATERIAL_PARAM_CONTROL_REPEAT));
         repeatButton.selectedProperty().addListener((observ, old, newValue) -> processChangeRepeat(newValue));
 
-        flipButton = new CheckBox();
+        final CheckBox flipButton = new CheckBox();
+        this.flipButton = flipButton;
         flipButton.setTooltip(new Tooltip(TEXTURE_2D_MATERIAL_PARAM_CONTROL_FLIP));
         flipButton.selectedProperty().addListener((observ, old, newValue) -> processChangeFlip(newValue));
 

@@ -100,14 +100,16 @@ public class ModelConverterDialog extends AbstractSimpleEditorDialog {
         final Label exportMaterialsLabel = new Label(Messages.MODEL_CONVERTER_DIALOG_EXPORT_MATERIALS + ":");
         exportMaterialsLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT2));
 
-        exportMaterialsCheckBox = new CheckBox();
+        final CheckBox exportMaterialsCheckBox = new CheckBox();
+        this.exportMaterialsCheckBox = exportMaterialsCheckBox;
         exportMaterialsCheckBox.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT2));
         exportMaterialsCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
 
         final Label materialsFolderLabel = new Label(Messages.MODEL_CONVERTER_DIALOG_MATERIAL_FOLDER + ":");
         materialsFolderLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT2));
 
-        materialsFolderControl = new ChooseFolderControl();
+        final ChooseFolderControl materialsFolderControl = new ChooseFolderControl();
+        this.materialsFolderControl = materialsFolderControl;
         materialsFolderControl.maxWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT2));
         materialsFolderControl.disableProperty().bind(exportMaterialsCheckBox.selectedProperty().not());
         materialsFolderControl.setChangeHandler(this::validate);
@@ -115,7 +117,8 @@ public class ModelConverterDialog extends AbstractSimpleEditorDialog {
         final Label overwiteMaterials = new Label(Messages.MODEL_CONVERTER_DIALOG_OVERWRITE_MATERIALS + ":");
         overwiteMaterials.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT2));
 
-        overwriteMaterialsCheckBox = new CheckBox();
+        final CheckBox overwriteMaterialsCheckBox = new CheckBox();
+        this.overwriteMaterialsCheckBox = overwriteMaterialsCheckBox;
         overwriteMaterialsCheckBox.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT2));
         overwriteMaterialsCheckBox.disableProperty().bind(exportMaterialsCheckBox.selectedProperty().not());
 

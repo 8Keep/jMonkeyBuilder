@@ -41,7 +41,8 @@ public class IntegerMaterialParamControl extends MaterialParamControl {
     protected void createComponents() {
         super.createComponents();
 
-        integerField = new IntegerTextField();
+        final IntegerTextField integerField = new IntegerTextField();
+        this.integerField = integerField;
         integerField.addChangeListener((observable, oldValue, newValue) -> processChange(newValue));
         integerField.prefWidthProperty().bind(widthProperty().multiply(CONTROL_PERCENT_WIDTH2));
 

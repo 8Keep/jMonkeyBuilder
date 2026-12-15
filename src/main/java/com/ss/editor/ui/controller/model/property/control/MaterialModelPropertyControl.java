@@ -163,7 +163,8 @@ public class MaterialModelPropertyControl<T extends Spatial, V> extends ModelPro
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        materialLabel = new Label(NO_MATERIAL);
+        final Label materialLabel = new Label(NO_MATERIAL);
+        this.materialLabel = materialLabel;
 
         final Button changeButton = new Button();
         changeButton.setGraphic(new ImageView(Icons.ADD_16));

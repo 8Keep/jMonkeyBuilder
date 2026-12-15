@@ -42,7 +42,8 @@ public class FloatMaterialParamControl extends MaterialParamControl {
     protected void createComponents() {
         super.createComponents();
 
-        floatField = new FloatTextField();
+        final FloatTextField floatField = new FloatTextField();
+        this.floatField = floatField;
         floatField.addChangeListener((observable, oldValue, newValue) -> processChange(newValue));
         floatField.prefWidthProperty().bind(widthProperty().multiply(CONTROL_PERCENT_WIDTH2));
         floatField.setScrollPower(5F);

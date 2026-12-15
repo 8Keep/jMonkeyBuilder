@@ -59,20 +59,12 @@ public abstract class AbstractVector2fPropertyControl<C extends ChangeConsumer, 
         super.createComponents(container);
 
         final Label xLabel = new Label(getXLabelText());
-
-        xField = new FloatTextField();
-        xField.setOnKeyReleased(this::updateVector);
-        xField.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
-        xField.prefWidthProperty().bind(widthProperty().divide(2));
-        xField.setScrollPower(10F);
-
         final Label yLabel = new Label(getYLabelText());
 
-        yField = new FloatTextField();
-        yField.setOnKeyReleased(this::updateVector);
-        yField.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
-        yField.prefWidthProperty().bind(widthProperty().divide(2));
-        yField.setScrollPower(10F);
+        final FloatTextField xField = createAxisField();
+        final FloatTextField yField = createAxisField();
+        this.xField = xField;
+        this.yField = yField;
 
         FXUtils.addToPane(xLabel, container);
         FXUtils.addToPane(xField, container);
@@ -84,6 +76,16 @@ public abstract class AbstractVector2fPropertyControl<C extends ChangeConsumer, 
         FXUtils.addClassTo(xLabel, yLabel, CSSClasses.ABSTRACT_PARAM_CONTROL_NUMBER_LABEL_3);
         FXUtils.addClassesTo(xField, yField, CSSClasses.ABSTRACT_PARAM_CONTROL_VECTOR2F_FIELD,
                 CSSClasses.TRANSPARENT_TEXT_FIELD);
+    }
+
+    @NotNull
+    private FloatTextField createAxisField() {
+        final FloatTextField field = new FloatTextField();
+        field.setOnKeyReleased(this::updateVector);
+        field.addChangeListener((observable, oldValue, newValue) -> updateVector(null));
+        field.prefWidthProperty().bind(widthProperty().divide(2));
+        field.setScrollPower(10F);
+        return field;
     }
 
     /**
@@ -155,11 +157,11 @@ public abstract class AbstractVector2fPropertyControl<C extends ChangeConsumer, 
 
         final FloatTextField xField = getXField();
         xField.setValue(element.getX());
-        xField.positionCaret(xField.getText().length());
+        xField.end();
 
         final FloatTextField yField = getYField();
         yField.setValue(element.getY());
-        yField.positionCaret(xField.getText().length());
+        yField.end();
     }
 
     /**

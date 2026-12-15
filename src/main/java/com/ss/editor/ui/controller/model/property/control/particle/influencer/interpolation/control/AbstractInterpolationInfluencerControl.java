@@ -82,7 +82,8 @@ public abstract class AbstractInterpolationInfluencerControl<I extends Interpola
 
         final Label propertyNameLabel = new Label(getControlTitle() + ":");
 
-        elementContainer = new VBox();
+        final VBox elementContainer = new VBox();
+        this.elementContainer = elementContainer;
 
         final Button addButton = new Button();
         addButton.setGraphic(new ImageView(Icons.ADD_16));

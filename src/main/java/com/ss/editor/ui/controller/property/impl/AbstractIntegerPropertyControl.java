@@ -48,7 +48,8 @@ public abstract class AbstractIntegerPropertyControl<C extends ChangeConsumer, T
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        valueField = new IntegerTextField();
+        final IntegerTextField valueField = new IntegerTextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         valueField.addChangeListener((observable, oldValue, newValue) -> updateValue());
         valueField.prefWidthProperty().bind(widthProperty().multiply(CONTROL_WIDTH_PERCENT));

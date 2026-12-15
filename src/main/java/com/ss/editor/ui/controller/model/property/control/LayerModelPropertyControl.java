@@ -92,7 +92,8 @@ public class LayerModelPropertyControl extends ModelPropertyControl<Spatial, Sce
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        layerComboBox = new ComboBox<>();
+        final ComboBox<SceneLayer> layerComboBox = new ComboBox<>();
+        this.layerComboBox = layerComboBox;
         layerComboBox.setCellFactory(param -> new LayerCell());
         layerComboBox.setButtonCell(new LayerCell());
         layerComboBox.setEditable(false);

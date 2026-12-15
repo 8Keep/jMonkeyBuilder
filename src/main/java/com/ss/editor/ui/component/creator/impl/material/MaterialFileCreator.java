@@ -89,7 +89,8 @@ public class MaterialFileCreator extends AbstractFileCreator {
         final Label materialTypeLabel = new Label(Messages.MATERIAL_FILE_CREATOR_MATERIAL_TYPE_LABEL + ":");
         materialTypeLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        materialTypeComboBox = new ComboBox<>();
+        final ComboBox<String> materialTypeComboBox = new ComboBox<>();
+        this.materialTypeComboBox = materialTypeComboBox;
         materialTypeComboBox.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
 
         final TextField editor = materialTypeComboBox.getEditor();

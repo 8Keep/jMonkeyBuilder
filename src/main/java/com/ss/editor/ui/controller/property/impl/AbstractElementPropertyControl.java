@@ -87,7 +87,8 @@ public abstract class AbstractElementPropertyControl<C extends ChangeConsumer, D
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        elementLabel = new Label(NO_ELEMENT);
+        final Label elementLabel = new Label(NO_ELEMENT);
+        this.elementLabel = elementLabel;
         elementLabel.prefWidthProperty().bind(container.widthProperty());
 
         final Button changeButton = new Button();

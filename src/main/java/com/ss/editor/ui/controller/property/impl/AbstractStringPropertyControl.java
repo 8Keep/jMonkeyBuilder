@@ -50,7 +50,8 @@ public abstract class AbstractStringPropertyControl<C extends ChangeConsumer, T>
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        valueField = new TextField();
+        final TextField valueField = new TextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(this::updateValue);
         valueField.prefWidthProperty().bind(widthProperty().multiply(CONTROL_WIDTH_PERCENT));
 

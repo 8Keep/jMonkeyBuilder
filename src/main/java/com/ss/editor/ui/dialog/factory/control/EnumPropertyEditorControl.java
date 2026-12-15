@@ -39,7 +39,8 @@ public class EnumPropertyEditorControl<T extends Enum<T>> extends PropertyEditor
     protected void createComponents() {
         super.createComponents();
 
-        enumComboBox = new ComboBox<>();
+        final ComboBox<T> enumComboBox = new ComboBox<>();
+        this.enumComboBox = enumComboBox;
         enumComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> change());
         enumComboBox.prefWidthProperty().bind(widthProperty().multiply(0.5F));
 

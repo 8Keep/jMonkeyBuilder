@@ -292,12 +292,14 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
     protected void createContent(@NotNull final VBox root) {
         super.createContent(root);
 
-        settingsRoot = new VBox();
+        final VBox settingsRoot = new VBox();
+        this.settingsRoot = settingsRoot;
 
         final Label baseTextureLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_BASE_TEXTURE + ":");
         baseTextureLabel.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        baseTextureComponent = new TextureChooser();
+        final TextureChooser baseTextureComponent = new TextureChooser();
+        this.baseTextureComponent = baseTextureComponent;
         baseTextureComponent.startUiTransactions();
         baseTextureComponent.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
         baseTextureComponent.setChangeHandler(this::validate);
@@ -305,21 +307,24 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
         final Label alphaTextureFolderLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_FOLDER_ALPHA_TEXTURE + ":");
         alphaTextureFolderLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        alphaTextureFolderControl = new ChooseFolderControl();
+        final ChooseFolderControl alphaTextureFolderControl = new ChooseFolderControl();
+        this.alphaTextureFolderControl = alphaTextureFolderControl;
         alphaTextureFolderControl.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         alphaTextureFolderControl.setChangeHandler(this::validate);
 
         final Label totalSizeLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_TOTAL_SIZE + ":");
         totalSizeLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        totalSizeComboBox = new ComboBox<>(TOTAL_SIZE_VARIANTS);
+        final ComboBox<Integer> totalSizeComboBox = new ComboBox<>(TOTAL_SIZE_VARIANTS);
+        this.totalSizeComboBox = totalSizeComboBox;
         totalSizeComboBox.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         totalSizeComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> updatePathSizeValues());
 
         final Label pathSizeLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_PATCH_SIZE + ":");
         pathSizeLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        patchSizeComboBox = new ComboBox<>(observableArrayList(PATCH_SIZE_VARIANTS));
+        final ComboBox<Integer> patchSizeComboBox = new ComboBox<>(observableArrayList(PATCH_SIZE_VARIANTS));
+        this.patchSizeComboBox = patchSizeComboBox;
         patchSizeComboBox.prefWidthProperty().bind(baseTextureComponent.widthProperty());
 
         final Label alphaBlendTextureSizeLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_ALPHA_BLEND_TEXTURE_SIZE + ":");
@@ -351,12 +356,14 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
         baseSettings.add(baseTextureLabel, 0, 5);
         baseSettings.add(baseTextureComponent, 1, 5);
 
-        flatSettings = new GridPane();
+        final GridPane flatSettings = new GridPane();
+        this.flatSettings = flatSettings;
 
         final Label heightMapImageControlLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_HEIGHT_MAP_IMAGE + ":");
         heightMapImageControlLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        heightMapImageComponent = new TextureChooser();
+        final TextureChooser heightMapImageComponent = new TextureChooser();
+        this.heightMapImageComponent = heightMapImageComponent;
         heightMapImageComponent.startUiTransactions();
         heightMapImageComponent.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         heightMapImageComponent.setChangeHandler(this::validate);
@@ -364,7 +371,8 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
         final Label heightMapSmoothLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_HEIGHT_SMOOTH + ":");
         heightMapSmoothLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        heightMapSmoothField = new FloatTextField();
+        final FloatTextField heightMapSmoothField = new FloatTextField();
+        this.heightMapSmoothField = heightMapSmoothField;
         heightMapSmoothField.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         heightMapSmoothField.setMinMax(0F, 1F);
         heightMapSmoothField.setScrollPower(1F);
@@ -377,7 +385,8 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
         heightMapScaleField.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         heightMapScaleField.setValue(1);
 
-        heightMapSettings = new GridPane();
+        final GridPane heightMapSettings = new GridPane();
+        this.heightMapSettings = heightMapSettings;
         heightMapSettings.add(heightMapImageControlLabel, 0, 0);
         heightMapSettings.add(heightMapImageComponent, 1, 0);
         heightMapSettings.add(heightMapSmoothLabel, 0, 1);
@@ -413,13 +422,15 @@ public class CreateTerrainDialog extends AbstractSimpleEditorDialog {
         final Label hillMaxRadiusLabel = new Label(Messages.CREATE_TERRAIN_DIALOG_MAX_RADIUS + ":");
         hillMaxRadiusLabel.prefWidthProperty().bind(baseTextureLabel.widthProperty());
 
-        hillMaxRadiusField = new FloatTextField();
+        final FloatTextField hillMaxRadiusField = new FloatTextField();
+        this.hillMaxRadiusField = hillMaxRadiusField;
         hillMaxRadiusField.prefWidthProperty().bind(baseTextureComponent.widthProperty());
         hillMaxRadiusField.setMinMax(0, 1000);
         hillMaxRadiusField.setValue(50);
         hillMaxRadiusField.addChangeListener((observable, oldValue, newValue) -> validate());
 
-        hillSettings = new GridPane();
+        final GridPane hillSettings = new GridPane();
+        this.hillSettings = hillSettings;
         hillSettings.add(hillIterationsLabel, 0, 0);
         hillSettings.add(hillIterationsField, 1, 0);
         hillSettings.add(hillFlatteningLabel, 0, 1);

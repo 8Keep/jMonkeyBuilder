@@ -53,7 +53,8 @@ public abstract class AbstractEnumPropertyControl<C extends ChangeConsumer, T, E
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        enumComboBox = new ComboBox<>();
+        final ComboBox<E> enumComboBox = new ComboBox<>();
+        this.enumComboBox = enumComboBox;
         enumComboBox.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldValue, newValue) -> updateCullHint());

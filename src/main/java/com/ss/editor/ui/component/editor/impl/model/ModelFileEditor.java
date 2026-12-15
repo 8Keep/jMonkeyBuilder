@@ -193,7 +193,8 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
     protected void createToolbar(@NotNull final HBox container) {
         super.createToolbar(container);
 
-        lightButton = new ToggleButton();
+        final ToggleButton lightButton = new ToggleButton();
+        this.lightButton = lightButton;
         lightButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_CAMERA_LIGHT));
         lightButton.setGraphic(new ImageView(Icons.LIGHT_16));
         lightButton.setSelected(true);
@@ -201,7 +202,8 @@ public class ModelFileEditor extends AbstractSceneFileEditor<ModelFileEditor, Sp
 
         final Label fastSkyLabel = new Label(Messages.MODEL_FILE_EDITOR_FAST_SKY + ":");
 
-        fastSkyComboBox = new ComboBox<>();
+        final ComboBox<String> fastSkyComboBox = new ComboBox<>();
+        this.fastSkyComboBox = fastSkyComboBox;
         fastSkyComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> changeFastSky(newValue));
 
         final ObservableList<String> skyItems = fastSkyComboBox.getItems();

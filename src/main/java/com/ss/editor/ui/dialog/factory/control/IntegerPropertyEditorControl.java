@@ -32,7 +32,8 @@ public class IntegerPropertyEditorControl extends PropertyEditorControl<Integer>
     protected void createComponents() {
         super.createComponents();
 
-        valueField = new IntegerTextField();
+        final IntegerTextField valueField = new IntegerTextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         valueField.addChangeListener((observable, oldValue, newValue) -> change());
         valueField.prefWidthProperty().bind(widthProperty().multiply(0.5F));

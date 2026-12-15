@@ -70,25 +70,15 @@ public abstract class AbstractQuaternionPropertyControl<C extends ChangeConsumer
         super.createComponents(container);
 
         final Label xLabel = new Label("x:");
-
-        xField = new FloatTextField();
-        xField.setOnKeyReleased(this::updateRotation);
-        xField.addChangeListener((observable, oldValue, newValue) -> updateRotation(null));
-        xField.prefWidthProperty().bind(widthProperty().divide(3));
-
         final Label yLabel = new Label("y:");
-
-        yField = new FloatTextField();
-        yField.setOnKeyReleased(this::updateRotation);
-        yField.addChangeListener((observable, oldValue, newValue) -> updateRotation(null));
-        yField.prefWidthProperty().bind(widthProperty().divide(3));
-
         final Label zLabel = new Label("z:");
 
-        zField = new FloatTextField();
-        zField.setOnKeyReleased(this::updateRotation);
-        zField.addChangeListener((observable, oldValue, newValue) -> updateRotation(null));
-        zField.prefWidthProperty().bind(widthProperty().divide(3));
+        final FloatTextField xField = createAxisField();
+        final FloatTextField yField = createAxisField();
+        final FloatTextField zField = createAxisField();
+        this.xField = xField;
+        this.yField = yField;
+        this.zField = zField;
 
         FXUtils.addToPane(xLabel, container);
         FXUtils.addToPane(xField, container);
@@ -104,6 +94,15 @@ public abstract class AbstractQuaternionPropertyControl<C extends ChangeConsumer
                 CSSClasses.TRANSPARENT_TEXT_FIELD);
     }
 
+    @NotNull
+    private FloatTextField createAxisField() {
+        final FloatTextField field = new FloatTextField();
+        field.setOnKeyReleased(this::updateRotation);
+        field.addChangeListener((observable, oldValue, newValue) -> updateRotation(null));
+        field.prefWidthProperty().bind(widthProperty().divide(3));
+        return field;
+    }
+
     /**
      * @return the field X.
      */
@@ -116,7 +115,7 @@ public abstract class AbstractQuaternionPropertyControl<C extends ChangeConsumer
      * @return the field Y.
      */
     @NotNull
-    private FloatTextField getYFiled() {
+    private FloatTextField getYField() {
         return notNull(yField);
     }
 
@@ -140,15 +139,15 @@ public abstract class AbstractQuaternionPropertyControl<C extends ChangeConsumer
 
         final FloatTextField xField = getXField();
         xField.setValue(radiansToDegree(angles[0]));
-        xField.positionCaret(xField.getText().length());
+        xField.end();
 
-        final FloatTextField yFiled = getYFiled();
-        yFiled.setValue(radiansToDegree(angles[1]));
-        yFiled.positionCaret(yFiled.getText().length());
+        final FloatTextField yField = getYField();
+        yField.setValue(radiansToDegree(angles[1]));
+        yField.end();
 
         final FloatTextField zField = getZField();
         zField.setValue(radiansToDegree(angles[2]));
-        zField.positionCaret(zField.getText().length());
+        zField.end();
     }
 
     /**
@@ -165,8 +164,8 @@ public abstract class AbstractQuaternionPropertyControl<C extends ChangeConsumer
         final FloatTextField xField = getXField();
         final float x = degreeToRadians(xField.getValue());
 
-        final FloatTextField yFiled = getYFiled();
-        final float y = degreeToRadians(yFiled.getValue());
+        final FloatTextField yField = getYField();
+        final float y = degreeToRadians(yField.getValue());
 
         final FloatTextField zField = getZField();
         final float z = degreeToRadians(zField.getValue());

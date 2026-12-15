@@ -58,7 +58,8 @@ public class ColorMaterialParamControl extends MaterialParamControl {
     protected void createComponents() {
         super.createComponents();
 
-        colorPicker = new ColorPicker();
+        final ColorPicker colorPicker = new ColorPicker();
+        this.colorPicker = colorPicker;
         colorPicker.valueProperty().addListener((observable, oldValue, newValue) -> processChange(newValue));
         colorPicker.prefWidthProperty().bind(widthProperty().multiply(CONTROL_PERCENT_WIDTH));
 

@@ -147,21 +147,24 @@ public class MaterialRenderParamsComponent extends VBox {
         final Label faceCullModeLabel = new Label(Messages.MATERIAL_RENDER_STATE_FACE_CULL_MODE + ":");
         faceCullModeLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        faceCullModeComboBox = new ComboBox<>(FACE_CULL_MODES);
+        final ComboBox<FaceCullMode> faceCullModeComboBox = new ComboBox<>(FACE_CULL_MODES);
+        this.faceCullModeComboBox = faceCullModeComboBox;
         faceCullModeComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> processChange(newValue));
         faceCullModeComboBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 
         final Label blendModeLabel = new Label(Messages.MATERIAL_RENDER_STATE_BLEND_MODE + ":");
         blendModeLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        blendModeComboBox = new ComboBox<>(BLEND_MODES);
+        final ComboBox<BlendMode> blendModeComboBox = new ComboBox<>(BLEND_MODES);
+        this.blendModeComboBox = blendModeComboBox;
         blendModeComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> processChange(newValue));
         blendModeComboBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 
         final Label polyOffsetFactorLabel = new Label(Messages.MATERIAL_RENDER_STATE_POLY_OFFSET_FACTOR + ":");
         polyOffsetFactorLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        polyOffsetFactorField = new FloatTextField();
+        final FloatTextField polyOffsetFactorField = new FloatTextField();
+        this.polyOffsetFactorField = polyOffsetFactorField;
         polyOffsetFactorField.addChangeListener((observable, oldValue, newValue) -> processChangeFactor(newValue));
         polyOffsetFactorField.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
         polyOffsetFactorField.setScrollPower(5F);
@@ -169,7 +172,8 @@ public class MaterialRenderParamsComponent extends VBox {
         final Label polyOffsetUnitsLabel = new Label(Messages.MATERIAL_RENDER_STATE_POLY_OFFSET_UNITS + ":");
         polyOffsetUnitsLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        polyOffsetUnitsField = new FloatTextField();
+        final FloatTextField polyOffsetUnitsField = new FloatTextField();
+        this.polyOffsetUnitsField = polyOffsetUnitsField;
         polyOffsetUnitsField.addChangeListener((observable, oldValue, newValue) -> processChangeUnits(newValue));
         polyOffsetUnitsField.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
         polyOffsetUnitsField.setScrollPower(5F);
@@ -177,28 +181,32 @@ public class MaterialRenderParamsComponent extends VBox {
         final Label depthWriteLabel = new Label(Messages.MATERIAL_RENDER_STATE_DEPTH_WRITE + ":");
         depthWriteLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        depthWriteCheckBox = new CheckBox();
+        final CheckBox depthWriteCheckBox = new CheckBox();
+        this.depthWriteCheckBox = depthWriteCheckBox;
         depthWriteCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> pointChangeDepthWrite(newValue));
         depthWriteCheckBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 
         final Label colorWriteLabel = new Label(Messages.MATERIAL_RENDER_STATE_COLOR_WRITE + ":");
         colorWriteLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        colorWriteCheckBox = new CheckBox();
+        final CheckBox colorWriteCheckBox = new CheckBox();
+        this.colorWriteCheckBox = colorWriteCheckBox;
         colorWriteCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> processChangeColorWrite(newValue));
         colorWriteCheckBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 
         final Label depthTestLabel = new Label(Messages.MATERIAL_RENDER_STATE_DEPTH_TEST + ":");
         depthTestLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        depthTestCheckBox = new CheckBox();
+        final CheckBox depthTestCheckBox = new CheckBox();
+        this.depthTestCheckBox = depthTestCheckBox;
         depthTestCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> processChangeDepthTest(newValue));
         depthTestCheckBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 
         final Label wireframeLabel = new Label(Messages.MATERIAL_RENDER_STATE_WIREFRAME + ":");
         wireframeLabel.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.LABEL_PERCENT_WIDTH2));
 
-        wireframeCheckBox = new CheckBox();
+        final CheckBox wireframeCheckBox = new CheckBox();
+        this.wireframeCheckBox = wireframeCheckBox;
         wireframeCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> processChangeWireframe(newValue));
         wireframeCheckBox.prefWidthProperty().bind(widthProperty().multiply(MaterialParamControl.CONTROL_PERCENT_WIDTH2));
 

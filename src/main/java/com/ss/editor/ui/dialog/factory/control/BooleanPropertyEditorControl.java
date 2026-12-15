@@ -31,7 +31,8 @@ public class BooleanPropertyEditorControl extends PropertyEditorControl<Boolean>
     protected void createComponents() {
         super.createComponents();
 
-        checkBox = new CheckBox();
+        final CheckBox checkBox = new CheckBox();
+        this.checkBox = checkBox;
         checkBox.selectedProperty().addListener((observable, oldValue, newValue) -> change());
         checkBox.prefWidthProperty().bind(widthProperty().multiply(0.5F));
 

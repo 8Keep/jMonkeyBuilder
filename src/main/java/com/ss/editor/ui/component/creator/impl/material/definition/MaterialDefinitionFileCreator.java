@@ -114,7 +114,8 @@ public class MaterialDefinitionFileCreator extends AbstractFileCreator {
         final Label glslLabel = new Label(Messages.MATERIAL_DEFINITION_FILE_CREATOR_GLSL_LABEL + ":");
         glslLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        glslComboBox = new ComboBox<>();
+        final ComboBox<String> glslComboBox = new ComboBox<>();
+        this.glslComboBox = glslComboBox;
         glslComboBox.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
 
         final TextField editor = glslComboBox.getEditor();

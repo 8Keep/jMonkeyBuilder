@@ -113,7 +113,8 @@ public class AudioKeyModelPropertyControl extends ModelPropertyControl<AudioNode
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        audioKeyLabel = new Label(NO_AUDIO);
+        final Label audioKeyLabel = new Label(NO_AUDIO);
+        this.audioKeyLabel = audioKeyLabel;
 
         final Button changeButton = new Button();
         changeButton.setGraphic(new ImageView(Icons.ADD_16));

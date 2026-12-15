@@ -257,13 +257,15 @@ public class SceneFileEditor extends
     protected void createToolbar(@NotNull final HBox container) {
         super.createToolbar(container);
 
-        lightButton = new ToggleButton();
+        final ToggleButton lightButton = new ToggleButton();
+        this.lightButton = lightButton;
         lightButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_SHOW_LIGHTS));
         lightButton.setGraphic(new ImageView(Icons.LIGHT_16));
         lightButton.setSelected(true);
         lightButton.selectedProperty().addListener((observable, oldValue, newValue) -> changeLight(newValue));
 
-        audioButton = new ToggleButton();
+        final ToggleButton audioButton = new ToggleButton();
+        this.audioButton = audioButton;
         audioButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_SHOW_AUDIO));
         audioButton.setGraphic(new ImageView(Icons.AUDIO_16));
         audioButton.setSelected(true);
@@ -361,7 +363,8 @@ public class SceneFileEditor extends
         filterList = new FilterList(this::selectFilterFromList, this);
         propertyEditorFiltersContainer = new VBox();
 
-        layerNodeTree = new LayerNodeTree(this::selectNodeFromLayersTree, this);
+        final LayerNodeTree layerNodeTree = new LayerNodeTree(this::selectNodeFromLayersTree, this);
+        this.layerNodeTree = layerNodeTree;
         propertyEditorLayersContainer = new VBox();
         
         final SplitPane appStateSplitContainer = new SplitPane(appStateList, propertyEditorAppStateContainer);

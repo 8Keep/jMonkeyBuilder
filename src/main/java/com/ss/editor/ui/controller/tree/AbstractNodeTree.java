@@ -71,7 +71,8 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
      */
     protected void createComponents() {
 
-        treeView = new TreeView<>();
+        final TreeView<ModelNode<?>> treeView = new TreeView<>();
+        this.treeView = treeView;
         treeView.setCellFactory(param -> createNodeTreeCell());
         treeView.setShowRoot(true);
         treeView.setEditable(true);

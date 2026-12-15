@@ -120,7 +120,8 @@ public abstract class AbstractSimpleEditorDialog extends EditorDialog {
 
         final HBox container = new HBox();
 
-        okButton = new Button(getButtonOkLabel());
+        final Button okButton = new Button(getButtonOkLabel());
+        this.okButton = okButton;
         okButton.setOnAction(event -> safeProcessOk());
 
         final Button cancelButton = new Button(getButtonCancelLabel());

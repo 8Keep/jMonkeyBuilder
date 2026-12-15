@@ -49,7 +49,8 @@ public abstract class AbstractFloatPropertyControl<C extends ChangeConsumer, T>
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        valueField = new FloatTextField();
+        final FloatTextField valueField = new FloatTextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         valueField.addChangeListener((observable, oldValue, newValue) -> updateValue());
         valueField.prefWidthProperty()

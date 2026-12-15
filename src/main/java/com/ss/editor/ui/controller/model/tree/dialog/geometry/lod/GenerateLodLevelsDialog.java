@@ -175,7 +175,8 @@ public class GenerateLodLevelsDialog extends AbstractSimpleEditorDialog {
         final Label reductionMethodLabel = new Label(Messages.GENERATE_LOD_DIALOG_METHOD + ":");
         reductionMethodLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        reductionMethodComboBox = new ComboBox<>(GenerateLodLevelsDialog.METHOD_TYPES);
+        final ComboBox<ReductionMethod> reductionMethodComboBox = new ComboBox<>(GenerateLodLevelsDialog.METHOD_TYPES);
+        this.reductionMethodComboBox = reductionMethodComboBox;
         reductionMethodComboBox.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
 
         final SingleSelectionModel<ReductionMethod> selectionModel = reductionMethodComboBox.getSelectionModel();
@@ -186,7 +187,8 @@ public class GenerateLodLevelsDialog extends AbstractSimpleEditorDialog {
         FXUtils.addToPane(reductionMethodComboBox, reductionMethodContainer);
         FXUtils.addToPane(reductionMethodContainer, root);
 
-        levelsList = new ListView<>();
+        final ListView<Number> levelsList = new ListView<>();
+        this.levelsList = levelsList;
         levelsList.setCellFactory(param -> new LodValueCell(this));
         levelsList.setEditable(true);
         levelsList.prefWidthProperty().bind(widthProperty().multiply(LIST_WIDTH_PERCENT));

@@ -58,15 +58,18 @@ public class Vector3fInterpolationElement<P extends InterpolatedParticleInfluenc
         final Label yLabel = new Label("y:");
         final Label zLabel = new Label("z:");
 
-        xField = new FloatTextField();
+        final FloatTextField xField = new FloatTextField();
+        this.xField = xField;
         xField.setMinMax(getMinValue(), getMaxValue());
         xField.addChangeListener((observable, oldValue, newValue) -> processChange());
 
-        yField = new FloatTextField();
+        final FloatTextField yField = new FloatTextField();
+        this.yField = yField;
         yField.setMinMax(getMinValue(), getMaxValue());
         yField.addChangeListener((observable, oldValue, newValue) -> processChange());
 
-        zField = new FloatTextField();
+        final FloatTextField zField = new FloatTextField();
+        this.zField = zField;
         zField.setMinMax(getMinValue(), getMaxValue());
         zField.addChangeListener((observable, oldValue, newValue) -> processChange());
 

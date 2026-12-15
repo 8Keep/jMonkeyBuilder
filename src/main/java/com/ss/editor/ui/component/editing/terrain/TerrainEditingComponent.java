@@ -508,22 +508,28 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
     protected void createComponents() {
         super.createComponents();
 
-        raiseLowerButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_UP_32));
+        final ToggleButton raiseLowerButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_UP_32));
+        this.raiseLowerButton = raiseLowerButton;
         raiseLowerButton.setOnAction(this::switchMode);
 
-        smoothButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_SMOOTH_32));
+        final ToggleButton smoothButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_SMOOTH_32));
+        this.smoothButton = smoothButton;
         smoothButton.setOnAction(this::switchMode);
 
-        roughButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_ROUGH_32));
+        final ToggleButton roughButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_ROUGH_32));
+        this.roughButton = roughButton;
         roughButton.setOnAction(this::switchMode);
 
-        levelButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_LEVEL_32));
+        final ToggleButton levelButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_LEVEL_32));
+        this.levelButton = levelButton;
         levelButton.setOnAction(this::switchMode);
 
-        slopeButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_SLOPE_32));
+        final ToggleButton slopeButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_SLOPE_32));
+        this.slopeButton = slopeButton;
         slopeButton.setOnAction(this::switchMode);
 
-        paintButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_PAINT_32));
+        final ToggleButton paintButton = new ToggleButton(StringUtils.EMPTY, new ImageView(Icons.TERRAIN_PAINT_32));
+        this.paintButton = paintButton;
         paintButton.setOnAction(this::switchMode);
 
         final GridPane buttonsContainer = new GridPane();
@@ -542,7 +548,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label brushSizeLabel = new Label(Messages.EDITING_COMPONENT_BRUSH_SIZE + ":");
         brushSizeLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        brushSizeField = new FloatTextField();
+        final FloatTextField brushSizeField = new FloatTextField();
+        this.brushSizeField = brushSizeField;
         brushSizeField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         brushSizeField.setMinMax(0.0001F, Integer.MAX_VALUE);
         brushSizeField.addChangeListener((observable, oldValue, newValue) -> changeBrushSize(newValue));
@@ -550,7 +557,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label brushPowerLabel = new Label(Messages.EDITING_COMPONENT_BRUSH_POWER + ":");
         brushPowerLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        brushPowerField = new FloatTextField();
+        final FloatTextField brushPowerField = new FloatTextField();
+        this.brushPowerField = brushPowerField;
         brushPowerField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         brushPowerField.setScrollPower(3F);
         brushPowerField.setMinMax(0.0001F, Integer.MAX_VALUE);
@@ -562,7 +570,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         brushSettingsContainer.add(brushPowerLabel, 0, 1);
         brushSettingsContainer.add(brushPowerField, 1, 1);
 
-        controlSettings = new VBox();
+        final VBox controlSettings = new VBox();
+        this.controlSettings = controlSettings;
         controlSettings.prefWidthProperty().bind(widthProperty());
 
         FXUtils.addToPane(buttonsContainer, this);
@@ -591,14 +600,16 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label smoothlyLabel = new Label(Messages.EDITING_COMPONENT_SMOOTHLY + ":");
         smoothlyLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        slopeControlSmoothly = new CheckBox();
+        final CheckBox slopeControlSmoothly = new CheckBox();
+        this.slopeControlSmoothly = slopeControlSmoothly;
         slopeControlSmoothly.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         slopeControlSmoothly.selectedProperty().addListener((observable, oldValue, newValue) -> changeSlopeControlSmoothly(newValue));
 
         final Label limitedLabel = new Label(Messages.EDITING_COMPONENT_LIMITED + ":");
         limitedLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        slopeControlLimited = new CheckBox();
+        final CheckBox slopeControlLimited = new CheckBox();
+        this.slopeControlLimited = slopeControlLimited;
         slopeControlLimited.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         slopeControlLimited.selectedProperty().addListener((observable, oldValue, newValue) -> changeSlopeControlLimited(newValue));
 
@@ -621,21 +632,24 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label smoothlyLabel = new Label(Messages.EDITING_COMPONENT_SMOOTHLY + ":");
         smoothlyLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        levelControlSmoothly = new CheckBox();
+        final CheckBox levelControlSmoothly = new CheckBox();
+        this.levelControlSmoothly = levelControlSmoothly;
         levelControlSmoothly.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         levelControlSmoothly.selectedProperty().addListener((observable, oldValue, newValue) -> changeLevelControlSmoothly(newValue));
 
         final Label useMarkerLabel = new Label(Messages.EDITING_COMPONENT_USE_MARKER + ":");
         useMarkerLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        levelControlUseMarker = new CheckBox();
+        final CheckBox levelControlUseMarker = new CheckBox();
+        this.levelControlUseMarker = levelControlUseMarker;
         levelControlUseMarker.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         levelControlUseMarker.selectedProperty().addListener((observable, oldValue, newValue) -> changeLevelControlUseMarker(newValue));
 
         final Label levelLabel = new Label(Messages.EDITING_COMPONENT_LEVEL + ":");
         levelLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        levelControlLevelField = new FloatTextField();
+        final FloatTextField levelControlLevelField = new FloatTextField();
+        this.levelControlLevelField = levelControlLevelField;
         levelControlLevelField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         levelControlLevelField.setMinMax(0F, Integer.MAX_VALUE);
         levelControlLevelField.addChangeListener((observable, oldValue, newValue) -> changeLevelControlLevel(newValue));
@@ -665,7 +679,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label roughnessLabel = new Label(Messages.EDITING_COMPONENT_ROUGHNESS + ":");
         roughnessLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        roughControlRoughnessField = new FloatTextField();
+        final FloatTextField roughControlRoughnessField = new FloatTextField();
+        this.roughControlRoughnessField = roughControlRoughnessField;
         roughControlRoughnessField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         roughControlRoughnessField.setMinMax(0F, Integer.MAX_VALUE);
         roughControlRoughnessField.addChangeListener((observable, oldValue, newValue) -> changeRoughControlRoughness(newValue));
@@ -673,7 +688,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label frequencyLabel = new Label(Messages.EDITING_COMPONENT_FREQUENCY + ":");
         frequencyLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        roughControlFrequencyField = new FloatTextField();
+        final FloatTextField roughControlFrequencyField = new FloatTextField();
+        this.roughControlFrequencyField = roughControlFrequencyField;
         roughControlFrequencyField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         roughControlFrequencyField.setMinMax(0.1F, Integer.MAX_VALUE);
         roughControlFrequencyField.addChangeListener((observable, oldValue, newValue) -> changeRoughControlFrequency(newValue));
@@ -681,7 +697,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label lacunarityLabel = new Label(Messages.EDITING_COMPONENT_LACUNARITY + ":");
         lacunarityLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        roughControlLacunarityField = new FloatTextField();
+        final FloatTextField roughControlLacunarityField = new FloatTextField();
+        this.roughControlLacunarityField = roughControlLacunarityField;
         roughControlLacunarityField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         roughControlLacunarityField.setMinMax(1.1F, Integer.MAX_VALUE);
         roughControlLacunarityField.addChangeListener((observable, oldValue, newValue) -> changeRoughControlLacunarity(newValue));
@@ -689,7 +706,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label octavesLabel = new Label(Messages.EDITING_COMPONENT_OCTAVES + ":");
         octavesLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        roughControlOctavesField = new FloatTextField();
+        final FloatTextField roughControlOctavesField = new FloatTextField();
+        this.roughControlOctavesField = roughControlOctavesField;
         roughControlOctavesField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         roughControlOctavesField.setMinMax(0F, Integer.MAX_VALUE);
         roughControlOctavesField.addChangeListener((observable, oldValue, newValue) -> changeRoughControlOctaves(newValue));
@@ -697,7 +715,8 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label scaleLabel = new Label(Messages.EDITING_COMPONENT_SCALE + ":");
         scaleLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        roughControlScaleField = new FloatTextField();
+        final FloatTextField roughControlScaleField = new FloatTextField();
+        this.roughControlScaleField = roughControlScaleField;
         roughControlScaleField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         roughControlScaleField.setMinMax(0F, Integer.MAX_VALUE);
         roughControlScaleField.addChangeListener((observable, oldValue, newValue) -> changeRoughControlScale(newValue));
@@ -731,14 +750,16 @@ public class TerrainEditingComponent extends AbstractProcessingComponent<Terrain
         final Label triPlanarLabelLabel = new Label(Messages.EDITING_COMPONENT_TRI_PLANAR + ":");
         triPlanarLabelLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        triPlanarCheckBox = new CheckBox();
+        final CheckBox triPlanarCheckBox = new CheckBox();
+        this.triPlanarCheckBox = triPlanarCheckBox;
         triPlanarCheckBox.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         triPlanarCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> changePaintControlTriPlanar(newValue));
 
         final Label shininessLabel = new Label(Messages.EDITING_COMPONENT_SHININESS + ":");
         shininessLabel.prefWidthProperty().bind(widthProperty().multiply(LABEL_PERCENT));
 
-        shininessField = new FloatTextField();
+        final FloatTextField shininessField = new FloatTextField();
+        this.shininessField = shininessField;
         shininessField.prefWidthProperty().bind(widthProperty().multiply(FIELD_PERCENT));
         shininessField.setMinMax(0F, Integer.MAX_VALUE);
         shininessField.addChangeListener((observable, oldValue, newValue) -> changePaintControlShininess(newValue));

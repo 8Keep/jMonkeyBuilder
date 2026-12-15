@@ -97,7 +97,8 @@ public class NodeSelectorDialog<T> extends AbstractSimpleEditorDialog {
     protected void createContent(@NotNull final GridPane root) {
         super.createContent(root);
 
-        nodeTree = new ModelNodeTree(this::processSelect, null);
+        final ModelNodeTree nodeTree = new ModelNodeTree(this::processSelect, null);
+        this.nodeTree = nodeTree;
         nodeTree.prefHeightProperty().bind(heightProperty());
         nodeTree.prefWidthProperty().bind(widthProperty());
 

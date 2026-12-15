@@ -2,8 +2,6 @@ package com.ss.editor.ui.controller.model.node.spatial.particle.emitter;
 
 import static com.ss.editor.ui.controller.tree.node.ModelNodeFactory.createFor;
 import com.jme3.effect.ParticleEmitter;
-import com.jme3.effect.influencers.ParticleInfluencer;
-import com.jme3.effect.shapes.EmitterShape;
 import com.ss.editor.Messages;
 import com.ss.editor.ui.Icons;
 import com.ss.editor.ui.controller.model.node.spatial.GeometryModelNode;
@@ -53,8 +51,8 @@ public class ParticleEmitterModelNode extends GeometryModelNode<ParticleEmitter>
     public Array<ModelNode<?>> getChildren(@NotNull final AbstractNodeTree<?> nodeTree) {
 
         final ParticleEmitter element = getElement();
-        final ModelNode<ParticleInfluencer> influencerModelNode = createFor(element.getParticleInfluencer());
-        final ModelNode<EmitterShape> shapeModelNode = createFor(element.getShape());
+        final ModelNode<?> influencerModelNode = createFor(element.getParticleInfluencer());
+        final ModelNode<?> shapeModelNode = createFor(element.getShape());
 
         final Array<ModelNode<?>> children = ArrayFactory.newArray(ModelNode.class);
         if (influencerModelNode != null) children.add(influencerModelNode);

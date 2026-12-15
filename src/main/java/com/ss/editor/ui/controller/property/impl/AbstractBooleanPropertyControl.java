@@ -47,7 +47,8 @@ public abstract class AbstractBooleanPropertyControl<C extends ChangeConsumer, T
     protected void createComponents(@NotNull final HBox container) {
         super.createComponents(container);
 
-        checkBox = new CheckBox();
+        final CheckBox checkBox = new CheckBox();
+        this.checkBox = checkBox;
         checkBox.selectedProperty()
                 .addListener((observable, oldValue, newValue) -> updateValue());
         checkBox.prefWidthProperty()

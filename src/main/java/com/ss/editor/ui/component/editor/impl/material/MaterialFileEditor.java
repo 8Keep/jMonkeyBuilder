@@ -351,16 +351,19 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     @Override
     protected void createContent(@NotNull final StackPane root) {
         changeHandler = this::handleChanges;
-        editorAreaPane = new ViewportPane();
+        final ViewportPane editorAreaPane = new ViewportPane();
+        this.editorAreaPane = editorAreaPane;
 
         materialTexturesComponent = new MaterialTexturesComponent(changeHandler);
         materialColorsComponent = new MaterialColorsComponent(changeHandler);
         materialRenderParamsComponent = new MaterialRenderParamsComponent(changeHandler);
         materialOtherParamsComponent = new MaterialOtherParamsComponent(changeHandler);
 
-        mainSplitContainer = new EditorToolSplitPane(JFX_APPLICATION.getScene(), root);
+        final EditorToolSplitPane mainSplitContainer = new EditorToolSplitPane(JFX_APPLICATION.getScene(), root);
+        this.mainSplitContainer = mainSplitContainer;
 
-        editorToolComponent = new ScrollableEditorToolComponent(mainSplitContainer, 1);
+        final ScrollableEditorToolComponent editorToolComponent = new ScrollableEditorToolComponent(mainSplitContainer, 1);
+        this.editorToolComponent = editorToolComponent;
         editorToolComponent.prefHeightProperty().bind(root.heightProperty());
         editorToolComponent.addComponent(materialTexturesComponent, Messages.MATERIAL_FILE_EDITOR_TEXTURES_COMPONENT_TITLE);
         editorToolComponent.addComponent(materialColorsComponent, Messages.MATERIAL_FILE_EDITOR_COLORS_COMPONENT_TITLE);
@@ -560,39 +563,45 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     @Override
     protected void createToolbar(@NotNull final HBox container) {
 
-        cubeButton = new ToggleButton();
+        final ToggleButton cubeButton = new ToggleButton();
+        this.cubeButton = cubeButton;
         cubeButton.setTooltip(new Tooltip(Messages.MATERIAL_FILE_EDITOR_ACTION_CUBE + " (C)"));
         cubeButton.setGraphic(new ImageView(Icons.CUBE_16));
         cubeButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeModelType(ModelType.BOX, newValue));
 
-        sphereButton = new ToggleButton();
+        final ToggleButton sphereButton = new ToggleButton();
+        this.sphereButton = sphereButton;
         sphereButton.setTooltip(new Tooltip(Messages.MATERIAL_FILE_EDITOR_ACTION_SPHERE + " (S)"));
         sphereButton.setGraphic(new ImageView(Icons.SPHERE_16));
         sphereButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeModelType(ModelType.SPHERE, newValue));
 
-        planeButton = new ToggleButton();
+        final ToggleButton planeButton = new ToggleButton();
+        this.planeButton = planeButton;
         planeButton.setTooltip(new Tooltip(Messages.MATERIAL_FILE_EDITOR_ACTION_PLANE + " (P)"));
         planeButton.setGraphic(new ImageView(Icons.PLANE_16));
         planeButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeModelType(ModelType.QUAD, newValue));
 
-        lightButton = new ToggleButton();
+        final ToggleButton lightButton = new ToggleButton();
+        this.lightButton = lightButton;
         lightButton.setTooltip(new Tooltip(Messages.MATERIAL_FILE_EDITOR_ACTION_LIGHT + " (L)"));
         lightButton.setGraphic(new ImageView(Icons.LIGHT_16));
         lightButton.selectedProperty().addListener((observable, oldValue, newValue) -> changeLight(newValue));
 
         final Label materialDefinitionLabel = new Label(Messages.MATERIAL_EDITOR_MATERIAL_TYPE_LABEL + ":");
 
-        materialDefinitionBox = new ComboBox<>();
+        final ComboBox<String> materialDefinitionBox = new ComboBox<>();
+        this.materialDefinitionBox = materialDefinitionBox;
         materialDefinitionBox.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldValue, newValue) -> changeType(newValue));
 
         final Label bucketLabel = new Label(Messages.MATERIAL_FILE_EDITOR_BUCKET_TYPE_LABEL + ":");
 
-        bucketComboBox = new ComboBox<>(BUCKETS);
+        final ComboBox<RenderQueue.Bucket> bucketComboBox = new ComboBox<>(BUCKETS);
+        this.bucketComboBox = bucketComboBox;
         bucketComboBox.getSelectionModel().select(Inherit);
         bucketComboBox.getSelectionModel()
                 .selectedItemProperty()

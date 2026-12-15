@@ -32,7 +32,8 @@ public class FloatPropertyEditorControl extends PropertyEditorControl<Float> {
     protected void createComponents() {
         super.createComponents();
 
-        valueField = new FloatTextField();
+        final FloatTextField valueField = new FloatTextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         valueField.addChangeListener((observable, oldValue, newValue) -> change());
         valueField.prefWidthProperty().bind(widthProperty().multiply(0.5F));

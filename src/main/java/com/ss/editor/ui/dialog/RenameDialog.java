@@ -51,7 +51,8 @@ public class RenameDialog extends AbstractSimpleEditorDialog {
         final Label nameLabel = new Label(Messages.RENAME_DIALOG_NEW_NAME_LABEL + ":");
         nameLabel.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        nameField = new TextField();
+        final TextField nameField = new TextField();
+        this.nameField = nameField;
         nameField.textProperty().addListener((observable, oldValue, newValue) -> validateName(newValue));
         nameField.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
 

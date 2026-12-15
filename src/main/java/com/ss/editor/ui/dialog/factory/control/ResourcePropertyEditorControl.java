@@ -56,7 +56,8 @@ public abstract class ResourcePropertyEditorControl<T> extends PropertyEditorCon
     protected void createComponents() {
         super.createComponents();
 
-        resourceLabel = new Label(NOT_SELECTED);
+        final Label resourceLabel = new Label(NOT_SELECTED);
+        this.resourceLabel = resourceLabel;
 
         final Button changeButton = new Button();
         changeButton.setGraphic(new ImageView(Icons.ADD_16));

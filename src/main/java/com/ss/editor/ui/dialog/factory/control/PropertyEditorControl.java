@@ -46,12 +46,6 @@ public class PropertyEditorControl<T> extends HBox {
     private final String name;
 
     /**
-     * The property name label.
-     */
-    @Nullable
-    private Label propertyNameLabel;
-
-    /**
      * The flag for ignoring listeners.
      */
     private boolean ignoreListener;
@@ -91,7 +85,7 @@ public class PropertyEditorControl<T> extends HBox {
     protected void createComponents() {
         setAlignment(Pos.CENTER_RIGHT);
 
-        propertyNameLabel = new Label(getName() + ":");
+        final Label propertyNameLabel = new Label(getName() + ":");
         propertyNameLabel.prefWidthProperty().bind(widthProperty().multiply(0.5F));
 
         FXUtils.addClassTo(propertyNameLabel, CSSClasses.ABSTRACT_PARAM_CONTROL_PARAM_NAME_SINGLE_ROW);

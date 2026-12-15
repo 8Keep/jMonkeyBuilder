@@ -168,12 +168,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     private M currentModel;
 
     /**
-     * The selection handler.
-     */
-    @Nullable
-    private Consumer<Object> selectionNodeHandler;
-
-    /**
      * The model tree.
      */
     @Nullable
@@ -1266,21 +1260,24 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         container.getChildren().add(add);
         addObjectsButton = add;
 
-        selectionButton = new ToggleButton();
+        final ToggleButton selectionButton = new ToggleButton();
+        this.selectionButton = selectionButton;
         selectionButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_SELECTION));
         selectionButton.setGraphic(new ImageView(Icons.CUBE_16));
         selectionButton.setSelected(true);
         selectionButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeSelectionVisible(newValue));
 
-        gridButton = new ToggleButton();
+        final ToggleButton gridButton = new ToggleButton();
+        this.gridButton = gridButton;
         gridButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_GRID));
         gridButton.setGraphic(new ImageView(Icons.PLANE_16));
         gridButton.setSelected(true);
         gridButton.selectedProperty().addListener((observable, oldValue, newValue) ->
                 changeGridVisible(newValue));
 
-        statisticsButton = new ToggleButton();
+        final ToggleButton statisticsButton = new ToggleButton();
+        this.statisticsButton = statisticsButton;
         statisticsButton.setId("statistics-toggle");
         statisticsButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_STATISTICS));
         statisticsButton.setGraphic(new ImageView(Icons.STATISTICS_16));
@@ -1321,23 +1318,27 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     protected void createContent(@NotNull final StackPane root) {
-        this.selectionNodeHandler = this::selectNodeFromTree;
+        final Consumer<Object> selectionNodeHandler = this::selectNodeFromTree;
 
-        editorAreaPane = new ViewportPane();
+        final ViewportPane editorAreaPane = new ViewportPane();
+        this.editorAreaPane = editorAreaPane;
         editorAreaPane.addEventFilter(MouseEvent.MOUSE_PRESSED, this::handlePointer);
         editorAreaPane.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::handlePointer);
         editorAreaPane.addEventFilter(MouseEvent.MOUSE_RELEASED, this::handlePointer);
         editorAreaPane.setOnDragOver(this::dragOver);
         editorAreaPane.setOnDragDropped(this::dragDropped);
 
-        statsContainer = new VBox();
+        final VBox statsContainer = new VBox();
+        this.statsContainer = statsContainer;
         statsContainer.setMouseTransparent(true);
         statsContainer.prefHeightProperty().bind(editorAreaPane.heightProperty());
 
-        modelNodeTree = new ModelNodeTree(selectionNodeHandler, this);
+        final ModelNodeTree modelNodeTree = new ModelNodeTree(selectionNodeHandler, this);
+        this.modelNodeTree = modelNodeTree;
         modelNodeTree.prefHeightProperty().bind(root.heightProperty());
 
-        modelPropertyEditor = new ModelPropertyEditor(this);
+        final ModelPropertyEditor modelPropertyEditor = new ModelPropertyEditor(this);
+        this.modelPropertyEditor = modelPropertyEditor;
         modelPropertyEditor.prefHeightProperty().bind(root.heightProperty());
 
         multiInspector = new MultiTransformInspector(this);
@@ -1362,9 +1363,11 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         editingSplitContainer.prefHeightProperty().bind(root.heightProperty());
         editingSplitContainer.prefWidthProperty().bind(root.widthProperty());
 
-        mainSplitContainer = new EditorToolSplitPane(JFX_APPLICATION.getScene(), root);
+        final EditorToolSplitPane mainSplitContainer = new EditorToolSplitPane(JFX_APPLICATION.getScene(), root);
+        this.mainSplitContainer = mainSplitContainer;
 
-        editorToolComponent = new EditorToolComponent(mainSplitContainer, 1);
+        final EditorToolComponent editorToolComponent = new EditorToolComponent(mainSplitContainer, 1);
+        this.editorToolComponent = editorToolComponent;
         editorToolComponent.prefHeightProperty().bind(root.heightProperty());
         editorToolComponent.addComponent(objectsSplitContainer, Messages.SCENE_FILE_EDITOR_TOOL_OBJECTS);
         editorToolComponent.addComponent(editingSplitContainer, Messages.SCENE_FILE_EDITOR_TOOL_EDITING);

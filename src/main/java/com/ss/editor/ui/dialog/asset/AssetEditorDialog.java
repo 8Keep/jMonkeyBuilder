@@ -205,7 +205,8 @@ public class AssetEditorDialog<C> extends EditorDialog {
 
         final HBox container = new HBox();
 
-        resourceTree = new ResourceTree(this::processOpen, false);
+        final ResourceTree resourceTree = new ResourceTree(this::processOpen, false);
+        this.resourceTree = resourceTree;
         resourceTree.prefHeightProperty().bind(root.heightProperty());
         resourceTree.prefWidthProperty().bind(root.widthProperty().multiply(0.5));
         resourceTree.getSelectionModel()
@@ -477,7 +478,8 @@ public class AssetEditorDialog<C> extends EditorDialog {
 
         final HBox container = new HBox();
 
-        warningLabel = new Label();
+        final Label warningLabel = new Label();
+        this.warningLabel = warningLabel;
         warningLabel.setGraphic(new ImageView(Icons.WARNING_24));
         warningLabel.setVisible(false);
 

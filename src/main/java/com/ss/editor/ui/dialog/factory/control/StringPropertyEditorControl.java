@@ -32,7 +32,8 @@ public class StringPropertyEditorControl extends PropertyEditorControl<String> {
     protected void createComponents() {
         super.createComponents();
 
-        valueField = new TextField();
+        final TextField valueField = new TextField();
+        this.valueField = valueField;
         valueField.setOnKeyReleased(UIUtils::consumeIfIsNotHotKey);
         valueField.textProperty().addListener((observable, oldValue, newValue) -> change());
         valueField.prefWidthProperty().bind(widthProperty().multiply(0.5F));

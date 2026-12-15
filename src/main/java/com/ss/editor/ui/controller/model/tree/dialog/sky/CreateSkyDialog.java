@@ -245,7 +245,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
     protected void createContent(@NotNull final VBox root) {
         super.createContent(root);
 
-        settingsRoot = new VBox();
+        final VBox settingsRoot = new VBox();
+        this.settingsRoot = settingsRoot;
 
         createSingleTextureSettings();
         createMultipleTextureSettings();
@@ -253,7 +254,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label skyTypeLabel = new Label(Messages.CREATE_SKY_DIALOG_SKY_TYPE_LABEL + ":");
         skyTypeLabel.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        skyTypeComboBox = new ComboBox<>(SKY_TYPES_LIST);
+        final ComboBox<SkyType> skyTypeComboBox = new ComboBox<>(SKY_TYPES_LIST);
+        this.skyTypeComboBox = skyTypeComboBox;
         skyTypeComboBox.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
         skyTypeComboBox.getSelectionModel()
                 .selectedItemProperty().
@@ -299,12 +301,14 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
      */
     private void createMultipleTextureSettings() {
 
-        multipleTextureSettings = new GridPane();
+        final GridPane multipleTextureSettings = new GridPane();
+        this.multipleTextureSettings = multipleTextureSettings;
 
         final Label northTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_NORTH_LABEL + ":");
         northTextureLabel.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        northTextureComponent = new TextureChooser();
+        final TextureChooser northTextureComponent = new TextureChooser();
+        this.northTextureComponent = northTextureComponent;
         northTextureComponent.startUiTransactions();
         northTextureComponent.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
         northTextureComponent.setChangeHandler(this::validate);
@@ -312,7 +316,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label southTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_SOUTH_LABEL + ":");
         southTextureLabel.prefWidthProperty().bind(northTextureLabel.widthProperty());
 
-        southTextureComponent = new TextureChooser();
+        final TextureChooser southTextureComponent = new TextureChooser();
+        this.southTextureComponent = southTextureComponent;
         southTextureComponent.startUiTransactions();
         southTextureComponent.prefWidthProperty().bind(northTextureComponent.widthProperty());
         southTextureComponent.setChangeHandler(this::validate);
@@ -320,7 +325,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label eastTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_EAST_LABEL + ":");
         eastTextureLabel.prefWidthProperty().bind(northTextureLabel.widthProperty());
 
-        eastTextureComponent = new TextureChooser();
+        final TextureChooser eastTextureComponent = new TextureChooser();
+        this.eastTextureComponent = eastTextureComponent;
         eastTextureComponent.startUiTransactions();
         eastTextureComponent.prefWidthProperty().bind(northTextureComponent.widthProperty());
         eastTextureComponent.setChangeHandler(this::validate);
@@ -328,7 +334,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label westTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_WEST_LABEL + ":");
         westTextureLabel.prefWidthProperty().bind(northTextureLabel.widthProperty());
 
-        westTextureComponent = new TextureChooser();
+        final TextureChooser westTextureComponent = new TextureChooser();
+        this.westTextureComponent = westTextureComponent;
         westTextureComponent.startUiTransactions();
         westTextureComponent.prefWidthProperty().bind(northTextureComponent.widthProperty());
         westTextureComponent.setChangeHandler(this::validate);
@@ -336,7 +343,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label topTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_TOP_LABEL + ":");
         topTextureLabel.prefWidthProperty().bind(northTextureLabel.widthProperty());
 
-        topTextureComponent = new TextureChooser();
+        final TextureChooser topTextureComponent = new TextureChooser();
+        this.topTextureComponent = topTextureComponent;
         topTextureComponent.startUiTransactions();
         topTextureComponent.prefWidthProperty().bind(northTextureComponent.widthProperty());
         topTextureComponent.setChangeHandler(this::validate);
@@ -344,7 +352,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label bottomTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_BOTTOM_LABEL + ":");
         bottomTextureLabel.prefWidthProperty().bind(northTextureLabel.widthProperty());
 
-        bottomTextureComponent = new TextureChooser();
+        final TextureChooser bottomTextureComponent = new TextureChooser();
+        this.bottomTextureComponent = bottomTextureComponent;
         bottomTextureComponent.startUiTransactions();
         bottomTextureComponent.prefWidthProperty().bind(northTextureComponent.widthProperty());
         bottomTextureComponent.setChangeHandler(this::validate);
@@ -371,19 +380,22 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
      */
     private void createSingleTextureSettings() {
 
-        singleTextureSettings = new GridPane();
+        final GridPane singleTextureSettings = new GridPane();
+        this.singleTextureSettings = singleTextureSettings;
 
         final Label singleTextureLabel = new Label(Messages.CREATE_SKY_DIALOG_TEXTURE_LABEL + ":");
         singleTextureLabel.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        singleTextureComponent = new TextureChooser();
+        final TextureChooser singleTextureComponent = new TextureChooser();
+        this.singleTextureComponent = singleTextureComponent;
         singleTextureComponent.setChangeHandler(this::validate);
         singleTextureComponent.prefWidthProperty().bind(widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
 
         final Label envMapTypeLabel = new Label(Messages.CREATE_SKY_DIALOG_TEXTURE_TYPE_LABEL + ":");
         envMapTypeLabel.prefWidthProperty().bind(singleTextureLabel.widthProperty());
 
-        envMapTypeComboBox = new ComboBox<>(ENV_MAP_TYPE_LIST);
+        final ComboBox<EnvMapType> envMapTypeComboBox = new ComboBox<>(ENV_MAP_TYPE_LIST);
+        this.envMapTypeComboBox = envMapTypeComboBox;
         envMapTypeComboBox.prefWidthProperty().bind(singleTextureComponent.widthProperty());
         envMapTypeComboBox.getSelectionModel()
                 .selectedItemProperty()
@@ -392,7 +404,8 @@ public class CreateSkyDialog extends AbstractSimpleEditorDialog {
         final Label flipYLabel = new Label(Messages.CREATE_SKY_DIALOG_FLIP_Y_LABEL + ":");
         flipYLabel.prefWidthProperty().bind(singleTextureLabel.widthProperty());
 
-        flipYCheckBox = new CheckBox();
+        final CheckBox flipYCheckBox = new CheckBox();
+        this.flipYCheckBox = flipYCheckBox;
         flipYCheckBox.prefWidthProperty().bind(singleTextureComponent.widthProperty());
 
         singleTextureSettings.add(singleTextureLabel, 0, 0);

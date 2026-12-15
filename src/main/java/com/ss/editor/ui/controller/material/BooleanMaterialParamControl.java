@@ -42,7 +42,8 @@ public class BooleanMaterialParamControl extends MaterialParamControl {
     protected void createComponents() {
         super.createComponents();
 
-        checkBox = new CheckBox();
+        final CheckBox checkBox = new CheckBox();
+        this.checkBox = checkBox;
         checkBox.selectedProperty().addListener((observable, oldValue, newValue) -> processChange(newValue));
         checkBox.prefWidthProperty().bind(widthProperty().multiply(CONTROL_PERCENT_WIDTH2));
 

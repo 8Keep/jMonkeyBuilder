@@ -218,7 +218,8 @@ public abstract class AbstractFileCreator extends AbstractSimpleEditorDialog imp
         settingsContainer.prefHeightProperty().bind(container.heightProperty());
         settingsContainer.prefWidthProperty().bind(container.widthProperty().multiply(0.5));
 
-        resourceTree = new ResourceTree(null, true);
+        final ResourceTree resourceTree = new ResourceTree(null, true);
+        this.resourceTree = resourceTree;
         resourceTree.prefWidthProperty().bind(container.widthProperty().multiply(0.5));
 
         final MultipleSelectionModel<TreeItem<ResourceElement>> selectionModel = resourceTree.getSelectionModel();
@@ -253,7 +254,8 @@ public abstract class AbstractFileCreator extends AbstractSimpleEditorDialog imp
         final Label fileNameLabel = new Label(getFileNameLabelText() + ":");
         fileNameLabel.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_LABEL_W_PERCENT));
 
-        fileNameField = new TextField();
+        final TextField fileNameField = new TextField();
+        this.fileNameField = fileNameField;
         fileNameField.prefWidthProperty().bind(root.widthProperty());
         fileNameField.textProperty().addListener((observable, oldValue, newValue) -> validateFileName());
         fileNameField.prefWidthProperty().bind(root.widthProperty().multiply(DEFAULT_FIELD_W_PERCENT));
