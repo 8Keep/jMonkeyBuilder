@@ -46,6 +46,24 @@ final class SceneWorkflowSmoke {
         if (model.getQuantity() != 1 || !(model.getChild(0) instanceof Node group) || group.getQuantity() != 2) {
             throw new AssertionError("Group");
         }
+        command.accept("Duplicate selection");
+        var secondGroup = (Node) editor.selectedObjects().getFirst();
+        var secondChild = secondGroup.getChild(1);
+        // Revealing the first child shifts the row of everything under the second group.
+        editor.selectObjects(List.of(secondChild, cube));
+        if (!editor.selectedObjects().equals(List.of(cube, secondChild))) {
+            throw new AssertionError("Selection across collapsed groups");
+        }
+        editor.selectRegion(List.of(cube, copy), false, true);
+        if (!editor.selectedObjects().equals(List.of(copy, secondChild))) {
+            throw new AssertionError("Toggle marquee");
+        }
+        editor.selectRegion(List.of(cube), true, false);
+        if (!editor.selectedObjects().equals(List.of(cube, copy, secondChild))) {
+            throw new AssertionError("Additive marquee");
+        }
+        editor.undo();
+        editor.selectObjects(List.of(group));
         command.accept("Ungroup");
         if (editor.selectedObjects().size() != 2 || model.getChild(0) != cube) throw new AssertionError("Ungroup");
         editor.undo();

@@ -90,6 +90,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
@@ -104,6 +105,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
@@ -284,7 +286,42 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         addEditorState(editorAppState);
         addEditorState(statsAppState);
         statsAppState.show(true);
+        configureObjectPanels();
         processChangeTool(-1, OBJECTS_TOOL);
+    }
+
+    private void configureObjectPanels() {
+        var find = panelButton("Find", "Find by name, parent or type (Ctrl+Shift+F)", this::findObject);
+        var frame = panelButton("Frame", "Frame selection (F)", () -> frame(true));
+        var isolate = panelButton("Isolate", "Show only the selection (Shift+H)", this::isolateSelection);
+        var empty = selectedObjects.map(List::isEmpty);
+        frame.disableProperty().bind(empty);
+        isolate.disableProperty().bind(empty);
+        modelNodeTreeObjectsContainer.getChildren().add(panelHeader("Hierarchy", find, frame, isolate));
+        var count = new Label();
+        count.textProperty().bind(selectedObjects.map(items ->
+                items.size() > 1 ? items.size() + " selected" : ""));
+        count.getStyleClass().add("inspector-hint");
+        propertyEditorObjectsContainer.getChildren().addFirst(panelHeader("Inspector", count));
+    }
+
+    private static HBox panelHeader(String title, javafx.scene.Node... actions) {
+        var label = new Label(title);
+        label.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(label, Priority.ALWAYS);
+        label.getStyleClass().add("inspector-title");
+        var header = new HBox(3, label);
+        header.getChildren().addAll(actions);
+        header.getStyleClass().add("scene-panel-header");
+        header.setAlignment(Pos.CENTER_LEFT);
+        return header;
+    }
+
+    private static Button panelButton(String label, String tooltip, Runnable action) {
+        var button = new Button(label);
+        button.setTooltip(new Tooltip(tooltip));
+        button.setOnAction(event -> action.run());
+        return button;
     }
 
     /**
@@ -545,9 +582,16 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         });
     }
 
+    public void findObject() {
+        var objects = sceneObjects();
+        new SearchPalette(getPage().getScene().getWindow(), "Find scene object", "Search by name, parent or type…",
+                query -> objects.thenCompose(items -> EXECUTOR_MANAGER.supplyAsync(() ->
+                        items.stream().filter(SearchPalette.Result.matching(query)).limit(60).toList()))).show();
+    }
+
     /** Snapshot names on the render thread. Searching the result never reads the live model. */
-    public CompletableFuture<java.util.List<SearchPalette.Result>> sceneObjects() {
-        var result = new CompletableFuture<java.util.List<SearchPalette.Result>>();
+    private CompletableFuture<List<SearchPalette.Result>> sceneObjects() {
+        var result = new CompletableFuture<List<SearchPalette.Result>>();
         EXECUTOR_MANAGER.addEditorThreadTask(() -> {
             try {
                 var objects = new java.util.ArrayList<SearchPalette.Result>();
@@ -1298,7 +1342,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
         multiInspector = new MultiTransformInspector(this);
         propertyEditorObjectsContainer = new VBox(multiInspector);
-        VBox.setVgrow(multiInspector, javafx.scene.layout.Priority.ALWAYS);
+        VBox.setVgrow(multiInspector, Priority.ALWAYS);
         modelPropertyEditor.visibleProperty().bind(multiInspector.visibleProperty().not()
                 .or(modelPropertyEditor.parentProperty().isNotEqualTo(propertyEditorObjectsContainer)));
         modelPropertyEditor.managedProperty().bind(modelPropertyEditor.visibleProperty());

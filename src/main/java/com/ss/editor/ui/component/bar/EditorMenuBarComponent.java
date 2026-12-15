@@ -68,7 +68,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         var navigate = new Menu("Navigate");
         navigate.getItems().addAll(
                 action("Quick open asset", "Shortcut+P", this::quickOpen, this::hasProject),
-                action("Find scene object", "Shortcut+Shift+F", this::findObject, this::hasScene),
+                action("Find scene object", "Shortcut+Shift+F", () -> sceneEditor().findObject(), this::hasScene),
                 action("Frame selection", "Shortcut+F", () -> sceneEditor().frame(true), this::hasScene),
                 action("Frame entire scene", "Shortcut+Home", () -> sceneEditor().frame(false), this::hasScene),
                 bookmarks(), new SeparatorMenuItem(),
@@ -265,13 +265,6 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 query -> ready.thenCompose(index -> ExecutorManager.getInstance().supplyAsync(() ->
                         index.search(query, 60).stream().map(path ->
                                 new Result(path, "", () -> area.open(root.resolve(path)))).toList()))).show();
-    }
-
-    private void findObject() {
-        var objects = sceneEditor().sceneObjects();
-        new SearchPalette(getScene().getWindow(), "Find scene object", "Search by name, parent or type…",
-                query -> objects.thenCompose(items -> ExecutorManager.getInstance().supplyAsync(() ->
-                        items.stream().filter(Result.matching(query)).limit(60).toList()))).show();
     }
 
     private void showCommands() {

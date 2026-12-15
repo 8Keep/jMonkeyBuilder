@@ -24,7 +24,6 @@ final class MultiTransformInspector extends ScrollPane {
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
     private final AbstractSceneFileEditor<?, ?, ?, ?> editor;
     private final EnumMap<TransformField, TextField[]> fields = new EnumMap<>(TransformField.class);
-    private final Label title = new Label();
     private int revision;
 
     MultiTransformInspector(AbstractSceneFileEditor<?, ?, ?, ?> editor) {
@@ -33,14 +32,13 @@ final class MultiTransformInspector extends ScrollPane {
         setFitToWidth(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setMinHeight(0);
-        title.getStyleClass().add("inspector-title");
         var reset = new Button("Reset transforms");
         reset.getStyleClass().add("inspector-action");
         reset.setOnAction(event -> editor.transform(TransformBatch::reset));
         var hint = new Label("—  Mixed values. Enter to apply.");
         hint.setWrapText(true);
         hint.getStyleClass().add("inspector-hint");
-        var body = new VBox(6, title, row(TransformField.POSITION, "Local position"),
+        var body = new VBox(8, row(TransformField.POSITION, "Local position"),
                 row(TransformField.ROTATION, "Rotation (°)"), row(TransformField.SCALE, "Scale"), hint, reset);
         body.getStyleClass().add("transform-fields");
         setContent(body);
@@ -109,7 +107,6 @@ final class MultiTransformInspector extends ScrollPane {
         List<Spatial> selected = editor.selectedObjects();
         setVisible(selected.size() > 1);
         if (!isVisible()) return;
-        title.setText("Transform   ·   " + selected.size() + " objects");
         var tasks = ExecutorManager.getInstance();
         tasks.addEditorThreadTask(() -> {
             var result = new EnumMap<TransformField, TransformField.Values>(TransformField.class);

@@ -332,6 +332,19 @@
     -fx-background-color: -var-background-color;
 }
 
+.scene-panel-header {
+    -fx-padding: 4 6 4 8;
+    -fx-min-height: 30px;
+    -fx-background-color: derive(-var-background-color, -13%);
+    -fx-border-color: -var-border-color;
+    -fx-border-width: 0 0 1 0;
+}
+
+.scene-panel-header .button {
+    -fx-font-size: 13px;
+    -fx-padding: 2 5;
+}
+
 .inspector-title {
     -fx-font-size: 15px;
     -fx-font-weight: bold;
