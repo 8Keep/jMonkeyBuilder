@@ -7,8 +7,7 @@ import com.jme3.animation.Track;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.ss.editor.annotation.FromAnyThread;
-import com.ss.rlib.util.array.Array;
-import com.ss.rlib.util.array.ArrayFactory;
+import java.util.ArrayList;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -32,63 +31,47 @@ public class AnimationUtils {
     public static Animation extractAnimation(@NotNull final Animation source, @NotNull final String newName,
                                              final int startFrame, final int endFrame) {
 
-        final Track[] sourceTracks = source.getTracks();
-        final BoneTrack firstSourceTrack = (BoneTrack) sourceTracks[0];
-        final float[] sourceTimes = firstSourceTrack.getTimes();
-
-        final float newLength = (source.getLength() / (float) sourceTimes.length) * (float) (endFrame - startFrame);
-        final Animation result = new Animation(newName, newLength);
-        final Array<Track> newTracks = ArrayFactory.newArray(Track.class);
-
-        for (final Track sourceTrack : sourceTracks) {
-            if (sourceTrack instanceof BoneTrack) {
-                newTracks.add(extractBoneTrack((BoneTrack) sourceTrack, startFrame, endFrame));
+        if (startFrame < 0 || endFrame <= startFrame || endFrame >= getFrameCount(source)) {
+            throw new IllegalArgumentException("Choose two distinct, ordered frames within all bone tracks.");
+        }
+        var tracks = new ArrayList<Track>();
+        float length = 0;
+        for (Track sourceTrack : source.getTracks()) {
+            if (sourceTrack instanceof BoneTrack bone) {
+                var extracted = extractBoneTrack(bone, startFrame, endFrame);
+                length = Math.max(length, extracted.getLength());
+                tracks.add(extracted);
             }
         }
-
-        result.setTracks(newTracks.toArray(Track.class));
-
+        var result = new Animation(newName, length);
+        result.setTracks(tracks.toArray(Track[]::new));
         return result;
     }
 
-    /**
-     * Extract a bone track from a source animation to sub animation.
-     *
-     * @param boneTrack  the source bone track.
-     * @param startFrame the start frame.
-     * @param endFrame   the end frame.
-     * @return the extracted bone track.
-     */
-    @NotNull
-    private static BoneTrack extractBoneTrack(@NotNull final BoneTrack boneTrack, final int startFrame,
-                                              final int endFrame) {
-
-        final float[] sourceTimes = boneTrack.getTimes();
-
-        final Vector3f[] newTranslations = new Vector3f[endFrame - startFrame];
-        final Quaternion[] newRotations = new Quaternion[endFrame - startFrame];
-        final Vector3f[] newScales = new Vector3f[endFrame - startFrame];
-        final float[] newTimes = new float[endFrame - startFrame];
-
-        for (int i = startFrame; i < endFrame; i++) {
-
-            final int newFrame = i - startFrame;
-
-            final Vector3f sourceTranslation = boneTrack.getTranslations()[i];
-            final Vector3f sourceScale = boneTrack.getScales()[i];
-            final Quaternion sourceRotation = boneTrack.getRotations()[i];
-
-            newTimes[newFrame] = sourceTimes[i] - sourceTimes[startFrame];
-            newTranslations[newFrame] = sourceTranslation.clone();
-            newRotations[newFrame] = sourceRotation.clone();
-            newScales[newFrame] = sourceScale.clone();
+    /** The dialog exposes both endpoints, including the last key. Track spacing need not be uniform. */
+    private static BoneTrack extractBoneTrack(BoneTrack source, int start, int end) {
+        int size = end - start + 1;
+        float[] times = new float[size];
+        var translations = new Vector3f[size];
+        var rotations = new Quaternion[size];
+        var originalTimes = source.getTimes();
+        var originalTranslations = source.getTranslations();
+        var originalRotations = source.getRotations();
+        var originalScales = source.getScales();
+        var scales = originalScales == null ? null : new Vector3f[size];
+        for (int i = 0; i < size; i++) {
+            times[i] = originalTimes[start + i] - originalTimes[start];
+            translations[i] = originalTranslations[start + i].clone();
+            rotations[i] = originalRotations[start + i].clone();
+            if (scales != null) scales[i] = originalScales[start + i].clone();
         }
-
-        return new BoneTrack(boneTrack.getTargetBoneIndex(), newTimes, newTranslations, newRotations, newScales);
+        return scales == null
+                ? new BoneTrack(source.getTargetBoneIndex(), times, translations, rotations)
+                : new BoneTrack(source.getTargetBoneIndex(), times, translations, rotations, scales);
     }
 
     /**
-     * Chane a name of an animation.
+     * Change the name of an animation.
      *
      * @param control   the animation controller.
      * @param animation the animation.

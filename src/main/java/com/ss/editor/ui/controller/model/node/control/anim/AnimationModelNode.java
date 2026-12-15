@@ -86,7 +86,7 @@ public class AnimationModelNode extends ModelNode<Animation> {
             items.add(new StopAnimationAction(nodeTree, this));
         }
 
-        if (getChannel() < 0 && frameCount > 0) {
+        if (getChannel() < 0 && frameCount >= 2) {
             items.add(new ManualExtractSubAnimationAction(nodeTree, this));
         }
 

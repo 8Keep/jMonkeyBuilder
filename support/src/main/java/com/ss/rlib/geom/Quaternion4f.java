@@ -319,7 +319,7 @@ public class Quaternion4f {
                 store.setX(2 * (xz + yw));
                 store.setY(2 * (yz - xw));
                 store.setZ(1 - 2 * (xx + yy));
-                store.negate();
+                store.negateLocal();
                 break;
             }
         }

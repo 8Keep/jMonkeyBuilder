@@ -67,17 +67,7 @@ public class NodeUtils {
      */
     @Nullable
     public static Geometry findGeometry(@NotNull final Spatial spatial) {
-        if (!(spatial instanceof Node)) return null;
-
-        final Node node = (Node) spatial;
-
-        for (final Spatial children : node.getChildren()) {
-            final Geometry geometry = findGeometry(children);
-            if (geometry != null) return geometry;
-            if (children instanceof Geometry) return (Geometry) children;
-        }
-
-        return null;
+        return (Geometry) findSpatial(spatial, Geometry.class::isInstance);
     }
 
     /**
@@ -89,19 +79,7 @@ public class NodeUtils {
      */
     @Nullable
     public static Geometry findGeometry(@NotNull final Spatial spatial, @NotNull final String name) {
-        if (!(spatial instanceof Node)) return null;
-
-        final Node node = (Node) spatial;
-
-        for (final Spatial children : node.getChildren()) {
-            final Geometry geometry = findGeometry(children, name);
-            if (geometry != null) return geometry;
-            if (children instanceof Geometry && StringUtils.equals(children.getName(), name)) {
-                return (Geometry) children;
-            }
-        }
-
-        return null;
+        return (Geometry) findSpatial(spatial, item -> item instanceof Geometry && name.equals(item.getName()));
     }
 
     /**
@@ -113,8 +91,7 @@ public class NodeUtils {
      */
     @Nullable
     public static Spatial findSpatial(@NotNull final Spatial spatial, @NotNull final String name) {
-        if (!(spatial instanceof Node)) return null;
-        return ((Node) spatial).getChild(name);
+        return findSpatial(spatial, item -> name.equals(item.getName()));
     }
 
     /**

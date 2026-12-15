@@ -188,7 +188,7 @@ public class MaterialUtils {
     public static boolean isTextureFile(@NotNull final Path path) {
         final String extension = FileUtils.getExtension(path);
         return FileExtensions.IMAGE_DDS.equals(extension) || FileExtensions.IMAGE_HDR.equals(extension) ||
-                FileExtensions.IMAGE_HDR.equals(extension) || FileExtensions.IMAGE_JPEG.equals(extension) ||
+                FileExtensions.IMAGE_BMP.equals(extension) || FileExtensions.IMAGE_JPEG.equals(extension) ||
                 FileExtensions.IMAGE_JPG.equals(extension) || FileExtensions.IMAGE_PNG.equals(extension) ||
                 FileExtensions.IMAGE_TGA.equals(extension) || FileExtensions.IMAGE_TIFF.equals(extension);
     }
