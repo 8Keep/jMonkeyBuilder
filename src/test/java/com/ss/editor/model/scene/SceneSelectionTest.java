@@ -24,6 +24,28 @@ class SceneSelectionTest {
         return camera;
     }
 
+    @Test void isolateKeepsSelectedSubtreesAcrossParentsAndPreservesCullHints() {
+        var root = new Node();
+        var group = new Node();
+        var kept = new Node();
+        var inside = new Node();
+        var outside = new Node();
+        var other = new Node();
+        root.attachChild(group);
+        root.attachChild(other);
+        group.attachChild(kept);
+        group.attachChild(outside);
+        kept.attachChild(inside);
+        var mask = ViewportVisibility.isolate(root, List.of(kept, other));
+        assertTrue(mask.test(inside));
+        assertTrue(mask.test(other));
+        assertFalse(mask.test(outside));
+        assertEquals(Spatial.CullHint.Inherit, outside.getLocalCullHint());
+        assertFalse(mask.hide(List.of(group)).test(inside));
+        assertTrue(mask.test(inside));
+        assertTrue(ViewportVisibility.ALL.test(outside));
+    }
+
     @Test void hiddenFrontObjectDoesNotBlockPickingAndMarqueeKeepsLinksAtomic() {
         var root = new Node();
         var prefab = new AssetLinkNode();
@@ -42,9 +64,9 @@ class SceneSelectionTest {
         var center = new Vector2f(400, 300);
         var rectangle = SceneSelection.Rectangle.between(new Vector2f(420, 310), new Vector2f(380, 290));
         var camera = camera();
-        assertSame(obstacle, SceneSelection.pick(root, camera, center));
+        assertSame(obstacle, SceneSelection.pick(root, camera, center, ViewportVisibility.ALL));
         LayerVisibility.setVisible(front, false);
-        assertSame(cube, SceneSelection.pick(root, camera, center));
+        assertSame(cube, SceneSelection.pick(root, camera, center, ViewportVisibility.ALL));
         assertEquals(List.of(prefab), SceneSelection.inside(root, camera, rectangle));
         LayerVisibility.setVisible(front, true);
         assertEquals(List.of(prefab, obstacle), SceneSelection.inside(root, camera, rectangle));

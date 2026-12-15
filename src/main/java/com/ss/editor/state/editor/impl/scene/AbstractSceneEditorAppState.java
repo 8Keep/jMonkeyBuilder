@@ -39,6 +39,10 @@ import com.ss.editor.model.CameraFraming;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.EditorCamera;
 import com.ss.editor.model.scene.SceneSelection;
+import com.ss.editor.model.scene.ViewportVisibility;
+import com.jme3.app.Application;
+import com.jme3.app.state.AppStateManager;
+import java.util.function.Predicate;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.scene.EditorAudioNode;
 import com.ss.editor.scene.EditorLightNode;
@@ -180,6 +184,11 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @Nullable
     private Node moveTool, rotateTool, scaleTool;
+
+    private ViewportVisibility visibility = ViewportVisibility.ALL;
+    private Predicate<Geometry> previousFilter;
+    private final Predicate<Geometry> visibleGeometry = geometry ->
+            visibility.test(geometry) && (previousFilter == null || previousFilter.test(geometry));
 
     private GizmoDrag drag;
     private Vector2f pressed;
@@ -955,7 +964,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
     @JMEThread
     private void pick(Vector2f cursor, boolean toggle) {
-        var geometry = SceneSelection.pick(getModelNode(), EDITOR.getCamera(), cursor);
+        var geometry = SceneSelection.pick(getModelNode(), EDITOR.getCamera(), cursor, visibility);
         var hit = geometry == null ? null : findToSelect(this, geometry);
         if (hit == null && toggle) return;
         EXECUTOR_MANAGER.addFXTask(() -> getFileEditor().selectFromViewport(hit, toggle));
@@ -1004,7 +1013,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @Nullable
     @JMEThread
     public Geometry getGeometryByScreenPos(float x, float y) {
-        return SceneSelection.pick(requireNonNull(getCurrentModel()), EDITOR.getCamera(), new Vector2f(x, y));
+        return SceneSelection.pick(requireNonNull(getCurrentModel()), EDITOR.getCamera(), new Vector2f(x, y), visibility);
     }
 
     /**
@@ -1115,7 +1124,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         } else if (marquee) {
             marquee = false;
             var box = SceneSelection.Rectangle.between(start, point);
-            var hits = SceneSelection.inside(currentModel, EDITOR.getCamera(), box);
+            var hits = SceneSelection.inside(currentModel, EDITOR.getCamera(), box).stream().filter(visibility).toList();
             EXECUTOR_MANAGER.addFXTask(() -> {
                 getFileEditor().viewport().showMarquee(null);
                 getFileEditor().selectRegion(hits, shift, shortcut);
@@ -1134,8 +1143,30 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     }
 
     @Override
+    public void initialize(@NotNull AppStateManager manager, @NotNull Application application) {
+        super.initialize(manager, application);
+        previousFilter = application.getRenderManager().getRenderFilter();
+        updateRenderFilter();
+    }
+
+    @JMEThread
+    public void setVisibility(ViewportVisibility visibility) {
+        cancelDrag();
+        this.visibility = visibility;
+        if (isInitialized()) updateRenderFilter();
+    }
+
+    private void updateRenderFilter() {
+        EDITOR.getRenderManager().setRenderFilter(visibility.hidden().isEmpty() ? previousFilter : visibleGeometry);
+    }
+
+    @Override
     public void cleanup() {
         cancelDrag();
+        if (EDITOR.getRenderManager().getRenderFilter() == visibleGeometry) {
+            EDITOR.getRenderManager().setRenderFilter(previousFilter);
+        }
+        previousFilter = null;
         super.cleanup();
     }
 

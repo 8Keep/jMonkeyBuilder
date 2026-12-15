@@ -79,6 +79,30 @@ final class GizmoSmoke {
                 tool(editor, view, KeyCode.R, "scale_tool");
                 tool(editor, view, KeyCode.W, "move_tool");
                 System.out.println("Verified left pick, marquee selection and Q/W/E/R tool keys");
+                tool(editor, view, KeyCode.Q, "none");
+                editor.hideSelection();
+            }
+            case 13 -> {
+                var color = view.getImage().getPixelReader().getColor((int) center.getX() + 22, (int) center.getY() + 22);
+                if (color.getBlue() > .85 || editor.isDirty() || !editor.selectedObjects().isEmpty()) {
+                    throw new AssertionError("Hidden object still visible " + color);
+                }
+                try (var snapshot = editor.snapshot()) {
+                    var loader = new com.jme3.export.binary.BinaryImporter();
+                    loader.setAssetManager(Editor.getInstance().getAssetManager());
+                    var exported = (com.jme3.scene.Node) loader.load(snapshot.file().toFile());
+                    if (exported.getChild("Cube").getCullHint() == com.jme3.scene.Spatial.CullHint.Always) {
+                        throw new AssertionError("Hidden object leaked into Play");
+                    }
+                }
+                editor.showAll();
+            }
+            case 14 -> {
+                var color = view.getImage().getPixelReader().getColor((int) center.getX() + 22, (int) center.getY() + 22);
+                if (color.getBlue() < .85 || editor.isDirty()) throw new AssertionError("Unhide lost cube " + color);
+                editor.notifySelected(cube);
+                tool(editor, view, KeyCode.W, "move_tool");
+                System.out.println("Verified viewport hiding, snapshot visibility and reveal");
                 return true;
             }
             case 8 -> {

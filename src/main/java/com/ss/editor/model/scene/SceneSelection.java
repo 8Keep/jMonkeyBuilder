@@ -38,11 +38,11 @@ public final class SceneSelection {
         return new Ray(origin, direction);
     }
 
-    public static Geometry pick(Spatial root, Camera camera, Vector2f point) {
+    public static Geometry pick(Spatial root, Camera camera, Vector2f point, ViewportVisibility mask) {
         var hits = new CollisionResults();
         root.collideWith(ray(camera, point), hits);
         for (var hit : hits) {
-            if (visible(hit.getGeometry())) return hit.getGeometry();
+            if (mask.test(hit.getGeometry()) && visible(hit.getGeometry())) return hit.getGeometry();
         }
         return null;
     }

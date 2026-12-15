@@ -75,7 +75,11 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Command palette", "Shortcut+Shift+P", this::showCommands, () -> true));
         var view = new Menu("View");
         view.getItems().addAll(action("Performance monitor", "F8", monitor::toggle, () -> true),
-                deliveryRates(), action("Refresh assets", "F5",
+                deliveryRates(), new SeparatorMenuItem(),
+                action("Hide selection", null, () -> sceneEditor().hideSelection(), this::hasObjects),
+                action("Isolate selection", null, () -> sceneEditor().isolateSelection(), this::hasObjects),
+                action("Show all hidden objects", null, () -> sceneEditor().showAll(), this::hasScene),
+                new SeparatorMenuItem(), action("Refresh assets", "F5",
                     () -> FXEventManager.getInstance().notify(new RequestedRefreshAssetEvent()), this::hasProject),
                 register(new OpenSettingsAction(), () -> true));
         ServiceLoader.load(GameView.class).findFirst().ifPresent(renderer ->
@@ -197,6 +201,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
                 action("Create linked prefab…", "Shortcut+Shift+E", () -> SceneDialogs.createPrefab(level()),
                         () -> level() != null && hasObjects()),
                 action("Insert prefab…", "Shortcut+I", () -> SceneDialogs.insertPrefab(level()), levelOpen),
+                action("Select all instances", null, () -> level().selectInstances(level().selectedPrefab()), linked),
                 action("Open prefab source", null, () -> {
                     var key = Prefabs.source(level().selectedPrefab());
                     area.open(EditorConfig.getInstance().getCurrentAsset().resolve(key.getName()));

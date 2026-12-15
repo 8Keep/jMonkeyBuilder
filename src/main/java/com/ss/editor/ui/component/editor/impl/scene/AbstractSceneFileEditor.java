@@ -33,6 +33,12 @@ import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.editor.ModelEditingProvider;
 import com.ss.editor.model.scene.HierarchyEdit;
 import com.ss.editor.model.scene.Primitive;
+import com.ss.editor.model.scene.ViewportVisibility;
+import com.ss.editor.model.scene.SceneSelection;
+import com.ss.editor.model.scene.Prefabs;
+import javafx.scene.control.Button;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import com.ss.editor.model.undo.EditorOperation;
 import com.ss.editor.model.undo.UndoRedoOperationControl;
 import com.ss.editor.model.undo.UndoableEditor;
@@ -581,7 +587,15 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     protected void processKeyReleased(@NotNull final KeyEvent event) {
-        if (event.getTarget() instanceof TextInputControl || event.isAltDown() || event.isMetaDown()) return;
+        if (event.getTarget() instanceof TextInputControl || event.isMetaDown()) return;
+        if (event.getCode() == KeyCode.H && !event.isControlDown()) {
+            if (event.isAltDown()) showAll();
+            else if (event.isShiftDown()) isolateSelection();
+            else hideSelection();
+            event.consume();
+            return;
+        }
+        if (event.isAltDown()) return;
         // The engine already handles Ctrl+Z/Y while the viewport owns focus.
         if (event.isControlDown() && event.getTarget() == JFX_APPLICATION.getScene().getViewportImage()) return;
         if (handleKeyActionImpl(event.getCode(), false, event.isControlDown(), isButtonMiddleDown())) {
@@ -880,7 +894,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             spatial = editorAppState.getLightNode((Light) element);
         }
 
-        if (spatial != null && !LayerVisibility.isVisible(spatial)) {
+        if (spatial != null && (!LayerVisibility.isVisible(spatial) || !visibility.test(spatial))) {
             spatial = null;
         }
 
@@ -921,7 +935,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         var items = getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems();
         var objects = items.stream().filter(java.util.Objects::nonNull).map(item -> item.getValue().getElement())
                 .filter(Spatial.class::isInstance).map(Spatial.class::cast)
-                .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s))
+                .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s) && visibility.test(s))
                 .toList();
         selectedObjects.set(TransformBatch.roots(objects));
         if (items.size() > 1) {
@@ -985,7 +999,50 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     public void dropToFloor() {
         var model = currentModel;
-        transform(batch -> batch.dropToFloor(model));
+        var mask = visibility;
+        transform(batch -> batch.dropToFloor(model, mask));
+    }
+
+    public void hideSelection() {
+        if (selectedObjects().isEmpty()) return;
+        applyVisibility(visibility.hide(selectedObjects()));
+        selectObjects(List.of());
+    }
+
+    public void isolateSelection() {
+        if (selectedObjects().isEmpty()) return;
+        var selected = selectedObjects();
+        try {
+            var root = currentModel;
+            applyVisibility(EXECUTOR_MANAGER.onRenderThread(() -> ViewportVisibility.isolate(root, selected)));
+        } catch (IOException error) {
+            handleException(LOGGER, this, error);
+        }
+    }
+
+    public void showAll() {
+        if (visibility.hidden().isEmpty()) return;
+        applyVisibility(ViewportVisibility.ALL);
+        selectNodeFromTree(modelNodeTree.getSelected());
+    }
+
+    private void applyVisibility(ViewportVisibility mask) {
+        visibility = mask;
+        revealHidden.setVisible(!mask.hidden().isEmpty());
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> editorAppState.setVisibility(mask));
+    }
+
+    public void selectInstances(AssetLinkNode selected) {
+        var key = Prefabs.source(selected);
+        var root = currentModel;
+        var mask = visibility;
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            var instances = SceneSelection.matching(root, item -> item instanceof AssetLinkNode link
+                    && link.getAssetLoaderKeys().size() == 1 && key.equals(Prefabs.source(link)) && mask.test(item));
+            EXECUTOR_MANAGER.addFXTask(() -> {
+                if (currentModel == root && visibility == mask) selectObjects(instances);
+            });
+        });
     }
 
     public void groupSelection() {
@@ -1056,6 +1113,8 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     }
 
     private MenuButton addObjectsButton;
+    private Button revealHidden;
+    private ViewportVisibility visibility = ViewportVisibility.ALL;
     private ToggleButton snapButton;
     private ToggleButton localButton;
     private SnapSettings snapping = SnapSettings.DEFAULT;
@@ -1203,6 +1262,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     }
 
     private void handlePointer(MouseEvent event) {
+        if (!(event.getTarget() instanceof ImageView)) return;
         var button = event.getButton();
         if (button != MouseButton.PRIMARY && button != MouseButton.SECONDARY) return;
         var position = editorAreaPane.toCameraPoint(event.getSceneX(), event.getSceneY());
@@ -1274,6 +1334,14 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
         FXUtils.addToPane(mainSplitContainer, root);
         FXUtils.addToPane(statsContainer, editorAreaPane);
+        revealHidden = new Button("Show all hidden objects");
+        revealHidden.setId("reveal-hidden");
+        revealHidden.setVisible(false);
+        revealHidden.setOnAction(event -> showAll());
+        revealHidden.getStyleClass().add("inspector-action");
+        StackPane.setAlignment(revealHidden, Pos.TOP_LEFT);
+        StackPane.setMargin(revealHidden, new Insets(10));
+        editorAreaPane.getChildren().add(revealHidden);
         FXUtils.addClassTo(editorAreaPane, CSSClasses.FILE_EDITOR_EDITOR_AREA);
         FXUtils.addClassTo(mainSplitContainer, CSSClasses.FILE_EDITOR_MAIN_SPLIT_PANE);
         FXUtils.addClassTo(objectsSplitContainer, editingSplitContainer, CSSClasses.FILE_EDITOR_TOOL_SPLIT_PANE);

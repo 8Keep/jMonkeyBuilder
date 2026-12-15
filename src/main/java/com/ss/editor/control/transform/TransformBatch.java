@@ -12,6 +12,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.ss.editor.model.scene.SceneSelection;
+import com.ss.editor.model.scene.ViewportVisibility;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -133,7 +134,7 @@ public final class TransformBatch {
     }
 
     /** Drop each root independently. Query the original graph before applying any positions. */
-    public void dropToFloor(Spatial scene) {
+    public void dropToFloor(Spatial scene, ViewportVisibility mask) {
         var excluded = Set.copyOf(targets());
         preview(p -> {
             var bounds = p.target.getWorldBound();
@@ -146,7 +147,7 @@ public final class TransformBatch {
             scene.collideWith(ray, hits);
             for (var hit : hits) {
                 var geometry = hit.getGeometry();
-                if (inSelection(geometry, excluded) || !SceneSelection.visible(geometry)) continue;
+                if (inSelection(geometry, excluded) || !mask.test(geometry) || !SceneSelection.visible(geometry)) continue;
                 float delta = hit.getContactPoint().y - bottom;
                 if (delta >= -.00001f) return p.local;
                 var point = p.world.getTranslation().add(0, delta, 0);

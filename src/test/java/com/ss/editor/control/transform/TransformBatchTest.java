@@ -89,7 +89,7 @@ class TransformBatchTest {
         root.attachChild(off);
         root.updateGeometricState();
         var edit = new TransformBatch(List.of(top, lower, off));
-        edit.dropToFloor(root);
+        edit.dropToFloor(root, com.ss.editor.model.scene.ViewportVisibility.ALL);
         assertEquals(1, top.getWorldTranslation().y, .0001);
         assertEquals(1, lower.getWorldTranslation().y, .0001);
         assertEquals(8, off.getWorldTranslation().y);
