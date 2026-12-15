@@ -49,7 +49,6 @@ public abstract class AbstractIntegerDictionary<V> extends AbstractDictionary<In
         this.entryPool = PoolFactory.newReusablePool(IntegerEntry.class);
         setThreshold((int) (initCapacity * loadFactor));
         setContent(unsafeCast(new IntegerEntry[DEFAULT_INITIAL_CAPACITY]));
-        setSize(0);
     }
 
     /**

@@ -160,7 +160,7 @@ public class FastIntegerArray implements IntegerArray {
 
     @Override
     public final boolean slowRemoveByIndex(final int index) {
-        if (index < 0 || size < 1) return false;
+        if (index < 0 || index >= size) return false;
 
         final int[] array = array();
 
@@ -193,43 +193,14 @@ public class FastIntegerArray implements IntegerArray {
         return this;
     }
 
-    private final class FastIterator implements ArrayIterator<Integer> {
-
-        /**
-         * текущая позиция в массиве
-         */
-        private int ordinal;
-
-        /**
-         * Instantiates a new Fast iterator.
-         */
-        public FastIterator() {
-            ordinal = 0;
-        }
+    private final class FastIterator extends IndexedArrayIterator<Integer> {
+        @Override int size() { return size; }
+        @Override Integer elementAt(int index) { return array[index]; }
 
         @Override
-        public void fastRemove() {
-            FastIntegerArray.this.fastRemove(--ordinal);
-        }
-
-        @Override
-        public boolean hasNext() {
-            return ordinal < size;
-        }
-
-        @Override
-        public int index() {
-            return ordinal - 1;
-        }
-
-        @Override
-        public Integer next() {
-            return array[ordinal++];
-        }
-
-        @Override
-        public void remove() {
-            FastIntegerArray.this.fastRemove(--ordinal);
+        void removeAt(int index, boolean ordered) {
+            if (ordered) FastIntegerArray.this.slowRemoveByIndex(index);
+            else FastIntegerArray.this.fastRemoveByIndex(index);
         }
     }
 }

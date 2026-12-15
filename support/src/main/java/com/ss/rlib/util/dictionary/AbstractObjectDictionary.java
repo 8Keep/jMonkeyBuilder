@@ -75,7 +75,6 @@ public abstract class AbstractObjectDictionary<K, V> extends AbstractDictionary<
         this.entryPool = PoolFactory.newReusablePool(ObjectEntry.class);
         setThreshold((int) (initCapacity * loadFactor));
         setContent(ClassUtils.unsafeCast(new ObjectEntry[DEFAULT_INITIAL_CAPACITY]));
-        setSize(0);
     }
 
     /**

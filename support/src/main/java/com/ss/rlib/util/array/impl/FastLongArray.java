@@ -173,7 +173,7 @@ public class FastLongArray implements LongArray {
 
     @Override
     public final boolean slowRemove(final int index) {
-        if (index < 0 || size < 1) return false;
+        if (index < 0 || index >= size) return false;
 
         final long[] array = array();
         final int numMoved = size - index - 1;
@@ -212,48 +212,14 @@ public class FastLongArray implements LongArray {
         return this;
     }
 
-    /**
-     * Быстрый итератор массива.
-     *
-     * @author JavaSaBr
-     */
-    private final class FastIterator implements ArrayIterator<Long> {
-
-        /**
-         * текущая позиция в массиве
-         */
-        private int ordinal;
-
-        /**
-         * Instantiates a new Fast iterator.
-         */
-        public FastIterator() {
-            ordinal = 0;
-        }
+    private final class FastIterator extends IndexedArrayIterator<Long> {
+        @Override int size() { return size; }
+        @Override Long elementAt(int index) { return array[index]; }
 
         @Override
-        public void fastRemove() {
-            FastLongArray.this.fastRemove(--ordinal);
-        }
-
-        @Override
-        public boolean hasNext() {
-            return ordinal < size;
-        }
-
-        @Override
-        public int index() {
-            return ordinal - 1;
-        }
-
-        @Override
-        public Long next() {
-            return array[ordinal++];
-        }
-
-        @Override
-        public void remove() {
-            FastLongArray.this.fastRemove(--ordinal);
+        void removeAt(int index, boolean ordered) {
+            if (ordered) FastLongArray.this.slowRemove(index);
+            else FastLongArray.this.fastRemove(index);
         }
     }
 }

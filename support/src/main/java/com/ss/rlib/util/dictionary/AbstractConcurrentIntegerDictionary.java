@@ -1,6 +1,7 @@
 package com.ss.rlib.util.dictionary;
 
 import org.jetbrains.annotations.NotNull;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The base implementation of the {@link ConcurrentIntegerDictionary}.
@@ -23,7 +24,7 @@ public abstract class AbstractConcurrentIntegerDictionary<V> extends AbstractInt
     /**
      * The count of values in this {@link Dictionary}.
      */
-    private volatile int size;
+    private final AtomicInteger size = new AtomicInteger();
 
     /**
      * Instantiates a new Abstract concurrent integer dictionary.
@@ -78,7 +79,7 @@ public abstract class AbstractConcurrentIntegerDictionary<V> extends AbstractInt
 
     @Override
     protected void setSize(final int size) {
-        this.size = size;
+        this.size.set(size);
     }
 
     @Override
@@ -88,18 +89,16 @@ public abstract class AbstractConcurrentIntegerDictionary<V> extends AbstractInt
 
     @Override
     protected int decrementSizeAndGet() {
-        size -= 1;
-        return size;
+        return size.decrementAndGet();
     }
 
     @Override
     protected int incrementSizeAndGet() {
-        size += 1;
-        return size;
+        return size.incrementAndGet();
     }
 
     @Override
     public final int size() {
-        return size;
+        return size.get();
     }
 }

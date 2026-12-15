@@ -74,7 +74,6 @@ public abstract class AbstractLongDictionary<V> extends AbstractDictionary<LongK
         this.entryPool = PoolFactory.newReusablePool(LongEntry.class);
         setThreshold((int) (initCapacity * loadFactor));
         setContent(ClassUtils.unsafeCast(new LongEntry[DEFAULT_INITIAL_CAPACITY]));
-        setSize(0);
     }
 
     /**
