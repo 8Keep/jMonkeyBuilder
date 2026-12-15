@@ -35,7 +35,7 @@ def results = layout.buildDirectory.dir('reports/editor')
 def resetReports = tasks.register('cleanEditorResults', Delete) {
     delete results, coverageFile
 }
-def windows = tasks.register('e2eTest', Test) {
+def sessions = tasks.register('e2eTest', Test) {
     group = 'verification'
     description = 'Exercise the installed application with a real JavaFX window, OpenGL and Play.'
     dependsOn distribution, resetReports
@@ -60,15 +60,19 @@ def windows = tasks.register('e2eTest', Test) {
     }
 }
 
-tasks.register('editorCoverage', JacocoReport) {
-    group = 'verification'
-    description = 'Combine coverage from unit tests and packaged editor sessions.'
-    dependsOn test, windows
+def combinedCoverage = {
+    dependsOn test, sessions
     executionData test
     executionData coverageFile.get().asFile
     sourceSets sourceSets.main
     additionalClassDirs.from project(':support').layout.buildDirectory.dir('classes/java/main')
     additionalSourceDirs.from project(':support').file('src/main/java')
+}
+
+def report = tasks.register('editorCoverage', JacocoReport) {
+    group = 'verification'
+    description = 'Combine coverage from unit tests and packaged editor sessions.'
+    configure combinedCoverage
     reports {
         xml.required = true
         html.required = true
@@ -76,8 +80,54 @@ tasks.register('editorCoverage', JacocoReport) {
     }
 }
 
+tasks.register('verifyEditorCoverage', JacocoCoverageVerification) {
+    group = 'verification'
+    description = 'Enforce the combined baseline and stronger checks on edit and persistence logic.'
+    configure combinedCoverage
+    dependsOn report
+    violationRules {
+        rule {
+            limit { counter = 'LINE'; minimum = 0.28 }
+            limit { counter = 'BRANCH'; minimum = 0.23 }
+        }
+        rule {
+            element = 'PACKAGE'
+            includes = ['com.ss.editor.file', 'com.ss.editor.control.transform', 'com.ss.editor.model.scene',
+                        'com.ss.editor.model.workspace', 'com.ss.editor.model.undo']
+            limit { counter = 'LINE'; minimum = 0.85 }
+            limit { counter = 'BRANCH'; minimum = 0.65 }
+        }
+    }
+}
+
 tasks.register('allTests') {
     group = 'verification'
     description = 'Run unit, bridge and packaged editor tests and combine their coverage.'
-    dependsOn 'bridgeTest', 'editorCoverage'
+    dependsOn 'bridgeTest', 'verifyEditorCoverage'
+}
+
+configurations.create('codeAnalysis')
+dependencies {
+    codeAnalysis 'com.github.spotbugs:spotbugs:4.9.8'
+}
+
+// Keep the legacy backlog visible. These findings require triage and are separate from test failures.
+tasks.register('reviewEditor', JavaExec) {
+    group = 'verification'
+    description = 'Run SpotBugs on compiled editor and support code and write a review report.'
+    dependsOn classes, ':support:classes'
+    classpath = configurations.codeAnalysis
+    mainClass = 'edu.umd.cs.findbugs.LaunchAppropriateUI'
+    maxHeapSize = '1300m'
+    def output = layout.buildDirectory.file('reports/spotbugs/editor.html')
+    def classes = sourceSets.main.output.classesDirs
+    def support = project(':support').layout.buildDirectory.dir('classes/java/main')
+    def libraries = sourceSets.main.compileClasspath + sourceSets.main.runtimeClasspath
+    inputs.files classes, support, libraries
+    outputs.file output
+    doFirst {
+        output.get().asFile.parentFile.mkdirs()
+        args '-textui', '-medium', '-effort:max', '-html', '-output', output.get().asFile,
+                '-auxclasspath', libraries.asPath, classes.singleFile, support.get().asFile
+    }
 }

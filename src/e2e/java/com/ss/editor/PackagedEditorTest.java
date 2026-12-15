@@ -19,6 +19,14 @@ class PackagedEditorTest {
 
     @Test void editingPlaybackAndDocumentConflicts() throws Exception {
         launch("workflows", "EditorSmoke", "-Deditor.requirePbo=true", "-Deditor.playSmoke=true");
+        try (var files = Files.list(home)) {
+            assertTrue(files.noneMatch(file -> file.getFileName().toString().startsWith("jmb-preview-")),
+                    "A Play snapshot leaked after shutdown");
+        }
+    }
+
+    @Test void reloadRenameAndRecoverDocuments() throws Exception {
+        launch("documents", "DocumentSmoke");
     }
 
     @Test void saveRestartAndReopenWithNativeInput() throws Exception {
@@ -33,8 +41,6 @@ class PackagedEditorTest {
         String executable = File.separatorChar == '\\' ? "java.exe" : "java";
         var args = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", executable).toString(),
-                "-javaagent:" + System.getProperty("editor.agent") + "=includes=com.ss.*:tonegod.*,"
-                        + "destfile=" + System.getProperty("editor.coverage") + ",append=true,sessionid=" + run,
                 "--enable-native-access=javafx.graphics,ALL-UNNAMED",
                 "--module-path", dist.resolve("javafx").toString(), "--add-modules", "javafx.controls,javafx.swing",
                 "-cp", System.getProperty("editor.testClasses") + File.pathSeparator + dist.resolve("lib/*"),
@@ -42,8 +48,13 @@ class PackagedEditorTest {
                 "-Dprism.order=sw", "-Deditor.screenshot=" + dir.resolve("editor.png")));
         args.addAll(List.of(options));
         args.add("com.ss.editor." + entryPoint);
-        Process editor = new ProcessBuilder(args).directory(home.toFile()).redirectErrorStream(true)
-                .redirectOutput(log.toFile()).start();
+        var builder = new ProcessBuilder(args).directory(home.toFile()).redirectErrorStream(true)
+                .redirectOutput(log.toFile());
+        // The Play JVM is part of this scenario and contributes to the same report.
+        var agent = "-javaagent:" + System.getProperty("editor.agent") + "=includes=com.ss.*:tonegod.*,"
+                + "destfile=" + System.getProperty("editor.coverage") + ",append=true,sessionid=" + run;
+        builder.environment().merge("JAVA_TOOL_OPTIONS", "\"" + agent + "\"", (existing, added) -> existing + " " + added);
+        Process editor = builder.start();
         try {
             assertTrue(editor.waitFor(95, TimeUnit.SECONDS), () -> "Editor timed out\n" + tail(log));
             assertEquals(0, editor.exitValue(), () -> "Editor failed\n" + tail(log));

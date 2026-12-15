@@ -91,7 +91,7 @@ def localFx = providers.gradleProperty('javafxSdk')
 def flightRecorder = providers.gradleProperty('profile')
 def fxJars = configurations.runtimeClasspath.filter { it.name.startsWith('javafx-') }
 
-tasks.withType(JavaExec).configureEach {
+tasks.withType(JavaExec).matching { it.name in ['editorSmoke', 'run', 'assetIndexBenchmark'] }.configureEach {
     jvmArgs '--enable-native-access=javafx.graphics,ALL-UNNAMED'
     if (providers.gradleProperty('forceGpu').isPresent()) systemProperty 'prism.forceGPU', true
     systemProperty 'editor.mappedPbo', providers.gradleProperty('mappedPbo').isPresent()
