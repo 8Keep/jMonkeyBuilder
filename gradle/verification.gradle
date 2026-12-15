@@ -1,0 +1,83 @@
+jacoco { toolVersion = '0.8.14' }
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+    systemProperty 'junit.jupiter.execution.timeout.default', '30 s'
+}
+
+tasks.register('bridgeTest') {
+    group = 'verification'
+    description = 'Run the unit tests of the pinned jme-jfx integration.'
+    dependsOn gradle.includedBuild('jme-jfx').task(':test')
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// The JUnit worker supervises fresh editor JVMs. Instrument those JVMs, not the launcher.
+configurations.create('editorAgent')
+dependencies {
+    editorAgent "org.jacoco:org.jacoco.agent:${jacoco.toolVersion}:runtime"
+}
+
+def distribution = tasks.named('installDist', Sync)
+def coverageFile = layout.buildDirectory.file('jacoco/editor.exec')
+def results = layout.buildDirectory.dir('reports/editor')
+def resetReports = tasks.register('cleanEditorResults', Delete) {
+    delete results, coverageFile
+}
+def windows = tasks.register('e2eTest', Test) {
+    group = 'verification'
+    description = 'Exercise the installed application with a real JavaFX window, OpenGL and Play.'
+    dependsOn distribution, resetReports
+    shouldRunAfter test
+    testClassesDirs = sourceSets.e2e.output.classesDirs
+    classpath = sourceSets.e2e.runtimeClasspath
+    jacoco.enabled = false
+    maxParallelForks = 1
+    timeout = Duration.ofMinutes(8)
+    outputs.upToDateWhen { false }
+    outputs.dir results
+    outputs.file coverageFile
+    inputs.files configurations.editorAgent
+    environment 'ALSOFT_DRIVERS', 'null'
+    systemProperty 'junit.jupiter.execution.timeout.default', '240 s'
+    systemProperty 'editor.testClasses', sourceSets.e2e.output.classesDirs.asPath
+    systemProperty 'editor.reports', results.get().asFile
+    systemProperty 'editor.coverage', coverageFile.get().asFile
+    doFirst {
+        systemProperty 'editor.dist', distribution.get().destinationDir
+        systemProperty 'editor.agent', configurations.editorAgent.singleFile
+    }
+}
+
+tasks.register('editorCoverage', JacocoReport) {
+    group = 'verification'
+    description = 'Combine coverage from unit tests and packaged editor sessions.'
+    dependsOn test, windows
+    executionData test
+    executionData coverageFile.get().asFile
+    sourceSets sourceSets.main
+    additionalClassDirs.from project(':support').layout.buildDirectory.dir('classes/java/main')
+    additionalSourceDirs.from project(':support').file('src/main/java')
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = true
+    }
+}
+
+tasks.register('allTests') {
+    group = 'verification'
+    description = 'Run unit, bridge and packaged editor tests and combine their coverage.'
+    dependsOn 'bridgeTest', 'editorCoverage'
+}

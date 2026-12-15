@@ -2,6 +2,7 @@ import java.nio.file.Files
 
 plugins {
     id 'application'
+    id 'jacoco'
     id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
@@ -53,12 +54,24 @@ application {
     mainClass = 'com.ss.editor.Launcher'
 }
 
-test { useJUnitPlatform() }
+sourceSets {
+    e2e {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    e2eImplementation.extendsFrom testImplementation
+    e2eRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+apply from: 'gradle/verification.gradle'
 
 tasks.register('editorSmoke', JavaExec) {
     group = 'verification'
     description = 'Exercise an actual editor window and jME viewport on a display.'
-    classpath = sourceSets.test.runtimeClasspath
+    classpath = sourceSets.e2e.runtimeClasspath
     mainClass = 'com.ss.editor.EditorSmoke'
     timeout = Duration.ofSeconds(90)
     environment 'ALSOFT_DRIVERS', 'null'

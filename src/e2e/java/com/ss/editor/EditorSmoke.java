@@ -27,8 +27,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
-import javafx.animation.AnimationTimer;
-import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -40,23 +38,9 @@ import org.fxmisc.richtext.CodeArea;
 
 /** Standalone JVM. Use the same editor events as the folder chooser and asset browser. */
 public final class EditorSmoke {
-    private static volatile Throwable failure;
-    private static volatile boolean complete;
+    public static void main(String[] args) { WindowScenario.run(SmokeApplication.class); }
 
-    public static void main(String[] args) {
-        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            failure = error;
-            error.printStackTrace();
-            Platform.exit();
-        });
-        Application.launch(SmokeApplication.class, args);
-        if (JFXApplication.getInstance().getFailure() != null) failure = JFXApplication.getInstance().getFailure();
-        if (failure != null || !complete) {
-            throw new AssertionError("Editor smoke failed", failure);
-        }
-    }
-
-    public static final class SmokeApplication extends JFXApplication {
+    public static final class SmokeApplication extends WindowScenario {
         private Path material;
         private Path model;
         private Path scene;
@@ -72,64 +56,44 @@ public final class EditorSmoke {
         private long beforeResize;
         private double initialWidth;
 
-        @Override
-        void engineReady() {
-            super.engineReady();
-            if (getFailure() != null) return;
-            try {
-                area = getScene().findComponent(EditorAreaComponent.ID);
-                Path root = Files.createTempDirectory(Path.of(System.getProperty("user.home")), "assets-");
-                material = root.resolve("Smoke.j3m");
-                Files.writeString(material, """
-                        Material Smoke : Common/MatDefs/Misc/Unshaded.j3md {
-                            MaterialParameters {
-                                Color : 1.0 0.0 0.0 1.0
-                            }
-                        }
-                        """);
-                model = root.resolve("Cube.j3o");
-                scene = root.resolve("Level.j3s");
-                text = Files.writeString(root.resolve("Notes.txt"), "\uFEFFbefore\r\n");
-                shader = Files.writeString(root.resolve("Smoke.frag"), "void main() {}\n");
-                var cube = new Geometry("Cube", new Box(1, 1, 1));
-                var unshaded = new Material(Editor.getInstance().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-                unshaded.setColor("Color", ColorRGBA.Blue);
-                cube.setMaterial(unshaded);
-                var node = new Node("Model");
-                node.attachChild(cube);
-                BinaryExporter.getInstance().save(node, model.toFile());
-                var level = new SceneNode();
-                level.setName("Level");
-                level.attachChild(cube.clone());
-                if (Boolean.getBoolean("editor.benchmark")) {
-                    level.attachChild(new BenchScene(Editor.getInstance().getAssetManager()).district());
-                }
-                BinaryExporter.getInstance().save(level, scene.toFile());
-                EditorConfig.getInstance().setCurrentAsset(root);
-                var change = new ChangedCurrentAssetFolderEvent();
-                change.setNewAssetFolder(root);
-                FXEventManager.getInstance().notify(change);
-                open(material);
-                new AnimationTimer() {
-                    final long deadline = System.nanoTime() + Duration.ofSeconds(45).toNanos();
+        @Override String step() {
+            return "workflow " + phase + (navigation == null ? "" : " / " + navigation.step());
+        }
 
-                    @Override
-                    public void handle(long now) {
-                        try {
-                            if (System.nanoTime() > deadline) throw new AssertionError("Timed out waiting for an editor frame in phase " + phase);
-                            if (!checkFrame()) return;
-                            stop();
-                            complete = true;
-                            Platform.exit();
-                        } catch (Throwable error) {
-                            stop();
-                            fail("Smoke check failed", error);
+        @Override void prepareProject() throws Exception {
+            area = getScene().findComponent(EditorAreaComponent.ID);
+            Path root = Files.createTempDirectory(Path.of(System.getProperty("user.home")), "assets-");
+            material = root.resolve("Smoke.j3m");
+            Files.writeString(material, """
+                    Material Smoke : Common/MatDefs/Misc/Unshaded.j3md {
+                        MaterialParameters {
+                            Color : 1.0 0.0 0.0 1.0
                         }
                     }
-                }.start();
-            } catch (Throwable error) {
-                fail("Could not open smoke project", error);
+                    """);
+            model = root.resolve("Cube.j3o");
+            scene = root.resolve("Level.j3s");
+            text = Files.writeString(root.resolve("Notes.txt"), "\uFEFFbefore\r\n");
+            shader = Files.writeString(root.resolve("Smoke.frag"), "void main() {}\n");
+            var cube = new Geometry("Cube", new Box(1, 1, 1));
+            var unshaded = new Material(Editor.getInstance().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
+            unshaded.setColor("Color", ColorRGBA.Blue);
+            cube.setMaterial(unshaded);
+            var node = new Node("Model");
+            node.attachChild(cube);
+            BinaryExporter.getInstance().save(node, model.toFile());
+            var level = new SceneNode();
+            level.setName("Level");
+            level.attachChild(cube.clone());
+            if (Boolean.getBoolean("editor.benchmark")) {
+                level.attachChild(new BenchScene(Editor.getInstance().getAssetManager()).district());
             }
+            BinaryExporter.getInstance().save(level, scene.toFile());
+            EditorConfig.getInstance().setCurrentAsset(root);
+            var change = new ChangedCurrentAssetFolderEvent();
+            change.setNewAssetFolder(root);
+            FXEventManager.getInstance().notify(change);
+            open(material);
         }
 
         private void open(Path file) {
@@ -193,7 +157,7 @@ public final class EditorSmoke {
                     }));
         }
 
-        private boolean checkFrame() throws Exception {
+        @Override boolean checkFrame() throws Exception {
             var viewport = getSceneProcessor();
             Image image = getScene().getViewportImage().getImage();
             if (phase == 2 && navigation != null) {

@@ -84,7 +84,7 @@ The reference workflows came from Godot's [editor commands and file actions](htt
 
 ## 7. Release and verification
 
-The [workflow](../.github/workflows/build.yml) builds and packages with JDK 25, then runs the real editor under Xvfb with both readback paths. [EditorSmoke](../src/test/java/com/ss/editor/EditorSmoke.java) uses a temporary home, a generated project and a real jME context. [NavigationSmoke](../src/test/java/com/ss/editor/NavigationSmoke.java) drives the menus and search windows. The [unit tests](../src/test/java/com/ss/editor) also exercise failed writes, history branching, hidden layers, index changes, trash recovery, editor selection, workspace moves, camera math and metrics.
+The [workflow](../.github/workflows/build.yml) builds and packages with JDK 25, then runs the real editor under Xvfb with both readback paths. [EditorSmoke](../src/e2e/java/com/ss/editor/EditorSmoke.java) uses a temporary home, a generated project and a real jME context. [NavigationSmoke](../src/e2e/java/com/ss/editor/NavigationSmoke.java) drives the menus and search windows. The [unit tests](../src/test/java/com/ss/editor) also exercise failed writes, history branching, hidden layers, index changes, trash recovery, editor selection, workspace moves, camera math and metrics.
 
 Before a public release, confirm redistribution rights for the RLib-FX and emitter snapshots identified in [support](../support/README.md). Run native Windows, macOS and Linux checks with hardware graphics, high-DPI input and large representative projects. Test legacy animation imports, jBullet behavior, terrain paint, audio devices and distribution launchers. The current Linux test uses a null audio driver. XBuf has been retired.
 
@@ -96,7 +96,7 @@ These are development measurements on one Linux container with a four-CPU quota,
 
 In the resize check a 980 × 800 window has a 429 × 678 viewport. Rendering that pane removes 62.9% of the pixels previously covered by the full window. At 60 complete four-byte frames per second, the implied payload falls from 179.4 to 66.6 MiB/s. Actual readback throughput depends on completed frames, and the graphics driver can move additional data.
 
-[BenchScene](../src/test/java/com/ss/editor/BenchScene.java) adds roads and 256 towers to the test scene. The 1,026 geometries, including the original cube, use shared meshes and separate draws. A fixed seed keeps placement and materials reproducible. The test frames the district, discards two measurement intervals and records four roughly one-second intervals with JFR and the F8 overlay enabled. The table gives means, including the mean of the four individual p95 frame intervals.
+[BenchScene](../src/e2e/java/com/ss/editor/BenchScene.java) adds roads and 256 towers to the test scene. The 1,026 geometries, including the original cube, use shared meshes and separate draws. A fixed seed keeps placement and materials reproducible. The test frames the district, discards two measurement intervals and records four roughly one-second intervals with JFR and the F8 overlay enabled. The table gives means, including the mean of the four individual p95 frame intervals.
 
 | Scene grid and readback | jME frames/s | Completed readbacks/s | Mean interval p95 (ms) | Estimated MiB/s |
 | --- | ---: | ---: | ---: | ---: |

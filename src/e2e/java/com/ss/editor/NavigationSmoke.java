@@ -231,6 +231,8 @@ final class NavigationSmoke {
         return false;
     }
 
+    String step() { return phase.name(); }
+
     private void commands() {
         fire("Command palette");
         phase = Phase.COMMANDS;
