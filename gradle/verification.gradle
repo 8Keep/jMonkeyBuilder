@@ -132,3 +132,27 @@ tasks.register('reviewEditor', JavaExec) {
                 '-auxclasspath', libraries.asPath, classes.singleFile, support.get().asFile
     }
 }
+
+// Keep all medium findings in the reports while preventing high-priority regressions.
+tasks.register('verifyEditorAnalysis') {
+    group = 'verification'
+    description = 'Require complete SpotBugs analysis with no high-priority findings.'
+    dependsOn 'reviewEditor'
+    def analysisReport = layout.buildDirectory.file('reports/spotbugs/editor.xml')
+    inputs.file analysisReport
+    doLast {
+        def factory = javax.xml.parsers.DocumentBuilderFactory.newDefaultInstance()
+        def xml = factory.newDocumentBuilder().parse(analysisReport.get().asFile)
+        def errors = xml.getElementsByTagName('Errors').item(0)
+        def summary = xml.getElementsByTagName('FindBugsSummary').item(0)
+        def classes = summary.getAttribute('total_classes').toInteger()
+        if (classes < 1 || errors.getAttribute('errors') != '0' || errors.getAttribute('missingClasses') != '0') {
+            throw new GradleException('Incomplete SpotBugs scan. Inspect build/reports/spotbugs/editor.xml.')
+        }
+        def high = summary.getAttribute('priority_1')
+        if (high && high != '0') {
+            throw new GradleException("Found ${high} high-priority findings. See build/reports/spotbugs/editor.html.")
+        }
+        logger.lifecycle("SpotBugs scanned ${classes} classes with no high-priority findings.")
+    }
+}

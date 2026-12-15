@@ -14,6 +14,7 @@ Use a recursive checkout and JDK 25. Tests use the same jME 3.10 and JavaFX vers
 | `./gradlew e2eTest --tests '*PackagedEditorTest.saveRestart*'` | Exercise native mouse and keyboard events across a restart | Yes |
 | `./gradlew build allTests --continue` | Package, run unit, bridge and installed application tests, then check combined coverage | Yes |
 | `./gradlew reviewEditor` | Run SpotBugs over compiled editor and support classes | No |
+| `./gradlew verifyEditorAnalysis` | Check that analysis is complete and free of high-priority findings | No |
 
 On Windows use `gradlew.bat`. The window tests take control of the mouse and send keyboard input to the focused window. Use a dedicated graphical session. The CI setup uses Xvfb and Mesa on Linux.
 
@@ -41,7 +42,7 @@ The two final commands run the main workflow from compiled sources with alternat
 1. Start with the failing test in `build/reports/tests/test/index.html` or `build/reports/tests/e2eTest/index.html`. The bridge writes its own report under `integrations/jme-jfx/build/reports/tests/test/`.
 2. For a window failure, check `build/reports/editor/<scenario>/editor.log`. Each run records a screenshot on success and attempts `failure.png` if the window is available on failure. The timer reports the last step. A separate process deadline covers blocked UI threads. Save these files before rerunning.
 3. Run the failing method on its own. Verify the fix with the full suite. Do not use a filtered run to establish a coverage baseline. For a graphics failure, record JDK, JavaFX, GPU, display scaling, Prism backend and transfer mode.
-4. For possible code defects, open `build/reports/spotbugs/editor.html`. The report includes inherited support code. Inspect each warning and write a reproducer before treating it as a confirmed bug. The analysis task runs on manual GitHub Actions dispatch.
+4. For possible code defects, open `build/reports/spotbugs/editor.html`. The report includes inherited support code. Inspect each warning and write a reproducer before treating it as a confirmed bug. Linux CI runs `verifyEditorAnalysis` on pushes and pull requests. Download the HTML and matching `editor.xml` in the `linux-editor-reports` artifact. Both include the remaining medium-priority findings.
 
 ## Coverage
 
