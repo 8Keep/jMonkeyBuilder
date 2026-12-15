@@ -1,6 +1,10 @@
 package com.ss.editor;
 
 import com.ss.editor.config.EditorConfig;
+import com.ss.editor.manager.JavaFXImageManager;
+import com.ss.editor.ui.component.editor.impl.GLSLFileEditor;
+import java.util.concurrent.CompletableFuture;
+import org.fxmisc.richtext.CodeArea;
 import com.ss.editor.extension.scene.SceneNode;
 import com.ss.editor.ui.component.editor.impl.TextFileEditor;
 import com.ss.editor.ui.component.editor.impl.model.ModelFileEditor;
@@ -56,6 +60,8 @@ public final class EditorSmoke {
         private Path model;
         private Path scene;
         private Path text;
+        private Path shader;
+        private CompletableFuture<Void> previews;
         private int phase;
         private NavigationSmoke navigation;
         private long nextSample;
@@ -83,6 +89,7 @@ public final class EditorSmoke {
                 model = root.resolve("Cube.j3o");
                 scene = root.resolve("Level.j3s");
                 text = Files.writeString(root.resolve("Notes.txt"), "\uFEFFbefore\r\n");
+                shader = Files.writeString(root.resolve("Smoke.frag"), "void main() {}\n");
                 var cube = new Geometry("Cube", new Box(1, 1, 1));
                 var unshaded = new Material(Editor.getInstance().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
                 unshaded.setColor("Color", ColorRGBA.Blue);
@@ -172,6 +179,16 @@ public final class EditorSmoke {
             fail("Missing confirmation dialog", null);
         }
 
+        private static CompletableFuture<Void> verifyPreview(Path screenshot) {
+            var images = JavaFXImageManager.getInstance();
+            return images.preview(screenshot, 120, 120).thenCompose(first ->
+                    images.preview(screenshot, 120, 120).thenAccept(second -> {
+                        if (first == null || first != second || first.getWidth() != 120 || first.getHeight() >= 120) {
+                            throw new AssertionError("Expected a cached landscape thumbnail");
+                        }
+                    }));
+        }
+
         private boolean checkFrame() throws Exception {
             var viewport = getSceneProcessor();
             Image image = getScene().getViewportImage().getImage();
@@ -217,7 +234,28 @@ public final class EditorSmoke {
             if (phase == 4) {
                 if (!dialogChecksPassed || System.nanoTime() - idleStart < 500_000_000) return false;
                 if (viewport.getReadbackCount() != beforeResize) throw new AssertionError("Idle viewport copied a frame");
-                System.out.println("Verified model, scene, text and idle viewport");
+                if (!previews.isDone()) return false;
+                previews.join();
+                open(shader);
+                phase++;
+                return false;
+            }
+            if (phase == 5 || phase == 6) {
+                if (!(area.getCurrentEditor() instanceof GLSLFileEditor editor)) return false;
+                var code = (CodeArea) editor.getPage().lookup(".code-area");
+                if (phase == 5) {
+                    if (editor.isDirty() || !"void main() {}\n".equals(code.getText())) throw new AssertionError("GLSL load");
+                    code.replaceText("// draft");
+                    code.replaceText("uniform float time;\nvoid main() {}\n");
+                    if (!editor.isDirty()) throw new AssertionError("Missed GLSL edit");
+                    phase++;
+                    return false;
+                }
+                if (!code.getStyleOfChar(8).contains("value-type")) return false;
+                if (!editor.save() || editor.isDirty() || !code.getText().equals(Files.readString(shader))) {
+                    throw new AssertionError("Shader save failed");
+                }
+                System.out.println("Verified model, scene, text, idle viewport, thumbnail cache and shader highlighting");
                 return true;
             }
             if (image == null || !(area.getCurrentEditor() instanceof MaterialFileEditor editor)) return false;
@@ -239,6 +277,7 @@ public final class EditorSmoke {
                 var screenshot = Path.of(System.getProperty("editor.screenshot"));
                 Files.createDirectories(screenshot.getParent());
                 javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(snapshot, null), "png", screenshot.toFile());
+                previews = verifyPreview(screenshot);
                 var mid = pane.localToScene(pane.getWidth() / 2, pane.getHeight() / 2);
                 var center = snapshot.getPixelReader().getColor((int) mid.getX(), (int) mid.getY());
                 if (center.getRed() < .7 || center.getBlue() > .2) throw new AssertionError("Viewport obscured " + center);

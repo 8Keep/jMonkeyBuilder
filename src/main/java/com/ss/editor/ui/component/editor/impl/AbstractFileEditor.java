@@ -162,8 +162,6 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
      * @param event the event
      */
     protected void processKeyReleased(@NotNull final KeyEvent event) {
-
-
     }
 
     /**

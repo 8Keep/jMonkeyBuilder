@@ -1,14 +1,12 @@
 package com.ss.editor.ui.component.editor.impl;
 
 import com.ss.editor.ui.css.CSSClasses;
-import java.util.Collection;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.fxmisc.richtext.CodeArea;
-import org.fxmisc.richtext.model.StyleSpans;
 
 /** Debounce edits, tokenize immutable snapshots on a worker, and drop obsolete results. */
 public abstract class CodeAreaFileEditor extends AbstractTextEditor {
@@ -31,10 +29,10 @@ public abstract class CodeAreaFileEditor extends AbstractTextEditor {
         });
     }
 
-    protected abstract StyleSpans<? extends Collection<String>> getStyleSpans(String text);
+    protected abstract CodeHighlighter highlighter();
 
     private void highlight(String snapshot, long version) {
-        EXECUTOR_MANAGER.supplyAsync(() -> getStyleSpans(snapshot)).whenCompleteAsync((styles, error) -> {
+        EXECUTOR_MANAGER.supplyAsync(() -> highlighter().highlight(snapshot)).whenCompleteAsync((styles, error) -> {
             if (version != revision) return;
             if (error != null) LOGGER.warning(this, error);
             else area.setStyleSpans(0, styles);
