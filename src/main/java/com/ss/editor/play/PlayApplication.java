@@ -83,7 +83,10 @@ public final class PlayApplication extends SimpleApplication {
     private void listen() {
         try (var input = new BufferedReader(new InputStreamReader(System.in))) {
             String line;
-            while ((line = input.readLine()) != null) commands.offer(line);
+            while ((line = input.readLine()) != null) {
+                if (line.equals("stop")) break;
+                commands.offer(line);
+            }
         } catch (IOException ignored) {
             // A closed pipe means the editor is gone.
         } finally {

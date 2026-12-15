@@ -30,7 +30,10 @@ public final class PlaySession implements AutoCloseable {
     public void start(SceneSnapshot snapshot) throws IOException {
         try {
             if (active()) throw new IllegalStateException("A preview is already running");
-            process = new ProcessBuilder(command(snapshot)).redirectErrorStream(true).start();
+            var builder = new ProcessBuilder(command(snapshot)).redirectErrorStream(true);
+            // A preview need not inhibit the desktop. Releasing the inhibitor can stall SDL_DestroyWindow on X11.
+            builder.environment().putIfAbsent("SDL_VIDEO_ALLOW_SCREENSAVER", "1");
+            process = builder.start();
         } catch (IOException | RuntimeException ex) {
             snapshot.close();
             throw ex;
@@ -95,7 +98,8 @@ public final class PlaySession implements AutoCloseable {
                 input.close();
                 input = null;
                 process = null;
-                state.set(exited.exitValue() == 0 || state() == State.STOPPING ? State.STOPPED : State.FAILED);
+                if (exited.exitValue() != 0) System.err.println("Play exited with status " + exited.exitValue());
+                state.set(exited.exitValue() == 0 ? State.STOPPED : State.FAILED);
             });
         });
     }
@@ -117,6 +121,8 @@ public final class PlaySession implements AutoCloseable {
         var child = process;
         state.set(State.STOPPING);
         input.println("stop");
+        // The command reader also accepts EOF. Release it before waiting for the child JVM.
+        input.close();
         child.onExit().orTimeout(4, TimeUnit.SECONDS).exceptionally(error -> {
             if (child.isAlive()) child.destroyForcibly();
             return child;
