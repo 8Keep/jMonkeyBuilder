@@ -153,7 +153,7 @@ public abstract class AbstractEditorState implements EditorState, EditorToolConf
      * @param cameraLocation the new camera position.
      */
     public void setCameraLocation(@NotNull final Vector3f cameraLocation) {
-        final boolean changed = Objects.equals(getCameraLocation(), cameraLocation);
+        final boolean changed = !Objects.equals(getCameraLocation(), cameraLocation);
         getCameraLocation().set(cameraLocation);
         final Runnable changeHandler = getChangeHandler();
         if (changed && changeHandler != null) {

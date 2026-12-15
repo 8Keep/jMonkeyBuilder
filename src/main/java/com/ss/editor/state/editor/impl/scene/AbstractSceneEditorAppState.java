@@ -260,6 +260,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     @Nullable
     private Node grid;
+    private Geometry gridLines;
 
     /**
      * The flag of visibility grid.
@@ -440,9 +441,11 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
         final Material zMaterial = createColorMaterial(zColor);
 
-        final int gridSize = getGridSize();
+        final int gridSize = gridMode().lines;
+        final int axisLength = gridMode().axisLength;
 
         final Geometry grid = new Geometry("grid", new Grid(gridSize, gridSize, 1.0f));
+        gridLines = grid;
         grid.setMaterial(gridMaterial);
         grid.setQueueBucket(RenderQueue.Bucket.Transparent);
         grid.setShadowMode(RenderQueue.ShadowMode.Off);
@@ -452,7 +455,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         gridNode.attachChild(grid);
 
         // Red line for X axis
-        final Line xAxis = new Line(new Vector3f(-gridSize / 2, 0f, 0f), new Vector3f(gridSize / 2 - 1, 0f, 0f));
+        final Line xAxis = new Line(new Vector3f(-axisLength, 0f, 0f), new Vector3f(axisLength, 0f, 0f));
 
         final Geometry gxAxis = new Geometry("XAxis", xAxis);
         gxAxis.setModelBound(new BoundingBox());
@@ -463,7 +466,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         gridNode.attachChild(gxAxis);
 
         // Green line for Z axis
-        final Line zAxis = new Line(new Vector3f(0f, 0f, -gridSize / 2), new Vector3f(0f, 0f, gridSize / 2 - 1));
+        final Line zAxis = new Line(new Vector3f(0f, 0f, -axisLength), new Vector3f(0f, 0f, axisLength));
 
         final Geometry gzAxis = new Geometry("ZAxis", zAxis);
         gzAxis.setModelBound(new BoundingBox());
@@ -476,13 +479,20 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         return gridNode;
     }
 
-    /**
-     * Gets grid size.
-     *
-     * @return the grid size.
-     */
-    protected int getGridSize() {
-        return 20;
+    protected enum GridMode {
+        MODEL(20, 10), SCENE(121, 500);
+
+        final int lines;
+        final int axisLength;
+
+        GridMode(int lines, int axisLength) {
+            this.lines = lines;
+            this.axisLength = axisLength;
+        }
+    }
+
+    protected GridMode gridMode() {
+        return GridMode.MODEL;
     }
 
     /**
@@ -751,7 +761,20 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         final EditorCamera editorCamera = getEditorCamera();
         if (editorCamera != null) {
             editorCamera.update(tpf);
+            if (isShowGrid() && gridMode() == GridMode.SCENE) updateGrid(editorCamera);
         }
+    }
+
+    /** Keep lines anchored on whole world units while avoiding a dense subpixel grid at long range. */
+    private void updateGrid(EditorCamera camera) {
+        float step = Math.scalb(1f, Math.max(0, Math.getExponent(camera.getTargetDistance() / 16f)));
+        var center = getNodeForCamera().getLocalTranslation();
+        int half = gridMode().lines / 2;
+        float x = (Math.round(center.x / step) - half) * step;
+        float z = (Math.round(center.z / step) - half) * step;
+        var position = gridLines.getLocalTranslation();
+        if (x != position.x || z != position.z) gridLines.setLocalTranslation(x, 0f, z);
+        if (gridLines.getLocalScale().x != step) gridLines.setLocalScale(step);
     }
 
     private void updateLightNodes() {

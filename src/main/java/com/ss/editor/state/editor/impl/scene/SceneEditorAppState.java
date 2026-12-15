@@ -49,8 +49,8 @@ public class SceneEditorAppState extends AbstractSceneEditorAppState<SceneFileEd
     }
 
     @Override
-    protected int getGridSize() {
-        return 1000;
+    protected GridMode gridMode() {
+        return GridMode.SCENE;
     }
 
     @Override

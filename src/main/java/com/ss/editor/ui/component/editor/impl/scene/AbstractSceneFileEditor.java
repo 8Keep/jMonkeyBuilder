@@ -274,7 +274,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         this.statsAppState = new StatsAppState(statsContainer);
         addEditorState(editorAppState);
         addEditorState(statsAppState);
-        statsAppState.setEnabled(true);
+        statsAppState.show(true);
         processChangeTool(-1, OBJECTS_TOOL);
     }
 
@@ -1040,6 +1040,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
                 changeGridVisible(newValue));
 
         statisticsButton = new ToggleButton();
+        statisticsButton.setId("statistics-toggle");
         statisticsButton.setTooltip(new Tooltip(Messages.SCENE_FILE_EDITOR_ACTION_STATISTICS));
         statisticsButton.setGraphic(new ImageView(Icons.STATISTICS_16));
         statisticsButton.setSelected(true);
@@ -1335,7 +1336,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     private void changeStatisticsVisible(@NotNull final Boolean newValue) {
         if (isIgnoreListeners()) return;
 
-        statsAppState.setEnabled(newValue);
+        statsAppState.show(newValue);
 
         final ES editorState = getEditorState();
         if (editorState != null) editorState.setShowStatistics(newValue);
