@@ -523,18 +523,23 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         return item;
     }
 
-    private void collectMatches(TreeItem<ModelNode<?>> item, Set<Object> wanted, List<TreeItem<ModelNode<?>>> items) {
-        if (item == null || wanted.isEmpty()) return;
-        if (wanted.remove(item.getValue().getElement())) items.add(item);
-        int count = items.size();
+    /**
+     * Return the first visible row after this subtree. A collapsed branch only contributes
+     * its own row unless we find a descendant to reveal. Calling TreeView.getRow for each
+     * match would repeatedly visit preceding siblings on large selections.
+     */
+    private static int collectRows(TreeItem<ModelNode<?>> item, int row, Set<Object> wanted, List<Integer> rows) {
+        if (row >= 0 && wanted.remove(item.getValue().getElement())) rows.add(row);
+        int count = rows.size();
+        int next = row + 1;
         for (var child : item.getChildren()) {
-            collectMatches(child, wanted, items);
             if (wanted.isEmpty()) break;
+            next = collectRows(child, next, wanted, rows);
         }
-        if (items.size() != count) item.setExpanded(true);
+        if (rows.size() > count) item.setExpanded(true);
+        return item.isExpanded() ? next : row + 1;
     }
 
-    /** Expand all paths before computing row numbers. Expanding an earlier branch shifts later rows. */
     @FXThread
     public void selectAll(List<?> objects) {
         var tree = getTreeView();
@@ -549,11 +554,13 @@ public abstract class AbstractNodeTree<C extends ChangeConsumer> extends VBox {
         }
         Set<Object> wanted = Collections.newSetFromMap(new IdentityHashMap<>());
         wanted.addAll(objects);
-        var items = new ArrayList<TreeItem<ModelNode<?>>>();
-        collectMatches(tree.getRoot(), wanted, items);
-        int[] rows = items.stream().mapToInt(tree::getRow).filter(row -> row >= 0).toArray();
+        // Expanding branches with a live selection would notify the inspector on each row shift.
         selection.clearSelection();
-        if (rows.length == 0) return;
+        if (tree.getRoot() == null) return;
+        var matches = new ArrayList<Integer>(wanted.size());
+        collectRows(tree.getRoot(), tree.isShowRoot() ? 0 : -1, wanted, matches);
+        if (matches.isEmpty()) return;
+        int[] rows = matches.stream().mapToInt(Integer::intValue).toArray();
         selection.selectIndices(rows[0], java.util.Arrays.copyOfRange(rows, 1, rows.length));
         tree.scrollTo(rows[0]);
     }

@@ -32,13 +32,10 @@ import com.ss.editor.manager.WorkspaceManager;
 import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.editor.ModelEditingProvider;
 import com.ss.editor.model.scene.HierarchyEdit;
-import com.ss.editor.model.scene.Primitive;
-import com.ss.editor.model.scene.ViewportVisibility;
-import com.ss.editor.model.scene.SceneSelection;
 import com.ss.editor.model.scene.Prefabs;
-import javafx.scene.control.Button;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import com.ss.editor.model.scene.Primitive;
+import com.ss.editor.model.scene.SceneSelection;
+import com.ss.editor.model.scene.ViewportVisibility;
 import com.ss.editor.model.undo.EditorOperation;
 import com.ss.editor.model.undo.UndoRedoOperationControl;
 import com.ss.editor.model.undo.UndoableEditor;
@@ -90,6 +87,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
@@ -931,18 +931,15 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     protected void updateSelection(@Nullable final Spatial spatial) {
 
-        Array<Spatial> selection = ArrayFactory.newArray(Spatial.class);
         var items = getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems();
         var objects = items.stream().filter(java.util.Objects::nonNull).map(item -> item.getValue().getElement())
                 .filter(Spatial.class::isInstance).map(Spatial.class::cast)
                 .filter(s -> s != currentModel && !(s instanceof SceneLayer) && LayerVisibility.isVisible(s) && visibility.test(s))
                 .toList();
         selectedObjects.set(TransformBatch.roots(objects));
-        if (items.size() > 1) {
-            selectedObjects().forEach(selection::add);
-        } else if (spatial != null) {
-            selection.add(spatial);
-        }
+        // Single lights and audio sources use editor proxies. Groups work on the visible spatial roots.
+        List<Spatial> selection = items.size() > 1 ? selectedObjects() :
+                spatial == null ? List.of() : List.of(spatial);
         editorAppState.updateSelection(selection);
         multiInspector.refresh();
     }

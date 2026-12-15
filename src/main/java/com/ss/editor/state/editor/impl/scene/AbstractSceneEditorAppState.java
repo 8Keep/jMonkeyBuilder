@@ -1,15 +1,15 @@
 package com.ss.editor.state.editor.impl.scene;
 
+import com.jme3.app.Application;
 import com.jme3.app.state.AppState;
+import com.jme3.app.state.AppStateManager;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.audio.AudioNode;
 import com.jme3.bounding.BoundingBox;
-import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
-import com.jme3.effect.ParticleEmitter;
 import com.jme3.light.DirectionalLight;
 import com.jme3.light.Light;
 import com.jme3.light.PointLight;
@@ -22,12 +22,9 @@ import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.debug.Grid;
-import com.jme3.scene.debug.WireBox;
-import com.jme3.scene.debug.WireSphere;
 import com.jme3.scene.shape.Line;
 import com.ss.editor.annotation.FromAnyThread;
 import com.ss.editor.annotation.JMEThread;
@@ -40,9 +37,6 @@ import com.ss.editor.model.CameraPose;
 import com.ss.editor.model.EditorCamera;
 import com.ss.editor.model.scene.SceneSelection;
 import com.ss.editor.model.scene.ViewportVisibility;
-import com.jme3.app.Application;
-import com.jme3.app.state.AppStateManager;
-import java.util.function.Predicate;
 import com.ss.editor.model.undo.editor.ModelChangeConsumer;
 import com.ss.editor.scene.EditorAudioNode;
 import com.ss.editor.scene.EditorLightNode;
@@ -55,11 +49,11 @@ import com.ss.editor.util.NodeUtils;
 import com.ss.rlib.geom.util.AngleUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
-import com.ss.rlib.util.array.ArrayIterator;
 import com.ss.rlib.util.dictionary.DictionaryFactory;
 import com.ss.rlib.util.dictionary.ObjectDictionary;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javafx.scene.input.MouseButton;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -125,17 +119,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @NotNull
     private final Array<EditorAudioNode> audioNodes;
 
-    /**
-     * The selection models of selected models.
-     */
-    @NotNull
-    private final ObjectDictionary<Spatial, Spatial> selectionShape;
-
-    /**
-     * The array of selected models.
-     */
-    @NotNull
-    protected final Array<Spatial> selected;
+    private SelectionOverlay selection;
 
     /**
      * The node for the placement of controls.
@@ -208,16 +192,9 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     private M currentModel;
 
     /**
-     * Material for selection.
-     */
-    @Nullable
-    private Material selectionMaterial;
-
-    /**
      * The current type of transformation.
      */
-    @Nullable
-    private volatile TransformType transformType;
+    private TransformType transformType = TransformType.MOVE_TOOL;
 
     /**
      * The node on which the camera is looking.
@@ -236,11 +213,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      * The flag of visibility grid.
      */
     private boolean showGrid;
-
-    /**
-     * The flag of visibility selection.
-     */
-    private boolean showSelection;
 
     /**
      * The flag of existing active editing.
@@ -263,8 +235,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         this.cachedAudioNodes = DictionaryFactory.newObjectDictionary();
         this.modelNode = new Node("ModelNode");
         this.modelNode.setUserData(SceneEditorControl.class.getName(), true);
-        this.selected = ArrayFactory.newArray(Spatial.class);
-        this.selectionShape = DictionaryFactory.newObjectDictionary();
         this.toolNode = new Node("ToolNode");
         this.transformToolNode = new Node("TransformToolNode");
         this.lightNodes = ArrayFactory.newArray(EditorLightNode.class);
@@ -286,9 +256,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
 
         createToolElements();
         createManipulators();
-        setShowSelection(true);
         setShowGrid(true);
-        setTransformType(TransformType.MOVE_TOOL);
     }
 
     @Override
@@ -336,7 +304,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      */
     private void createToolElements() {
 
-        selectionMaterial = createColorMaterial(new ColorRGBA(1F, 170 / 255F, 64 / 255F, 1F));
+        selection = new SelectionOverlay(getToolNode(), createColorMaterial(new ColorRGBA(1F, .69f, .25f, 1F)));
         grid = createGrid();
 
         final Node toolNode = getToolNode();
@@ -483,8 +451,12 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
      * @param transformType the current type of the transform.
      */
     @FromAnyThread
-    public void setTransformType(@Nullable final TransformType transformType) {
-        this.transformType = transformType;
+    public void setTransformType(@NotNull TransformType type) {
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            cancelDrag();
+            transformType = type;
+            updateHandles();
+        });
     }
 
     /**
@@ -493,17 +465,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @NotNull
     private Node getTransformToolNode() {
         return transformToolNode;
-    }
-
-    /**
-     * Gets transform type.
-     *
-     * @return the current type of transformation.
-     */
-    @Nullable
-    @FromAnyThread
-    public TransformType getTransformType() {
-        return transformType;
     }
 
     /**
@@ -570,7 +531,7 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         updateLightNodes();
         updateAudioNodes();
         updatePointer();
-        updateUserSelections();
+        selection.update();
         updateHandles();
         if (isEditingMode()) {
             updateEditingNodes();
@@ -635,26 +596,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         audioNodes.forEach(EditorAudioNode::updateModel);
     }
 
-    private void updateUserSelections() {
-        final Array<Spatial> selected = getSelected();
-        selected.forEach(this, (spatial, state) -> {
-            final Spatial shape = state.getSelectionShape().get(spatial);
-            if (shape == null) {
-                return;
-            }
-
-            if (spatial instanceof EditorLightNode) {
-                spatial = ((EditorLightNode) spatial).getModel();
-            } else if (spatial instanceof EditorAudioNode) {
-                spatial = ((EditorAudioNode) spatial).getModel();
-            }
-            if (spatial != null) {
-                shape.setLocalTranslation(spatial.getWorldTranslation());
-                shape.setLocalRotation(spatial.getWorldRotation());
-                shape.setLocalScale(spatial.getWorldScale());
-            }
-        });
-    }
     /**
      * Update editing nodes.
      */
@@ -698,30 +639,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     }
 
     /**
-     * @return material of selection.
-     */
-    @Nullable
-    private Material getSelectionMaterial() {
-        return selectionMaterial;
-    }
-
-    /**
-     * @return the array of selected models.
-     */
-    @NotNull
-    private Array<Spatial> getSelected() {
-        return selected;
-    }
-
-    /**
-     * @return the selection models of selected models.
-     */
-    @NotNull
-    private ObjectDictionary<Spatial, Spatial> getSelectionShape() {
-        return selectionShape;
-    }
-
-    /**
      * @return the array of light nodes.
      */
     @NotNull
@@ -753,140 +670,14 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         return cachedAudioNodes;
     }
 
-    /**
-     * Update selected models.
-     *
-     * @param spatials the spatials
-     */
+    /** Receives the immutable selection of roots from the Objects tree. */
     @FromAnyThread
-    public void updateSelection(@NotNull final Array<Spatial> spatials) {
-        EXECUTOR_MANAGER.addEditorThreadTask(() -> updateSelectionImpl(spatials));
-    }
-
-    /**
-     * The process of updating selected models.
-     */
-    @JMEThread
-    private void updateSelectionImpl(@NotNull final Array<Spatial> spatials) {
-        cancelDrag();
-
-        final Array<Spatial> selected = getSelected();
-
-        for (final ArrayIterator<Spatial> iterator = selected.iterator(); iterator.hasNext(); ) {
-
-            final Spatial spatial = iterator.next();
-            if (spatials.contains(spatial)) continue;
-
-            removeFromSelection(spatial);
-            iterator.fastRemove();
-        }
-
-        for (final Spatial spatial : spatials) {
-            if (!selected.contains(spatial)) {
-                addToSelection(spatial);
-            }
-        }
-
-        targets = TransformBatch.roots(spatials.stream().toList());
-    }
-
-    /**
-     * Add the spatial to selection.
-     */
-    @JMEThread
-    private void addToSelection(@NotNull final Spatial spatial) {
-
-        Spatial shape;
-
-        if (spatial instanceof ParticleEmitter) {
-            shape = buildBoxSelection(spatial);
-        } else if (spatial instanceof Geometry) {
-            shape = buildGeometrySelection((Geometry) spatial);
-        } else {
-            shape = buildBoxSelection(spatial);
-        }
-
-        if (shape == null) return;
-
-        if (isShowSelection()) {
-            final Node toolNode = getToolNode();
-            toolNode.attachChild(shape);
-        }
-
-        final Array<Spatial> selected = getSelected();
-        selected.add(spatial);
-
-        final ObjectDictionary<Spatial, Spatial> selectionShape = getSelectionShape();
-        selectionShape.put(spatial, shape);
-    }
-
-    /**
-     * Remove the spatial from the selection.
-     */
-    @JMEThread
-    private void removeFromSelection(@NotNull final Spatial spatial) {
-
-        final ObjectDictionary<Spatial, Spatial> selectionShape = getSelectionShape();
-        final Spatial shape = selectionShape.remove(spatial);
-        if (shape != null) shape.removeFromParent();
-    }
-
-    /**
-     * Build the selection box for the spatial.
-     */
-    @JMEThread
-    private Spatial buildBoxSelection(@NotNull final Spatial spatial) {
-        spatial.updateModelBound();
-
-        final BoundingVolume bound = spatial.getWorldBound();
-
-        if (bound instanceof BoundingBox) {
-
-            final BoundingBox boundingBox = (BoundingBox) bound;
-
-            final Geometry geometry = WireBox.makeGeometry(boundingBox);
-            geometry.setName("SelectionShape");
-            geometry.setMaterial(getSelectionMaterial());
-            geometry.setLocalTranslation(boundingBox.getCenter().subtract(spatial.getWorldTranslation()));
-
-            return geometry;
-
-        } else if (bound instanceof BoundingSphere) {
-
-            final BoundingSphere boundingSphere = (BoundingSphere) bound;
-
-            final WireSphere wire = new WireSphere();
-            wire.fromBoundingSphere(boundingSphere);
-
-            final Geometry geometry = new Geometry("SelectionShape", wire);
-            geometry.setMaterial(getSelectionMaterial());
-            geometry.setLocalTranslation(boundingSphere.getCenter().subtract(spatial.getWorldTranslation()));
-
-            return geometry;
-        }
-
-        final Geometry geometry = WireBox.makeGeometry(new BoundingBox(Vector3f.ZERO, 1, 1, 1));
-        geometry.setName("SelectionShape");
-        geometry.setMaterial(getSelectionMaterial());
-        geometry.setLocalTranslation(spatial.getWorldTranslation());
-
-        return geometry;
-    }
-
-    /**
-     * Build selection grid for the geometry.
-     */
-    @JMEThread
-    private Spatial buildGeometrySelection(@NotNull final Geometry geom) {
-
-        final Mesh mesh = geom.getMesh();
-        if (mesh == null) return null;
-
-        final Geometry geometry = new Geometry("SelectionShape", mesh);
-        geometry.setMaterial(getSelectionMaterial());
-        geometry.setLocalTransform(geom.getWorldTransform());
-
-        return geometry;
+    public void updateSelection(List<Spatial> selected) {
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> {
+            cancelDrag();
+            targets = selected;
+            selection.select(targets);
+        });
     }
 
     /**
@@ -897,34 +688,15 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     }
 
     /**
-     * @param showSelection the flag of visibility selection.
-     */
-    private void setShowSelection(final boolean showSelection) {
-        this.showSelection = showSelection;
-    }
-
-    /**
      * @return true if the grid is showed.
      */
     private boolean isShowGrid() {
         return showGrid;
     }
 
-    /**
-     * @return true if the selection is showed.
-     */
-    private boolean isShowSelection() {
-        return showSelection;
-    }
-
-    /**
-     * Update the showing selection.
-     *
-     * @param showSelection the show selection
-     */
     @FromAnyThread
-    public void updateShowSelection(final boolean showSelection) {
-        EXECUTOR_MANAGER.addEditorThreadTask(() -> updateShowSelectionImpl(showSelection));
+    public void updateShowSelection(boolean visible) {
+        EXECUTOR_MANAGER.addEditorThreadTask(() -> selection.show(visible));
     }
 
     @Override
@@ -1014,25 +786,6 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
     @JMEThread
     public Geometry getGeometryByScreenPos(float x, float y) {
         return SceneSelection.pick(requireNonNull(getCurrentModel()), EDITOR.getCamera(), new Vector2f(x, y), visibility);
-    }
-
-    /**
-     * The process of updating the showing selection.
-     */
-    @JMEThread
-    private void updateShowSelectionImpl(final boolean showSelection) {
-        if (isShowSelection() == showSelection) return;
-
-        final ObjectDictionary<Spatial, Spatial> selectionShape = getSelectionShape();
-        final Node toolNode = getToolNode();
-
-        if (showSelection && !selectionShape.isEmpty()) {
-            selectionShape.forEach(toolNode::attachChild);
-        } else if (!showSelection && !selectionShape.isEmpty()) {
-            selectionShape.forEach(toolNode::detachChild);
-        }
-
-        setShowSelection(showSelection);
     }
 
     /**
