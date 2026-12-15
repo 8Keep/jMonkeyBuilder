@@ -62,6 +62,31 @@ class TransformBatchTest {
         assertThrows(IllegalArgumentException.class, () -> batch.scale(Axis.X, 0));
     }
 
+    @Test void inspectorSetsOneMixedChannelAndPreservesAllOthers() {
+        var a = new Node();
+        var b = new Node();
+        a.setLocalTranslation(1, 0, 3);
+        b.setLocalTranslation(4, 0, 8);
+        a.setLocalScale(2, 1, 1);
+        b.rotate(.2f, .1f, .3f);
+        var batch = new TransformBatch(List.of(a, b));
+        var fields = TransformField.POSITION.common(batch.targets());
+        assertTrue(Float.isNaN(fields.x()));
+        assertEquals(0, fields.y());
+        assertTrue(Float.isNaN(fields.z()));
+        batch.setLocal(TransformField.POSITION, Axis.X, 3);
+        near(new Vector3f(3, 0, 3), a.getLocalTranslation());
+        near(new Vector3f(3, 0, 8), b.getLocalTranslation());
+        assertEquals(2, a.getLocalScale().x);
+        assertThrows(IllegalArgumentException.class,
+                () -> batch.setLocal(TransformField.SCALE, Axis.Y, Float.POSITIVE_INFINITY));
+        batch.setLocal(TransformField.ROTATION, Axis.Y, 45);
+        assertEquals(FastMath.QUARTER_PI, b.getLocalRotation().toAngles(null)[1], .0001);
+        assertEquals(.2f, b.getLocalRotation().toAngles(null)[0], .0001);
+        batch.apply(false);
+        assertEquals(.1f, b.getLocalRotation().toAngles(null)[1], .0001);
+    }
+
     @Test void invalidInputsCannotPartiallyChangeTheGroup() {
         var a = new Node();
         var b = new Node();

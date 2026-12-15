@@ -134,6 +134,10 @@ public final class TransformBatch {
         });
     }
 
+    public void setLocal(TransformField field, Axis axis, float value) {
+        preview(p -> field.replace(p.local, axis, value));
+    }
+
     public void reset() { preview(p -> new Transform()); }
 
     private void preview(Function<Pose, Transform> compute) {

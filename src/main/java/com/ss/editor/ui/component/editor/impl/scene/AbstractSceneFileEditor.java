@@ -192,6 +192,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     @Nullable
     private VBox propertyEditorObjectsContainer;
+    private MultiTransformInspector multiInspector;
 
     /**
      * The container of model node tree in objects tool.
@@ -883,7 +884,8 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         }
 
         final ModelPropertyEditor modelPropertyEditor = getModelPropertyEditor();
-        modelPropertyEditor.buildFor(element, parent);
+        if (selectedObjects().size() > 1) modelPropertyEditor.buildFor(null, null);
+        else modelPropertyEditor.buildFor(element, parent);
 
         final EditingComponentContainer editingComponentContainer = getEditingComponentContainer();
         editingComponentContainer.showComponentFor(element);
@@ -922,6 +924,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         }
         selectionCount.setText(selection.size() > 1 ? selection.size() + " selected" : "");
         editorAppState.updateSelection(selection);
+        multiInspector.refresh();
     }
 
     private final ReadOnlyObjectWrapper<List<Spatial>> selectedObjects = new ReadOnlyObjectWrapper<>(List.of());
@@ -1198,7 +1201,12 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         modelPropertyEditor = new ModelPropertyEditor(this);
         modelPropertyEditor.prefHeightProperty().bind(root.heightProperty());
 
-        propertyEditorObjectsContainer = new VBox();
+        multiInspector = new MultiTransformInspector(this);
+        propertyEditorObjectsContainer = new VBox(multiInspector);
+        VBox.setVgrow(multiInspector, javafx.scene.layout.Priority.ALWAYS);
+        modelPropertyEditor.visibleProperty().bind(multiInspector.visibleProperty().not()
+                .or(modelPropertyEditor.parentProperty().isNotEqualTo(propertyEditorObjectsContainer)));
+        modelPropertyEditor.managedProperty().bind(modelPropertyEditor.visibleProperty());
         modelNodeTreeEditingContainer = new VBox();
         modelNodeTreeObjectsContainer = new VBox();
 
@@ -1445,7 +1453,10 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     /** A group gesture updates the inspector once, regardless of which member has focus. */
     @FromAnyThread
     public void notifyTransformed() {
-        EXECUTOR_MANAGER.addFXTask(() -> getModelPropertyEditor().syncCurrent());
+        EXECUTOR_MANAGER.addFXTask(() -> {
+            if (multiInspector.isVisible()) multiInspector.refresh();
+            else getModelPropertyEditor().syncCurrent();
+        });
     }
 
     @NotNull

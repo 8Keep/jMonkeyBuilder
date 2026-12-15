@@ -39,6 +39,19 @@ final class SceneWorkflowSmoke {
         editor.undo();
         editor.undo();
         if (editor.selectedObjects().size() != 2 || model.getChild(1) != copy) throw new AssertionError("Group undo");
+        var height = (javafx.scene.control.TextField) editor.getPage().lookup("#multi-position-y");
+        if (height == null || !height.isVisible()) throw new AssertionError("No group inspector");
+        height.setText("NaN");
+        height.fireEvent(new javafx.event.ActionEvent());
+        if (!height.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("invalid"))) {
+            throw new AssertionError("Invalid inspector input");
+        }
+        height.setText("4.25");
+        height.fireEvent(new javafx.event.ActionEvent());
+        if (copy.getLocalTranslation().y != 4.25f || cube.getLocalTranslation().y != 4.25f) {
+            throw new AssertionError("Inspector did not change both items");
+        }
+        editor.undo();
         command.accept("Toggle snapping");
         if (!editor.snapping().enabled()) throw new AssertionError("Snapping disabled");
         editor.transform(batch -> batch.transform(new Vector3f(2.2f, 0, 0), Axis.Y, 45, 2));
