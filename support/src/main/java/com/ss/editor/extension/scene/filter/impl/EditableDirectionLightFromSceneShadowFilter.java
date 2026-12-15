@@ -1,6 +1,5 @@
 package com.ss.editor.extension.scene.filter.impl;
 
-import com.jme3.shadow.AbstractShadowRenderer;
 import com.jme3.shadow.DirectionalLightShadowFilter;
 import com.ss.editor.extension.property.EditableProperty;
 import com.ss.editor.extension.property.EditablePropertyType;
@@ -8,19 +7,12 @@ import com.ss.editor.extension.property.SimpleProperty;
 import org.jetbrains.annotations.NotNull;
 import com.ss.rlib.util.array.Array;
 
-import java.util.logging.Level;
-
 /**
  * The editable implementation of a {@link DirectionalLightShadowFilter} which uses the light from a scene.
  *
  * @author JavaSaBr
  */
 public class EditableDirectionLightFromSceneShadowFilter extends EditableDirectionalLightShadowFilter {
-
-    static {
-        java.util.logging.Logger.getLogger(AbstractShadowRenderer.class.getName())
-                                .setLevel(Level.OFF);
-    }
 
     public EditableDirectionLightFromSceneShadowFilter() {
     }

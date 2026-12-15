@@ -46,19 +46,19 @@ public abstract class TabToolSplitPane<C> extends SplitPane {
      */
     private boolean collapsed;
 
+    protected TabToolSplitPane(@NotNull final Scene scene) {
+        this.scene = scene;
+    }
+
     /**
      * Instantiates a new Tab tool split pane.
      *
      * @param scene  the scene
      * @param config the config
      */
-    protected TabToolSplitPane(@NotNull final Scene scene, @Nullable C config) {
-        this.scene = scene;
+    protected TabToolSplitPane(@NotNull final Scene scene, @NotNull final C config) {
+        this(scene);
         this.config = config;
-        if (config != null) {
-            this.size = loadSize();
-            this.collapsed = loadCollapsed();
-        }
     }
 
     /**
@@ -124,6 +124,10 @@ public abstract class TabToolSplitPane<C> extends SplitPane {
      */
     public void initFor(@NotNull final TabToolComponent toolComponent, @NotNull final Node other) {
         this.toolComponent = toolComponent;
+        if (config != null) {
+            size = loadSize();
+            collapsed = loadCollapsed();
+        }
         addElements(toolComponent, other);
         addListeners(toolComponent);
         bindToScene();
@@ -177,7 +181,8 @@ public abstract class TabToolSplitPane<C> extends SplitPane {
      * @param newValue the new value
      */
     protected void handleToolChanged(@NotNull final Number newValue) {
-        if (config == null) return;
+        final TabToolComponent toolComponent = this.toolComponent;
+        if (config == null || toolComponent == null) return;
 
         this.collapsed = toolComponent.isCollapsed();
         saveCollapsed(collapsed);

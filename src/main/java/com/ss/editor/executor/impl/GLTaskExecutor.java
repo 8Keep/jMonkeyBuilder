@@ -25,14 +25,15 @@ public final class GLTaskExecutor {
 
     /** Called only on the jME thread. */
     public void dispatch() {
+        final ArrayDeque<Runnable> batch;
         synchronized (this) {
-            var next = pending;
+            batch = pending;
             pending = current;
-            current = next;
+            current = batch;
         }
-        while (!current.isEmpty()) {
+        while (!batch.isEmpty()) {
             try {
-                current.remove().run();
+                batch.remove().run();
             } catch (Exception e) {
                 EditorUtil.handleException(LOGGER, this, e);
             }

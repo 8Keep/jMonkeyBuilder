@@ -1,6 +1,6 @@
 package com.ss.rlib.concurrent.lock.impl;
 
-import com.ss.rlib.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.NotNull;
 
 

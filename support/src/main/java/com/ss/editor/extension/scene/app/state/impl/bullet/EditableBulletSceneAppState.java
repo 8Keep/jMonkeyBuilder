@@ -114,12 +114,12 @@ public class EditableBulletSceneAppState extends AbstractAppState implements Edi
     /**
      * The speed.
      */
-    protected float speed;
+    protected volatile float speed;
 
     /**
      * The flag to enable debug.
      */
-    protected boolean debugEnabled;
+    protected volatile boolean debugEnabled;
 
     /**
      * Instantiates a new Editable bullet scene app state.

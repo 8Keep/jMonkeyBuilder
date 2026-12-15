@@ -12,6 +12,7 @@ import com.ss.editor.ui.scene.EditorFXScene;
 import com.ss.rlib.util.StringUtils;
 import javafx.scene.control.Label;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import tonegod.emitter.ParticleEmitterNode;
 import tonegod.emitter.material.ParticlesMaterial;
 
@@ -35,7 +36,7 @@ public class MaterialEmitterPropertyControl extends
      * @param paramName           the param name
      * @param modelChangeConsumer the model change consumer
      */
-    public MaterialEmitterPropertyControl(@NotNull final ParticlesMaterial element, @NotNull final String paramName,
+    public MaterialEmitterPropertyControl(@Nullable final ParticlesMaterial element, @NotNull final String paramName,
                                           @NotNull final ModelChangeConsumer modelChangeConsumer) {
         super(element, paramName, modelChangeConsumer);
     }

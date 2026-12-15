@@ -176,7 +176,8 @@ public abstract class AbstractFileCreator extends AbstractSimpleEditorDialog imp
         final String fileExtension = getFileExtension();
 
         final Path selectedFile = getSelectedFile();
-        final Path directory = Files.isDirectory(selectedFile) ? selectedFile : selectedFile.getParent();
+        final Path directory = Files.isDirectory(selectedFile) ? selectedFile : selectedFile.toAbsolutePath().getParent();
+        if (directory == null) return null;
 
         return StringUtils.isEmpty(fileExtension) ? directory.resolve(filename) :
                 directory.resolve(filename + "." + fileExtension);

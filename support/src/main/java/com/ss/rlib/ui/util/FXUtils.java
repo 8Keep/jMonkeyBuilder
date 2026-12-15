@@ -11,7 +11,7 @@ import javafx.scene.layout.Region;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
 /**
@@ -249,7 +249,7 @@ public class FXUtils {
      */
     public static void addDebugBackgroundColor(@NotNull final Node node) {
 
-        final Random random = new Random();
+        final var random = ThreadLocalRandom.current();
         final String color =
                 "rgb(" + random.nextInt(255) + "," + random.nextInt(255) + ", " + random.nextInt(255) + ")";
 

@@ -111,7 +111,6 @@ public class SmoothTerrainToolControl extends ChangeHeightTerrainToolControl {
         final float zStepAmount = localScale.getZ();
 
         final List<Vector2f> locs = new ArrayList<>();
-        final List<Float> heights = new ArrayList<>();
 
         for (int z = -radiusStepsZ; z < radiusStepsZ; z++) {
             for (int x = -radiusStepsX; x < radiusStepsX; x++) {

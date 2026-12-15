@@ -582,8 +582,11 @@ public abstract class AbstractSceneEditorAppState<T extends AbstractSceneFileEdi
         float x = (Math.round(center.x / step) - half) * step;
         float z = (Math.round(center.z / step) - half) * step;
         var position = gridLines.getLocalTranslation();
-        if (x != position.x || z != position.z) gridLines.setLocalTranslation(x, 0f, z);
-        if (gridLines.getLocalScale().x != step) gridLines.setLocalScale(step);
+        // Grid locations are snapped to powers of two. Compare exact cells, even at large scales.
+        if (Float.compare(x, position.x) != 0 || Float.compare(z, position.z) != 0) {
+            gridLines.setLocalTranslation(x, 0f, z);
+        }
+        if (Float.compare(gridLines.getLocalScale().x, step) != 0) gridLines.setLocalScale(step);
     }
 
     private void updateLightNodes() {

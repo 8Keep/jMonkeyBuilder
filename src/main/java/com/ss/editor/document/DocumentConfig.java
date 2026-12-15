@@ -1,47 +1,32 @@
 package com.ss.editor.document;
 
-import org.jetbrains.annotations.NotNull;
-import org.w3c.dom.Document;
-import org.w3c.dom.Node;
-
-import java.io.InputStream;
-
-import com.ss.rlib.data.AbstractStreamDocument;
 import com.ss.rlib.util.VarTable;
+import org.xml.sax.SAXException;
 
-/**
- * The config reader.
- *
- * @author JavaSaBr
- */
-public final class DocumentConfig extends AbstractStreamDocument<VarTable> {
+import java.io.IOException;
+import java.io.InputStream;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 
-    private static final String NODE_LIST = "list";
-    private static final String NODE_SET = "set";
+/** Read the editor's bundled list of settings and close the supplied stream. */
+public final class DocumentConfig {
+    private DocumentConfig() {}
 
-    private static final String ATTR_NAME = "name";
-    private static final String ATTR_VALUE = "value";
-
-    /**
-     * Instantiates a new Document config.
-     *
-     * @param stream the stream
-     */
-    public DocumentConfig(@NotNull final InputStream stream) {
-        super(stream);
-    }
-
-    @Override
-    protected VarTable create() {
-        return VarTable.newInstance();
-    }
-
-    @Override
-    protected void parse(@NotNull final Document document) {
-        for (Node child = document.getFirstChild(); child != null; child = child.getNextSibling()) {
-            if (NODE_LIST.equals(child.getNodeName())) {
-                result.parse(child, NODE_SET, ATTR_NAME, ATTR_VALUE);
+    public static VarTable read(InputStream stream) {
+        try (stream) {
+            var factory = DocumentBuilderFactory.newDefaultInstance();
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            var root = factory.newDocumentBuilder().parse(stream).getDocumentElement();
+            if (!"list".equals(root.getNodeName())) {
+                throw new IllegalArgumentException("Expected a <list> in the editor configuration");
             }
+            var settings = VarTable.newInstance();
+            settings.parse(root, "set", "name", "value");
+            return settings;
+        } catch (SAXException | IOException | ParserConfigurationException e) {
+            throw new IllegalStateException("Cannot read the editor configuration", e);
         }
     }
 }

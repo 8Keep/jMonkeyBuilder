@@ -483,7 +483,8 @@ public class AssetEditorDialog<C> extends EditorDialog {
         warningLabel.setGraphic(new ImageView(Icons.WARNING_24));
         warningLabel.setVisible(false);
 
-        okButton = new Button(Messages.ASSET_EDITOR_DIALOG_BUTTON_OK);
+        final Button okButton = new Button(Messages.ASSET_EDITOR_DIALOG_BUTTON_OK);
+        this.okButton = okButton;
         okButton.setOnAction(event -> processSelect());
         okButton.disableProperty().bind(buildDisableCondition());
 

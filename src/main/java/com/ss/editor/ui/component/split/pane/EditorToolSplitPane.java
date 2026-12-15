@@ -30,7 +30,7 @@ public class EditorToolSplitPane extends TabToolSplitPane<EditorToolConfig> {
      * @param root  the root
      */
     public EditorToolSplitPane(@NotNull final Scene scene, @NotNull final Region root) {
-        super(scene, null);
+        super(scene);
         this.root = root;
     }
 

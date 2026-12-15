@@ -276,7 +276,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public AbstractSceneFileEditor() {
         this.editorAppState = createEditorAppState();
         this.operationControl = new UndoRedoOperationControl(this);
-        this.statsAppState = new StatsAppState(statsContainer);
+        this.statsAppState = new StatsAppState(notNull(statsContainer));
         addEditorState(editorAppState);
         addEditorState(statsAppState);
         statsAppState.show(true);
@@ -508,6 +508,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     protected void loadState() {
 
+        final EditorScriptingComponent scriptingComponent = notNull(this.scriptingComponent);
         scriptingComponent.addVariable("root", getCurrentModel());
         scriptingComponent.addVariable("assetManager", EDITOR.getAssetManager());
         scriptingComponent.addImport(Spatial.class);
@@ -527,13 +528,14 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         final Workspace currentWorkspace = notNull(workspaceManager.getCurrentWorkspace(),
                 "Current workspace can't be null.");
 
-        editorState = currentWorkspace.getEditorState(getEditFile(), defaultState());
-        mainSplitContainer.updateFor(editorState);
+        final ES editorState = currentWorkspace.getEditorState(getEditFile(), defaultState());
+        this.editorState = editorState;
+        notNull(mainSplitContainer).updateFor(editorState);
         setSnapping(editorState.snapping());
         setLocalAxes(editorState.localAxes());
-        gridButton.setSelected(editorState.isEnableGrid());
-        statisticsButton.setSelected(editorState.isShowStatistics());
-        selectionButton.setSelected(editorState.isEnableSelection());
+        notNull(gridButton).setSelected(editorState.isEnableGrid());
+        notNull(statisticsButton).setSelected(editorState.isShowStatistics());
+        notNull(selectionButton).setSelected(editorState.isEnableSelection());
 
         final TransformType transformType = TransformType.valueOf(editorState.getTransformationType());
 
@@ -673,7 +675,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
             frame(true);
             return true;
         } else if (keyCode == KeyCode.DELETE) {
-            if (modelNodeTree.getTreeView().getSelectionModel().getSelectedItems().size() > 1) {
+            if (getModelNodeTree().getTreeView().getSelectionModel().getSelectedItems().size() > 1) {
                 deleteSelection();
                 return true;
             }
@@ -828,8 +830,9 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
         final Spatial currentModel = getCurrentModel();
 
         if (currentModel == oldChild) {
-            setCurrentModel(unsafeCast(newChild));
-            editorAppState.openModel(unsafeCast(newChild));
+            final M replacement = notNull(unsafeCast(newChild));
+            setCurrentModel(replacement);
+            editorAppState.openModel(replacement);
         }
 
         final ModelNodeTree modelNodeTree = getModelNodeTree();
@@ -1058,7 +1061,7 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public void showAll() {
         if (visibility.hidden().isEmpty()) return;
         applyVisibility(ViewportVisibility.ALL);
-        selectNodeFromTree(modelNodeTree.getSelected());
+        selectNodeFromTree(getModelNodeTree().getSelected());
     }
 
     private void applyVisibility(ViewportVisibility mask) {

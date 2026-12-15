@@ -114,12 +114,14 @@ public abstract class InterpolationElement<P extends InterpolatedParticleInfluen
             FXUtils.addClassTo(editableLabel, CSSClasses.ABSTRACT_PARAM_CONTROL_PARAM_NAME_SINGLE_ROW);
         }
 
-        editableControl = createEditableControl();
+        final E editableControl = createEditableControl();
+        this.editableControl = editableControl;
 
         final Label interpolationLabel = new Label(Messages.MODEL_PROPERTY_INTERPOLATION + ":");
         interpolationLabel.prefWidthProperty().bind(widthProperty().multiply(0.25));
 
-        interpolationComboBox = new ComboBox<>();
+        final ComboBox<Interpolation> interpolationComboBox = new ComboBox<>();
+        this.interpolationComboBox = interpolationComboBox;
         interpolationComboBox.setEditable(false);
         interpolationComboBox.prefWidthProperty().bind(widthProperty().multiply(0.35));
         interpolationComboBox.setConverter(STRING_CONVERTER);

@@ -18,6 +18,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.WindowEvent;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Owns the JavaFX stage and coordinates the offscreen renderer.
@@ -31,18 +32,20 @@ public class JFXApplication extends Application {
     private final Editor editor = Editor.getInstance();
     private final EditorConfig editorConfig = EditorConfig.getInstance();
 
-    private static volatile JFXApplication instance;
+    private static final AtomicReference<JFXApplication> INSTANCE = new AtomicReference<>();
     private volatile EditorFXScene scene;
     private volatile EditorViewport sceneProcessor;
     private Stage stage;
 
-    private boolean closing;
+    private volatile boolean closing;
     private volatile Throwable failure;
 
     @Override
     public void start(Stage stage) {
-        instance = this;
         this.stage = stage;
+        if (!INSTANCE.compareAndSet(null, this)) {
+            throw new IllegalStateException("The editor has already started");
+        }
         observeWindowChanges(setupDefaultStageConfig(stage));
         Editor.prepareToStart().start(false);
     }
@@ -190,6 +193,6 @@ public class JFXApplication extends Application {
      * @return the instance
      */
     public static JFXApplication getInstance() {
-        return instance;
+        return INSTANCE.get();
     }
 }

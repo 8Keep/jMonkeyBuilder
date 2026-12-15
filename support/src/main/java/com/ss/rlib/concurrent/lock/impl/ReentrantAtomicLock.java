@@ -1,7 +1,7 @@
 package com.ss.rlib.concurrent.lock.impl;
 
-import com.ss.rlib.concurrent.atomic.AtomicInteger;
-import com.ss.rlib.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.TimeUnit;

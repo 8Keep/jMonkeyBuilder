@@ -47,7 +47,7 @@ class ViewportToolsTest {
     void separateRenderAndDeliveryRatesAndAccumulateBytesAcrossResize() {
         var metrics = new ViewportMetrics();
         for (int i = 0; i <= 100; i++) {
-            metrics.frame(1 + i * 10_000_000L, 400 + i / 2, i <= 50 ? 512 : 1024, 512, true);
+            metrics.frame(i * 10_000_000L, 400 + i / 2, i <= 50 ? 512 : 1024, 512, true);
         }
         var sample = metrics.latest();
         assertEquals(100, sample.framesPerSecond());

@@ -81,7 +81,7 @@ public abstract class Config {
         final GraphicsEnvironment graphicsEnvironment = GraphicsEnvironment.getLocalGraphicsEnvironment();
         final GraphicsDevice device = graphicsEnvironment.getDefaultScreenDevice();
 
-        final VarTable vars = new DocumentConfig(EditorUtil.getInputStream(CONFIG_RESOURCE_PATH)).parse();
+        final VarTable vars = DocumentConfig.read(EditorUtil.getInputStream(CONFIG_RESOURCE_PATH));
 
         DEV_DEBUG = vars.getBoolean("Dev.debug", false);
         DEV_DEBUG_JFX = vars.getBoolean("Dev.debugJFX", false);

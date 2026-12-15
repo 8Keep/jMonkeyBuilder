@@ -163,9 +163,10 @@ public class AssetComponent extends VBox implements ScreenComponent {
         setIgnoreExpanded(true);
 
         this.barComponent = new AssetBarComponent();
-        this.resourceTree = new ResourceTree(false);
-        this.resourceTree.setExpandHandler(this::updateExpanded);
-        this.resourceTree.setOnLoadHandler(this::handleTreeLoading);
+        final ResourceTree resourceTree = new ResourceTree(false);
+        this.resourceTree = resourceTree;
+        resourceTree.setExpandHandler(this::updateExpanded);
+        resourceTree.setOnLoadHandler(this::handleTreeLoading);
 
         //FIXME пока он не нужен
         //FXUtils.addToPane(barComponent, this);

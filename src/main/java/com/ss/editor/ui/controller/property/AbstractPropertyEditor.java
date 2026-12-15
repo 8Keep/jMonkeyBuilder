@@ -13,7 +13,6 @@ import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import static com.ss.rlib.util.ObjectUtils.notNull;
 
 /**
  * The component to contains property controls in the editor.
@@ -33,8 +32,8 @@ public abstract class AbstractPropertyEditor<C extends ChangeConsumer> extends S
     /**
      * The container of controls.
      */
-    @Nullable
-    private VBox container;
+    @NotNull
+    private final VBox container = new VBox();
 
     /**
      * The current editable object.
@@ -57,14 +56,13 @@ public abstract class AbstractPropertyEditor<C extends ChangeConsumer> extends S
      */
     @NotNull
     private VBox getContainer() {
-        return notNull(container);
+        return container;
     }
 
     /**
      * Create components.
      */
     private void createComponents() {
-        this.container = new VBox();
         this.container.prefWidthProperty()
                 .bind(widthProperty().subtract(FXConstants.PROPERTY_LIST_OFFSET));
 

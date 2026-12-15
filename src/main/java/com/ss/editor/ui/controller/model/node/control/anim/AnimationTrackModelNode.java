@@ -23,7 +23,7 @@ public abstract class AnimationTrackModelNode<T extends Track> extends ModelNode
     /**
      * The cached name.
      */
-    @Nullable
+    @NotNull
     private String cachedName;
 
     /**
@@ -34,6 +34,7 @@ public abstract class AnimationTrackModelNode<T extends Track> extends ModelNode
      */
     public AnimationTrackModelNode(@NotNull final T element, final long objectId) {
         super(element, objectId);
+        cachedName = element.getClass().getSimpleName();
     }
 
     /**
@@ -43,7 +44,7 @@ public abstract class AnimationTrackModelNode<T extends Track> extends ModelNode
      */
     public void setControl(@Nullable final AnimControl control) {
         this.control = control;
-        this.cachedName = computeName();
+        this.cachedName = control == null ? getElement().getClass().getSimpleName() : computeName();
     }
 
     /**

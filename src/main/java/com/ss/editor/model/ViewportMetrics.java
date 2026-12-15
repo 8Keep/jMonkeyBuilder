@@ -10,6 +10,7 @@ public final class ViewportMetrics {
     private final long[] intervals = new long[1024];
     private int count;
     private long start;
+    private boolean started;
     private long previous;
     private long lastReadbacks;
     private long copied;
@@ -18,13 +19,18 @@ public final class ViewportMetrics {
 
     public Sample latest() { return sample; }
 
-    public void reset() {
-        start = previous = bytes = copied = count = 0;
+    public synchronized void reset() {
+        started = false;
+        previous = 0;
+        bytes = 0;
+        copied = 0;
+        count = 0;
         sample = null;
     }
 
-    public void frame(long now, long readbacks, int width, int height, boolean asynchronous) {
-        if (count == 0 && start == 0) {
+    public synchronized void frame(long now, long readbacks, int width, int height, boolean asynchronous) {
+        if (!started) {
+            started = true;
             start = previous = now;
             lastReadbacks = readbacks;
             return;
