@@ -6,7 +6,6 @@ import com.ss.editor.file.converter.impl.FBXToJ3oFileConverter;
 import com.ss.editor.file.converter.impl.MeshXmlToJ3oFileConverter;
 import com.ss.editor.file.converter.impl.ObjToJ3oFileConverter;
 import com.ss.editor.file.converter.impl.SceneToJ3oFileConverter;
-import com.ss.editor.file.converter.impl.XBufToJ3oFileConverter;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -55,7 +54,6 @@ public class FileConverterRegistry {
         addDescription(ObjToJ3oFileConverter.DESCRIPTION);
         addDescription(SceneToJ3oFileConverter.DESCRIPTION);
         addDescription(MeshXmlToJ3oFileConverter.DESCRIPTION);
-        addDescription(XBufToJ3oFileConverter.DESCRIPTION);
     }
 
     /**

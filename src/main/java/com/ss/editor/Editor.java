@@ -35,7 +35,6 @@ import com.ss.rlib.logging.Logger;
 import com.ss.rlib.logging.LoggerLevel;
 import com.ss.rlib.logging.LoggerManager;
 import com.ss.rlib.logging.impl.FolderFileListener;
-import jme3_ext_xbuf.XbufLoader;
 import tonegod.emitter.filter.TonegodTranslucentBucketFilter;
 
 import java.nio.file.Files;
@@ -177,7 +176,6 @@ public class Editor extends JmeToJFXApplication {
 
         SceneLoader.install(this);
 
-        assetManager.registerLoader(XbufLoader.class, FileExtensions.MODEL_XBUF);
 
         final EditorConfig editorConfig = EditorConfig.getInstance();
         final OperatingSystem system = new OperatingSystem();

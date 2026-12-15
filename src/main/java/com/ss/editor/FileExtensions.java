@@ -133,10 +133,6 @@ public interface FileExtensions {
      * The constant MODEL_MESH_XML.
      */
     String MODEL_MESH_XML = "mesh.xml";
-    /**
-     * The constant MODEL_XBUF.
-     */
-    String MODEL_XBUF = "xbuf";
 
     @NotNull
     Array<String> TEXTURE_EXTENSIONS = ArrayFactory.asArray(
