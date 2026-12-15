@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -17,12 +18,14 @@ import javafx.util.Duration;
 /** A keyboard-first picker shared by commands, project assets and the scene hierarchy. */
 public final class SearchPalette {
     public record Result(String name, String detail, Runnable run) {
-        public boolean matches(String query) {
-            String text = (name + " " + detail).toLowerCase(Locale.ROOT);
-            for (String term : query.strip().toLowerCase(Locale.ROOT).split("\\s+")) {
-                if (!text.contains(term)) return false;
-            }
-            return true;
+        public static Predicate<Result> matching(String query) {
+            if (query.isBlank()) return result -> true;
+            String[] terms = query.strip().toLowerCase(Locale.ROOT).split("\\s+");
+            return result -> {
+                String text = (result.name + " " + result.detail).toLowerCase(Locale.ROOT);
+                for (String term : terms) if (!text.contains(term)) return false;
+                return true;
+            };
         }
     }
 

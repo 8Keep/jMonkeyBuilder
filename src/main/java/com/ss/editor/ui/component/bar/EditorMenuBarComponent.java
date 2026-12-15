@@ -1,5 +1,9 @@
 package com.ss.editor.ui.component.bar;
 
+import javafx.application.Platform;
+import com.ss.editor.ui.component.editor.FileEditor;
+import javafx.beans.InvalidationListener;
+import com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent;
 import com.ss.editor.JFXApplication;
 import com.ss.editor.Messages;
 import com.ss.editor.config.EditorConfig;
@@ -70,16 +74,16 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         help.getItems().add(register(new AboutAction(), () -> true));
         getMenus().addAll(file, navigate, view, help);
         getMenus().forEach(menu -> menu.setOnShowing(event -> refreshEnabled()));
-        javafx.beans.InvalidationListener dirty = observable -> refreshEnabled();
+        InvalidationListener dirty = observable -> refreshEnabled();
         area.getSelectionModel().selectedItemProperty().addListener((property, before, after) -> {
-            if (before != null) ((com.ss.editor.ui.component.editor.FileEditor) before.getUserData()).dirtyProperty().removeListener(dirty);
+            if (before != null) ((FileEditor) before.getUserData()).dirtyProperty().removeListener(dirty);
             if (after != null) area.getCurrentEditor().dirtyProperty().addListener(dirty);
             refreshEnabled();
         });
         FXEventManager.getInstance().addEventHandler(RequestedRefreshAssetEvent.EVENT_TYPE, event -> refreshEnabled());
-        FXEventManager.getInstance().addEventHandler(com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent.EVENT_TYPE,
+        FXEventManager.getInstance().addEventHandler(ChangedCurrentAssetFolderEvent.EVENT_TYPE,
                 event -> refreshEnabled());
-        area.getTabs().addListener((javafx.beans.InvalidationListener) observable -> refreshEnabled());
+        area.getTabs().addListener((InvalidationListener) observable -> refreshEnabled());
         refreshEnabled();
     }
 
@@ -117,7 +121,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
             int number = slot;
             menu.getItems().addAll(
                     action("Save camera " + number, "Shortcut+Shift+" + number,
-                            () -> sceneEditor().saveBookmark(number).thenRunAsync(this::refreshEnabled, javafx.application.Platform::runLater), this::hasScene),
+                            () -> sceneEditor().saveBookmark(number).thenRunAsync(this::refreshEnabled, Platform::runLater), this::hasScene),
                     action("Recall camera " + number, "Shortcut+" + number,
                             () -> sceneEditor().restoreBookmark(number), () -> hasScene() && sceneEditor().hasBookmark(number)));
         }
@@ -155,7 +159,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
             }
         });
         new SearchPalette(getScene().getWindow(), "Restore deleted asset", "Search the editor trash…",
-                query -> entries.thenApply(items -> items.stream().filter(item -> item.matches(query)).toList())).show();
+                query -> entries.thenApply(items -> items.stream().filter(Result.matching(query)).toList())).show();
     }
 
     private void quickOpen() {
@@ -171,7 +175,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         var objects = sceneEditor().sceneObjects();
         new SearchPalette(getScene().getWindow(), "Find scene object", "Search by name, parent or type…",
                 query -> objects.thenCompose(items -> ExecutorManager.getInstance().supplyAsync(() ->
-                        items.stream().filter(item -> item.matches(query)).limit(60).toList()))).show();
+                        items.stream().filter(Result.matching(query)).limit(60).toList()))).show();
     }
 
     private void showCommands() {
@@ -179,7 +183,7 @@ public final class EditorMenuBarComponent extends MenuBar implements ScreenCompo
         var available = commands.stream().filter(command -> command.enabled().getAsBoolean())
                 .map(Command::result).toList();
         new SearchPalette(getScene().getWindow(), "Command palette", "Type a command…",
-                query -> CompletableFuture.completedFuture(available.stream().filter(row -> row.matches(query)).toList()))
+                query -> CompletableFuture.completedFuture(available.stream().filter(Result.matching(query)).toList()))
                 .show();
     }
 
