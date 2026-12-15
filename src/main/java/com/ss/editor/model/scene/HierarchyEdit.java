@@ -15,11 +15,8 @@ import java.util.List;
 
 /** A reversible set of child-list changes. Indices refer to the complete before and after lists. */
 public final class HierarchyEdit {
-    public record Change(List<Slot> removed, List<Slot> added, boolean rearranged) {
-        public List<Spatial> selection() {
-            return TransformBatch.roots(added.stream().map(Slot::child).toList());
-        }
-    }
+    /** Capture the selection on the render thread, before another operation changes the parents. */
+    public record Change(List<Slot> removed, List<Slot> added, boolean rearranged, List<Spatial> selection) {}
 
     public record Slot(Node parent, Spatial child, int index, Transform pose) {
         Slot(Node parent, Spatial child, int index) {
@@ -107,6 +104,7 @@ public final class HierarchyEdit {
                 && ((Node) item).getQuantity() > 0 && item.getNumControls() == 0
                 && item.getLocalLightList().size() == 0 && item.getUserDataKeys().isEmpty()
                 && item.getLocalCullHint() == Spatial.CullHint.Inherit
+                && item.getLocalBatchHint() == Spatial.BatchHint.Inherit
                 && item.getLocalQueueBucket() == com.jme3.renderer.queue.RenderQueue.Bucket.Inherit
                 && item.getLocalShadowMode() == com.jme3.renderer.queue.RenderQueue.ShadowMode.Inherit
                 && item.getLocalMatParamOverrides().isEmpty();
@@ -188,6 +186,7 @@ public final class HierarchyEdit {
             if (moving.containsKey(slot.child)) slot.child.setLocalTransform(slot.pose);
             slot.parent.attachChildAt(slot.child, slot.index);
         }
-        return new Change(removed.reversed(), added, rearranged);
+        var inserted = added.stream().map(Slot::child).toList();
+        return new Change(removed.reversed(), added, rearranged, rearranged ? TransformBatch.roots(inserted) : inserted);
     }
 }

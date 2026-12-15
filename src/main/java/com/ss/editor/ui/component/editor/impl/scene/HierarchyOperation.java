@@ -28,13 +28,10 @@ record HierarchyOperation(HierarchyEdit edit) implements EditorOperation {
         if (diff.rearranged()) {
             // Existing children still own their light, sound and physics registrations.
             scene.refreshTree();
-            scene.selectObjects(diff.selection());
-            return;
+        } else {
+            diff.removed().forEach(slot -> scene.notifyRemovedChild(slot.parent(), slot.child()));
+            diff.added().forEach(slot -> scene.notifyAddedChild(slot.parent(), slot.child(), slot.index()));
         }
-        diff.removed().forEach(slot -> scene.notifyRemovedChild(slot.parent(), slot.child()));
-        diff.added().forEach(slot -> scene.notifyAddedChild(slot.parent(), slot.child(), slot.index()));
-        if (!diff.added().isEmpty()) {
-            scene.selectObjects(diff.added().stream().map(HierarchyEdit.Slot::child).toList());
-        }
+        if (!diff.selection().isEmpty()) scene.selectObjects(diff.selection());
     }
 }

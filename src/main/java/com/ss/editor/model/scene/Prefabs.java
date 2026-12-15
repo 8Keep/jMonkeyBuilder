@@ -2,10 +2,12 @@ package com.ss.editor.model.scene;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.ModelKey;
+import com.jme3.material.MatParamOverride;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.AssetLinkNode;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
+import com.jme3.util.clone.Cloner;
 import com.ss.editor.extension.scene.SceneLayer;
 import com.ss.editor.file.ProjectPaths;
 import com.ss.editor.util.LayerVisibility;
@@ -93,6 +95,14 @@ public final class Prefabs {
         var node = new Node(instance.getName());
         node.setLocalTransform(instance.getLocalTransform());
         node.setCullHint(instance.getLocalCullHint());
+        node.setBatchHint(instance.getLocalBatchHint());
+        LayerVisibility.copyVisibility(instance, node);
+        for (var parameter : instance.getLocalMatParamOverrides()) {
+            var copy = (MatParamOverride) parameter.clone();
+            var value = parameter.getValue();
+            if (value instanceof Cloneable) copy.setValue(Cloner.deepClone(value));
+            node.addMatParamOverride(copy);
+        }
         node.setQueueBucket(instance.getLocalQueueBucket());
         node.setShadowMode(instance.getLocalShadowMode());
         for (var key : instance.getUserDataKeys()) {
