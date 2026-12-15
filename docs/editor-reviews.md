@@ -4,6 +4,8 @@ The review starts at [7cf4a05](https://github.com/8Keep/jMonkeyBuilder/commit/7c
 
 The initial inventory covered 601 production Java files in the editor, 303 in support and two test files. Static checks looked for file writes, dynamic loading, global state, thread handoffs, frame copies, oversized classes and repeated code. Manual review followed the workflows below through the UI, worker, filesystem and render layers. The verification section separates automated coverage from remaining work. Some subsystems, especially old terrain, physics and animation tools, still need hands-on review with large real projects.
 
+The [scene editing follow-up](scene-workflows.md) covers the subsequent transform extraction, linked models, Play process and viewport experiments. The counts and timings below refer to the original review.
+
 ## Feature selection
 
 The reference workflows came from Godot's [editor commands and file actions](https://github.com/godotengine/godot/blob/master/editor/editor_node.cpp), [3D viewport navigation](https://github.com/godotengine/godot/blob/master/editor/scene/3d/node_3d_editor_plugin.cpp) and [debugger and performance monitors](https://github.com/godotengine/godot-docs/blob/master/tutorials/scripting/debug/debugger_panel.rst). The implementation uses JavaFX and jME's own scene graph and assets.

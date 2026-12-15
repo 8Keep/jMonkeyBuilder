@@ -31,8 +31,17 @@ Open **Navigate → Command palette** to search available commands. A space sepa
 | Ctrl+S or Ctrl+Shift+S | Save the active document or all edited documents |
 | Ctrl+W or Ctrl+Shift+W | Close the active tab or all tabs |
 | Ctrl+Shift+T | Find and restore an asset from the editor trash |
+| G, R or S | Choose Move, Rotate or Scale, then drag a handle. Esc cancels the drag |
+| Ctrl+D or Delete | Duplicate or remove selected objects |
+| Ctrl+M | Enter translation, rotation and scale together |
+| Ctrl+G or Ctrl+Shift+G | Toggle snapping or align object origins to the grid |
+| Ctrl+Shift+E or Ctrl+I | Create a linked prefab or insert one in a scene |
+| Ctrl+F5 | Reload linked models from disk |
+| F6, F7 or Shift+F7 | Play or stop a scene, pause or resume, or step once while paused |
 | F5 | Rescan the project and refresh the asset browser |
 | F8 | Toggle the viewport performance monitor |
+
+Select objects in the **Objects** tree or right-click in the viewport. Use Ctrl or Shift to extend the selection. The **Scene** menu has the numeric tools, snap increments, prefab actions and Play controls. See [scene editing, Play and GPU preview](docs/scene-workflows.md) for a walkthrough, implementation notes and performance measurements.
 
 ### Protecting work
 
@@ -48,11 +57,11 @@ See the [engineering reviews and measurements](docs/editor-reviews.md) for the d
 
 ```sh
 ./gradlew build
-./gradlew editorSmoke -PrequirePbo
+./gradlew editorSmoke -PrequirePbo -PplaySmoke
 ./gradlew editorSmoke -PsyncReadback
 ```
 
-The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels, resize, picking, queued edits, model and scene round trips, navigation, Save All, file conflicts, thumbnail reuse, shader highlighting and idle readbacks. It writes snapshots to `build/reports/editorSmoke.png` and `build/reports/scene.png`.
+The build runs unit tests. The separate smoke task opens a real window and uses a disposable user home, preferences directory and assets under `build/tmp/editorSmoke`. It checks material pixels, resize, picking, a snapped drag, cancellation, multi-selection, prefab edits, queued edits, model and scene round trips, navigation, Save All, file conflicts, thumbnail reuse, shader highlighting and idle readbacks. It writes snapshots to `build/reports/editorSmoke.png` and `build/reports/scene.png`.
 
 For software rendering on Ubuntu CI, install Mesa with its EGL driver, Xvfb and Xauth.
 
@@ -65,7 +74,7 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./gradlew editorSmoke -PprismOrder=sw -Prequ
 
 The editor renders only the visible 3D pane. A text tab disables the main viewport. **View → Viewport delivery** limits readbacks to 30, 60 or 120 per second, or lets jME deliver without that cap. F8 reports jME frames per second, p95 frame interval, completed readbacks per second and estimated raw RGBA payload. Display presentation can run at a different rate.
 
-The main viewport uses [jme-jfx](https://github.com/8Keep/jme-jfx) and an offscreen jME context. A single-sample framebuffer feeds a JavaFX ImageView through PixelBuffer. The bridge prefers asynchronous pixel buffer object (PBO) readback. It can fall back to synchronous readback. CPU-visible pixel storage and a possible Prism upload remain. The current editor does not require private Prism APIs.
+The main viewport uses [jme-jfx](https://github.com/8Keep/jme-jfx) and an offscreen jME context. A single-sample framebuffer feeds a JavaFX ImageView through PixelBuffer. The bridge prefers asynchronous pixel buffer object (PBO) readback. It can fall back to synchronous readback. CPU-visible pixel storage and a possible Prism upload remain. The default editor uses public JavaFX APIs. The optional [shared GPU preview](docs/scene-workflows.md#shared-gpu-preview) patches Prism for a separate view.
 
 ```sh
 ./gradlew run -Pprofile
@@ -86,6 +95,9 @@ Flight Recorder writes `build/profiles/run.jfr` or `build/profiles/editorSmoke.j
 | `-PjavafxVersion=...` | Change the JavaFX version resolved from Maven Central. |
 | `-PprismOrder=sw` or `-PprismOrder=es2` | Select the JavaFX pipeline. jME still needs OpenGL. |
 | `-PforceGpu` | Force Prism acceleration for driver testing, including Mesa software GL. |
+| `-PmappedPbo` | Let FX read the completed GL mapping directly. Experimental. |
+| `-PsharedTexture` | Enable the Linux ES2 preview for run or editorSmoke. Open it with F9. |
+| `-PplaySmoke` | Exercise Play and the child JVM in the regular window test. |
 | `-PsyncReadback` | Use synchronous viewport copies as a comparison. |
 | `-PrequirePbo` | Fail editorSmoke if the model or scene uses the fallback. |
 | `-PnoAudio` | Start without an audio device. |
