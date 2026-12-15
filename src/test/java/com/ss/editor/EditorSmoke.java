@@ -212,6 +212,9 @@ public final class EditorSmoke {
                 if (Boolean.getBoolean("editor.requirePbo") && !viewport.isUsingPbo()) {
                     throw new AssertionError("PBO transfer unavailable in " + active.getFileName());
                 }
+                if (Boolean.getBoolean("editor.syncReadback") && viewport.isUsingPbo()) {
+                    throw new AssertionError("Synchronous readback was requested but PBOs are active");
+                }
                 beforeResize = viewport.getReadbackCount();
                 if (phase == 1) {
                     phase++;
