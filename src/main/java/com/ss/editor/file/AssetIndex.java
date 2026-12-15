@@ -21,7 +21,8 @@ public final class AssetIndex {
         }
     }
 
-    private final Map<Path, Entry> files = new HashMap<>();
+    private final NavigableMap<String, Entry> files = new TreeMap<>(
+            String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
     private final Set<String> definitions = new TreeSet<>();
     private Entry[] ordered;
 
@@ -30,32 +31,27 @@ public final class AssetIndex {
 
     /** Share an immutable array across keystrokes. Never hold the watcher lock while matching. */
     private synchronized Entry[] snapshot() {
-        if (ordered == null) {
-            var entries = files.values().toArray(Entry[]::new);
-            Arrays.sort(entries, Comparator.comparing(Entry::folded).thenComparing(Entry::name));
-            ordered = entries;
-        }
+        if (ordered == null) ordered = files.values().toArray(Entry[]::new);
         return ordered;
     }
 
     /** The watcher supplies normalized paths relative to the watched root. */
     public synchronized boolean add(Path relative) {
-        if (files.containsKey(relative)) return false;
-        ordered = null;
         String name = relative.toString().replace('\\', '/');
+        if (files.putIfAbsent(name, new Entry(name)) != null) return false;
+        ordered = null;
         if (name.endsWith(".j3md")) definitions.add(name);
-        files.put(relative, new Entry(name));
         return true;
     }
 
     public synchronized void remove(Path relative, boolean directory) {
         ordered = null;
         if (directory) {
-            files.keySet().removeIf(path -> path.startsWith(relative));
             String prefix = relative.toString().replace('\\', '/') + "/";
+            files.keySet().removeIf(name -> name.startsWith(prefix));
             definitions.removeIf(name -> name.startsWith(prefix));
         } else {
-            Entry removed = files.remove(relative);
+            Entry removed = files.remove(relative.toString().replace('\\', '/'));
             if (removed != null) definitions.remove(removed.name());
         }
     }
