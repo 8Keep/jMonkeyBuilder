@@ -1,151 +1,58 @@
 package com.ss.editor.ui.component.editor.impl;
 
-import com.ss.editor.annotation.FXThread;
 import com.ss.editor.ui.css.CSSClasses;
-import com.ss.rlib.ui.util.FXUtils;
-import com.ss.rlib.util.FileUtils;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collection;
-import javafx.scene.layout.HBox;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.model.StyleSpans;
-import org.fxmisc.undo.UndoManager;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import static com.ss.rlib.util.ObjectUtils.notNull;
 
-/**
- * The implementation of editor to edit files with code.
- *
- * @author JavaSaBr
- */
-public abstract class CodeAreaFileEditor extends AbstractFileEditor<VBox> {
-
-    /**
-     * The original content of the opened file.
-     */
-    @Nullable
-    private String originalContent;
-
-    /**
-     * The code area.
-     */
-    @Nullable
-    private CodeArea codeArea;
-
-    @NotNull
-    @Override
-    protected VBox createRoot() {
-        return new VBox();
-    }
+/** Debounce edits, tokenize immutable snapshots on a worker, and drop obsolete results. */
+public abstract class CodeAreaFileEditor extends AbstractTextEditor {
+    private CodeArea area;
+    private PauseTransition debounce;
+    private long revision;
 
     @Override
-    protected void createContent(@NotNull final VBox root) {
-
-        codeArea = new CodeArea();
-        codeArea.richChanges()
-                .filter(ch -> !ch.getInserted().equals(ch.getRemoved()))
-                .subscribe(change -> codeArea.setStyleSpans(0, getStyleSpans(codeArea.getText())));
-        codeArea.textProperty().addListener((observable, oldValue, newValue) -> updateDirty(newValue));
-        codeArea.prefHeightProperty().bind(root.heightProperty());
-        codeArea.prefWidthProperty().bind(root.widthProperty());
-
-        FXUtils.addToPane(codeArea, root);
-        FXUtils.addClassTo(codeArea, CSSClasses.TEXT_EDITOR_TEXT_AREA);
+    protected void createContent(VBox root) {
+        area = new CodeArea();
+        area.getStyleClass().add(CSSClasses.TEXT_EDITOR_TEXT_AREA);
+        VBox.setVgrow(area, Priority.ALWAYS);
+        root.getChildren().add(area);
+        debounce = new PauseTransition(Duration.millis(120));
+        debounce.setOnFinished(event -> highlight(text(), revision));
+        area.textProperty().addListener((property, oldText, newText) -> {
+            textChanged(newText);
+            revision++;
+            debounce.playFromStart();
+        });
     }
 
-    /**
-     * Gets style spans.
-     *
-     * @param text the text
-     * @return the style spans
-     */
-    @NotNull
-    protected StyleSpans<? extends Collection<String>> getStyleSpans(@NotNull final String text) {
-        throw new RuntimeException("unsupported");
+    protected abstract StyleSpans<? extends Collection<String>> getStyleSpans(String text);
+
+    private void highlight(String snapshot, long version) {
+        EXECUTOR_MANAGER.supplyAsync(() -> getStyleSpans(snapshot)).whenCompleteAsync((styles, error) -> {
+            if (version != revision) return;
+            if (error != null) LOGGER.warning(this, error);
+            else area.setStyleSpans(0, styles);
+        }, Platform::runLater);
     }
 
-    /**
-     * Update dirty state.
-     */
-    private void updateDirty(final String newContent) {
-        setDirty(!getOriginalContent().equals(newContent));
+    @Override protected String text() { return area.getText(); }
+
+    @Override
+    protected void replaceText(String text) {
+        area.replaceText(text);
+        area.getUndoManager().forgetHistory();
     }
 
     @Override
-    protected boolean needToolbar() {
-        return true;
-    }
-
-    @Override
-    protected void createToolbar(@NotNull final HBox container) {
-        super.createToolbar(container);
-        FXUtils.addToPane(createSaveAction(), container);
-    }
-
-    /**
-     * @return the code area.
-     */
-    @NotNull
-    private CodeArea getCodeArea() {
-        return notNull(codeArea);
-    }
-
-    @FXThread
-    @Override
-    public void openFile(@NotNull final Path file) {
-        super.openFile(file);
-
-        setOriginalContent(FileUtils.read(file));
-
-        final CodeArea codeArea = getCodeArea();
-        codeArea.appendText(getOriginalContent());
-
-        final UndoManager undoManager = codeArea.getUndoManager();
-        undoManager.forgetHistory();
-
-        setOriginalContent(codeArea.getText());
-        updateDirty(getOriginalContent());
-    }
-
-    /**
-     * @return the original content of the opened file.
-     */
-    @NotNull
-    private String getOriginalContent() {
-        return notNull(originalContent);
-    }
-
-    /**
-     * @param originalContent the original content of the opened file.
-     */
-    private void setOriginalContent(@NotNull final String originalContent) {
-        this.originalContent = originalContent;
-    }
-
-    @Override
-    protected void writeFile(Path file) throws IOException {
-        final CodeArea codeArea = getCodeArea();
-        final String newContent = codeArea.getText();
-
-        Files.writeString(file, newContent);
-        setOriginalContent(newContent);
-    }
-
-    @Override
-    protected void handleExternalChanges() {
-        super.handleExternalChanges();
-
-        final String newContent = FileUtils.read(getEditFile());
-
-        final CodeArea codeArea = getCodeArea();
-        final String currentContent = codeArea.getText();
-        codeArea.replaceText(0, currentContent.length(), newContent);
-
-        setOriginalContent(newContent);
-        updateDirty(newContent);
+    public void onClosed() {
+        debounce.stop();
+        revision++;
+        super.onClosed();
     }
 }

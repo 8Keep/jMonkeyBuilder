@@ -67,8 +67,8 @@ public interface FileEditor {
      */
     boolean isDirty();
 
-    default void doSave() {
-    }
+    /** True only once the file is committed. Cancelled and failed saves leave the tab open. */
+    boolean save();
 
     /**
      * Gets states.

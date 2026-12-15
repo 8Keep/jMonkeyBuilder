@@ -12,6 +12,8 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.stage.WindowEvent;
+import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 
 /**
  * Owns the JavaFX stage and coordinates the offscreen renderer.
@@ -62,9 +64,17 @@ public class JFXApplication extends Application {
             WorkspaceManager.getInstance();
             ClasspathManager.getInstance();
             scene.notifyFinishBuild();
+            EditorAreaComponent area = scene.findComponent(EditorAreaComponent.ID);
+            stage.setOnCloseRequest(event -> {
+                if (!area.confirmClose()) event.consume();
+            });
         } catch (Throwable error) {
             fail("Unable to initialize the editor", error);
         }
+    }
+
+    public void requestExit() {
+        stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST));
     }
 
     void fail(String message, Throwable error) {

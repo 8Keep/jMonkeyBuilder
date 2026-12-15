@@ -5,6 +5,9 @@ import com.ss.editor.ui.component.ScreenComponent;
 import com.ss.editor.ui.component.bar.action.*;
 import com.ss.editor.ui.css.CSSIds;
 import javafx.collections.ObservableList;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.control.SeparatorMenuItem;
+import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -26,8 +29,10 @@ public class EditorMenuBarComponent extends MenuBar implements ScreenComponent {
     /**
      * Instantiates a new Editor bar component.
      */
-    public EditorMenuBarComponent() {
-        super();
+    private final EditorAreaComponent area;
+
+    public EditorMenuBarComponent(EditorAreaComponent area) {
+        this.area = area;
         setId(CSSIds.EDITOR_MENU_BAR_COMPONENT);
         createComponents();
     }
@@ -45,12 +50,27 @@ public class EditorMenuBarComponent extends MenuBar implements ScreenComponent {
         final MenuItem exitItem = new ExitAction();
 
         final Menu menu = new Menu(Messages.EDITOR_MENU_FILE);
-        menu.getItems().addAll(openAssetItem, reopenAssetItem, exitItem);
+        menu.getItems().addAll(openAssetItem, reopenAssetItem, new SeparatorMenuItem(),
+                action("Save", "Shortcut+S", () -> {
+                    var current = area.getCurrentEditor();
+                    if (current != null && current.isDirty()) current.save();
+                }),
+                action("Save all", "Shortcut+Shift+S", area::saveAll),
+                action("Close tab", "Shortcut+W", area::closeCurrent),
+                action("Close all", "Shortcut+Shift+W", area::closeAll),
+                new SeparatorMenuItem(), exitItem);
 
         return menu;
     }
 
     @NotNull
+    private static MenuItem action(String label, String shortcut, Runnable handler) {
+        var item = new MenuItem(label);
+        item.setAccelerator(KeyCombination.valueOf(shortcut));
+        item.setOnAction(event -> handler.run());
+        return item;
+    }
+
     private Menu createOtherMenu() {
 
         final MenuItem settingsAction = new OpenSettingsAction();

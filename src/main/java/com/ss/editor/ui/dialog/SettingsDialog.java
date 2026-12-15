@@ -25,7 +25,6 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.awt.*;
 import java.io.File;
 import java.nio.file.Path;
-import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -1210,7 +1209,8 @@ public class SettingsDialog extends EditorDialog {
         resourceManager.updateAdditionalEnvs();
 
         if (needRestart > 0) {
-            Platform.exit();
+            hide();
+            JFX_APPLICATION.requestExit();
         } else {
             hide();
         }

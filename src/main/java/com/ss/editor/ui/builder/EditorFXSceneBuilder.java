@@ -100,8 +100,8 @@ public class EditorFXSceneBuilder {
                               @NotNull final Stage stage) {
 
         final ImageView viewportImage = scene.getViewportImage();
-        final EditorMenuBarComponent barComponent = new EditorMenuBarComponent();
         final EditorAreaComponent editorAreaComponent = new EditorAreaComponent();
+        final EditorMenuBarComponent barComponent = new EditorMenuBarComponent(editorAreaComponent);
 
         new EventRedirector(editorAreaComponent, viewportImage, stage);
 

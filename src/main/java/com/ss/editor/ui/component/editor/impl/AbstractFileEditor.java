@@ -23,7 +23,11 @@ import com.ss.rlib.util.array.ArrayFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
+import com.ss.editor.file.AtomicFiles;
+import com.ss.editor.file.AtomicFiles.Revision;
+import java.io.UncheckedIOException;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.Event;
@@ -60,7 +64,7 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     private final BooleanProperty dirtyProperty;
     private R root;
     private Path file;
-    private FileTime lastSave;
+    private Revision revision;
     private boolean buttonLeftDown;
     private boolean buttonRightDown;
     private boolean buttonMiddleDown;
@@ -159,11 +163,7 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
      */
     protected void processKeyReleased(@NotNull final KeyEvent event) {
 
-        final KeyCode code = event.getCode();
 
-        if (code == KeyCode.S && event.isControlDown() && isDirty()) {
-            processSave();
-        }
     }
 
     /**
@@ -239,7 +239,7 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
      */
     @FXThread
     protected void processSave() {
-        doSave();
+        save();
     }
 
     /**
@@ -290,6 +290,11 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     @FXThread
     @Override
     public void openFile(@NotNull final Path file) {
+        try {
+            revision = Revision.read(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         FX_EVENT_MANAGER.addEventHandler(FileChangedEvent.EVENT_TYPE, getFileChangedHandler());
 
         this.file = file;
@@ -391,31 +396,20 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
         final Path file = event.getFile();
         final Path editFile = getEditFile();
 
-        if (!file.equals(editFile)) {
-            return;
-        }
-
+        if (!file.equals(editFile) || isDirty()) return;
         try {
-            // Watch services can coalesce or duplicate notifications for our own writes.
-            if (Files.getLastModifiedTime(editFile).equals(lastSave)) return;
-        } catch (IOException e) {
+            var latest = Revision.read(editFile);
+            if (latest.exists() && !latest.equals(revision) && reloadFromDisk()) revision = latest;
+        } catch (IOException | RuntimeException e) {
             LOGGER.warning(this, e);
-            return;
         }
-
-        handleExternalChanges();
     }
 
-    /**
-     * Handle external changes of the edited file.
-     */
-    protected void handleExternalChanges() {
+    /** Return true only if this editor actually replaced its in-memory document. */
+    protected boolean reloadFromDisk() throws IOException {
+        return false;
     }
 
-    /**
-     * @return the file changes listener.
-     */
-    @NotNull
     private EventHandler<Event> getFileChangedHandler() {
         return fileChangedHandler;
     }
@@ -483,17 +477,34 @@ public abstract class AbstractFileEditor<R extends Pane> implements FileEditor {
     }
 
     @Override
-    public final void doSave() {
+    public final boolean save() {
+        Path target = getEditFile();
         try {
-            writeFile(getEditFile());
-            lastSave = Files.getLastModifiedTime(getEditFile());
+            Revision current = Revision.read(target);
+            if (!current.equals(revision) && !confirmReplacement(target, current.exists())) return false;
+            revision = AtomicFiles.replace(target, current, this::writeFile);
+            onSaved();
             setDirty(false);
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             EditorUtil.handleException(LOGGER, this, e);
+            return false;
         }
     }
 
-    /** Read-only viewers have no save action. */
-    protected void writeFile(Path file) throws IOException {
+    private boolean confirmReplacement(Path target, boolean exists) {
+        var replace = new ButtonType(exists ? "Overwrite" : "Recreate");
+        var dialog = new Alert(Alert.AlertType.WARNING, target.toString(), ButtonType.CANCEL, replace);
+        dialog.initOwner(getPage().getScene().getWindow());
+        dialog.setHeaderText(exists ? "This file changed on disk. Overwrite it with your edits?"
+                                    : "This file was deleted. Create it again?");
+        return dialog.showAndWait().orElse(ButtonType.CANCEL) == replace;
+    }
+
+    protected void writeFile(Path temporary) throws IOException {
+        throw new IOException("Read-only editor for " + getFileName());
+    }
+
+    protected void onSaved() {
     }
 }

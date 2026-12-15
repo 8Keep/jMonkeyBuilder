@@ -34,7 +34,6 @@ import com.ss.rlib.ui.util.FXUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javafx.collections.ObservableList;
 import javafx.geometry.Point2D;
@@ -90,12 +89,6 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
      */
     @NotNull
     private final UndoRedoOperationControl operationControl;
-
-    /**
-     * The changes counter.
-     */
-    @NotNull
-    private final AtomicInteger changeCounter;
 
     /**
      * 3D part of this editor.
@@ -207,24 +200,22 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     private MaterialFileEditor() {
         this.editorAppState = new MaterialEditorAppState(this);
         this.operationControl = new UndoRedoOperationControl(this);
-        this.changeCounter = new AtomicInteger();
         addEditorState(editorAppState);
     }
 
     @Override
-    public void incrementChange() {
-        final int result = changeCounter.incrementAndGet();
-        setDirty(result != 0);
+    public void historyChanged(boolean dirty) {
+        setDirty(dirty);
     }
 
     @Override
-    public void decrementChange() {
-        final int result = changeCounter.decrementAndGet();
-        setDirty(result != 0);
+    protected void onSaved() {
+        operationControl.markSaved();
     }
 
     protected void processChangedFile(@NotNull final FileChangedEvent event) {
         super.processChangedFile(event);
+        if (!MaterialUtils.isTextureFile(event.getFile()) && !MaterialUtils.isShaderFile(event.getFile())) return;
 
         final Material currentMaterial = getCurrentMaterial();
         final Path file = event.getFile();
@@ -233,10 +224,10 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
 
             final Material newMaterial = updateMaterialIdNeed(file, currentMaterial);
 
-            if (newMaterial == null) {
-                EXECUTOR_MANAGER.addFXTask(() -> reload(currentMaterial));
-            } else {
-                EXECUTOR_MANAGER.addFXTask(() -> reload(newMaterial));
+            if (newMaterial != null) {
+                EXECUTOR_MANAGER.addFXTask(() -> {
+                    if (getCurrentMaterial() == currentMaterial) reload(newMaterial);
+                });
             }
         });
     }
@@ -280,8 +271,7 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
     }
 
     @Override
-    protected void handleExternalChanges() {
-        super.handleExternalChanges();
+    protected boolean reloadFromDisk() {
 
         final Path assetFile = getAssetFile(getEditFile());
 
@@ -290,12 +280,14 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
         final MaterialKey materialKey = new MaterialKey(toAssetPath(assetFile));
 
         final AssetManager assetManager = EDITOR.getAssetManager();
+        assetManager.deleteFromCache(materialKey);
         final Material material = assetManager.loadAsset(materialKey);
 
         reload(material);
 
         final UndoRedoOperationControl operationControl = getOperationControl();
         operationControl.clear();
+        return true;
     }
 
     @NotNull
@@ -670,11 +662,11 @@ public class MaterialFileEditor extends AbstractFileEditor<StackPane> implements
 
         MaterialUtils.migrateTo(newMaterial, getCurrentMaterial());
 
-        final UndoRedoOperationControl operationControl = getOperationControl();
-        operationControl.clear();
-
-        incrementChange();
-        reload(newMaterial);
+        Material previous = getCurrentMaterial();
+        operationControl.execute(new EditorOperation() {
+            @Override public void redo(UndoableEditor editor) { reload(newMaterial); }
+            @Override public void undo(UndoableEditor editor) { reload(previous); }
+        });
     }
 
     /**

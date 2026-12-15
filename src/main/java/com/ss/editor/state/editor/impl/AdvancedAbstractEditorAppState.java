@@ -102,10 +102,6 @@ public abstract class AdvancedAbstractEditorAppState<T extends FileEditor> exten
      */
     protected static final String KEY_SHIFT = "SSEditor.editorState.keyShift";
     /**
-     * The constant KEY_CTRL_S.
-     */
-    protected static final String KEY_CTRL_S = "SSEditor.editorState.Ctrl.S";
-    /**
      * The constant KEY_CTRL_Z.
      */
     protected static final String KEY_CTRL_Z = "SSEditor.editorState.Ctrl.Z";
@@ -186,7 +182,6 @@ public abstract class AdvancedAbstractEditorAppState<T extends FileEditor> exten
         MULTI_TRIGGERS.put(KEY_SHIFT, toArray(new KeyTrigger(KeyInput.KEY_RSHIFT), new KeyTrigger(KeyInput.KEY_LSHIFT)));
         MULTI_TRIGGERS.put(KEY_ALT, toArray(new KeyTrigger(KeyInput.KEY_RMENU), new KeyTrigger(KeyInput.KEY_LMENU)));
 
-        TRIGGERS.put(KEY_CTRL_S, new KeyTrigger(KeyInput.KEY_S));
         TRIGGERS.put(KEY_CTRL_Z, new KeyTrigger(KeyInput.KEY_Z));
         TRIGGERS.put(KEY_CTRL_Y, new KeyTrigger(KeyInput.KEY_Y));
 
@@ -398,14 +393,6 @@ public abstract class AdvancedAbstractEditorAppState<T extends FileEditor> exten
             if (isButtonMiddleDown()) moveDirectionCamera(-tpf, true, isPressed, 3);
         });
 
-        actionHandlers.put(KEY_CTRL_S, (isPressed, tpf) -> {
-
-            final FileEditor fileEditor = getFileEditor();
-
-            if (isPressed && isControlDown() && fileEditor.isDirty()) {
-                EXECUTOR_MANAGER.addFXTask(fileEditor::doSave);
-            }
-        });
     }
 
     /**
@@ -799,7 +786,7 @@ public abstract class AdvancedAbstractEditorAppState<T extends FileEditor> exten
      */
     protected void registerActionListener(@NotNull final InputManager inputManager) {
         inputManager.addListener(actionListener, MOUSE_RIGHT_CLICK, MOUSE_LEFT_CLICK, MOUSE_MIDDLE_CLICK);
-        inputManager.addListener(actionListener, KEY_CTRL, KEY_SHIFT, KEY_ALT, KEY_CTRL_S, KEY_CTRL_Z, KEY_CTRL_Y, KEY_NUM_1,
+        inputManager.addListener(actionListener, KEY_CTRL, KEY_SHIFT, KEY_ALT, KEY_CTRL_Z, KEY_CTRL_Y, KEY_NUM_1,
                 KEY_NUM_2, KEY_NUM_3, KEY_NUM_4, KEY_NUM_5, KEY_NUM_6, KEY_NUM_7, KEY_NUM_8, KEY_NUM_9, KEY_FLY_CAMERA_W,
                 KEY_FLY_CAMERA_S, KEY_FLY_CAMERA_A, KEY_FLY_CAMERA_D);
     }

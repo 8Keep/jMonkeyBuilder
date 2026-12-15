@@ -507,6 +507,7 @@ public class ResourceManager extends Thread implements AssetEventListener {
                 final Path file = (Path) watchEvent.context();
                 final Path folder = (Path) watchKey.watchable();
                 final Path realFile = folder.resolve(file);
+                if (com.ss.editor.file.AtomicFiles.isStagingFile(realFile)) continue;
 
                 if (watchEvent.kind() == ENTRY_CREATE) {
 

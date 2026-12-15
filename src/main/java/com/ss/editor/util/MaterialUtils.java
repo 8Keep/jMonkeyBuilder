@@ -16,7 +16,8 @@ import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.StringUtils;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import com.ss.editor.file.AtomicFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -326,13 +327,15 @@ public class MaterialUtils {
         final Path file = requireNonNull(getRealFile(key.getName()));
         final BufferedImage bufferedImage = ImageToAwt.convert(image, false, true, 0);
 
-        try (final OutputStream out = Files.newOutputStream(file)) {
-            ImageIO.write(bufferedImage, "png", out);
-        } catch (final IOException e) {
-            e.printStackTrace();
-            return;
+        try {
+            AtomicFiles.replace(file, AtomicFiles.Revision.read(file), temporary -> {
+                try (var out = Files.newOutputStream(temporary)) {
+                    if (!ImageIO.write(bufferedImage, "png", out)) throw new IOException("No PNG writer for " + file);
+                }
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot save texture " + file, e);
         }
-
         TextureEdits.saved(image);
     }
 }

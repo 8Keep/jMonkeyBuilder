@@ -13,6 +13,11 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
+import javafx.stage.Window;
+import com.ss.editor.ui.event.impl.FileChangedEvent;
 import java.io.IOException;
 import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import com.ss.editor.ui.component.editor.impl.material.MaterialFileEditor;
@@ -54,6 +59,7 @@ public final class EditorSmoke {
         private int phase;
         private long nextSample;
         private long idleStart;
+        private boolean dialogChecksPassed;
         private EditorAreaComponent area;
         private long beforeResize;
 
@@ -74,7 +80,7 @@ public final class EditorSmoke {
                         """);
                 model = root.resolve("Cube.j3o");
                 scene = root.resolve("Level.j3s");
-                text = Files.writeString(root.resolve("Notes.txt"), "before");
+                text = Files.writeString(root.resolve("Notes.txt"), "\uFEFFbefore\r\n");
                 var cube = new Geometry("Cube", new Box(1, 1, 1));
                 var unshaded = new Material(Editor.getInstance().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
                 unshaded.setColor("Color", ColorRGBA.Blue);
@@ -127,6 +133,39 @@ public final class EditorSmoke {
             if (loaded.getChild("Cube") == null) throw new AssertionError("Saved scene lost its geometry");
         }
 
+        // Dialog.showAndWait needs an event callback outside an animation pulse.
+        private void checkConflicts(TextFileEditor editor, TextArea field) {
+            try {
+                field.setText("local edits");
+                Files.writeString(text, "changed outside the editor");
+                var changed = new FileChangedEvent();
+                changed.setFile(text);
+                FXEventManager.getInstance().notify(changed);
+                if (!field.getText().equals("local edits")) throw new AssertionError("External edit lost local changes");
+                Platform.runLater(this::cancelDialog);
+                if (area.saveAll() || !editor.isDirty() || !Files.readString(text).equals("changed outside the editor")) {
+                    throw new AssertionError("Conflict cancellation failed");
+                }
+                Platform.runLater(this::cancelDialog);
+                area.closeCurrent();
+                if (area.getCurrentEditor() != editor || !editor.isDirty()) throw new AssertionError("Lost dirty tab");
+                System.out.println("Verified save all, CRLF, external edits and cancelled close");
+                dialogChecksPassed = true;
+            } catch (Throwable error) {
+                fail("Document safety failed", error);
+            }
+        }
+
+        private void cancelDialog() {
+            for (var window : Window.getWindows()) {
+                if (window.getScene().getRoot() instanceof DialogPane dialog) {
+                    ((Button) dialog.lookupButton(ButtonType.CANCEL)).fire();
+                    return;
+                }
+            }
+            fail("Missing confirmation dialog", null);
+        }
+
         private boolean checkFrame() throws Exception {
             var viewport = getSceneProcessor();
             Image image = getScene().getViewportImage().getImage();
@@ -135,7 +174,7 @@ public final class EditorSmoke {
                 if (phase == 2 && !(area.getCurrentEditor() instanceof SceneFileEditor)) return false;
                 if (image == null || viewport.getReadbackCount() < beforeResize + 6) return false;
                 var active = area.getCurrentEditor();
-                active.doSave();
+                if (!active.save()) throw new AssertionError("File save failed");
                 verifyScene(active.getEditFile());
                 if (Boolean.getBoolean("editor.requirePbo") && !viewport.isUsingPbo()) {
                     throw new AssertionError("PBO transfer unavailable in " + active.getFileName());
@@ -148,17 +187,21 @@ public final class EditorSmoke {
             if (phase == 3) {
                 if (!(area.getCurrentEditor() instanceof TextFileEditor editor) || viewport.isEnabled()) return false;
                 var field = (TextArea) editor.getPage().lookup(".text-area");
-                field.setText("after");
+                if (!"before\n".equals(field.getText()) || editor.isDirty()) throw new AssertionError("Text load");
+                field.setText("after\n");
                 if (!editor.isDirty()) throw new AssertionError("Missed text edit");
-                editor.doSave();
-                if (editor.isDirty() || !"after".equals(Files.readString(text))) throw new AssertionError("Text save failed");
+                if (!area.saveAll()) throw new AssertionError("Save all failed");
+                if (editor.isDirty() || !"\uFEFFafter\r\n".equals(Files.readString(text))) {
+                    throw new AssertionError("Save lost the BOM or CRLF");
+                }
+                Platform.runLater(() -> checkConflicts(editor, field));
                 beforeResize = viewport.getReadbackCount();
                 idleStart = System.nanoTime();
                 phase++;
                 return false;
             }
             if (phase == 4) {
-                if (System.nanoTime() - idleStart < 500_000_000) return false;
+                if (!dialogChecksPassed || System.nanoTime() - idleStart < 500_000_000) return false;
                 if (viewport.getReadbackCount() != beforeResize) throw new AssertionError("Idle viewport copied a frame");
                 System.out.println("Verified model, scene, text and idle viewport");
                 return true;
@@ -187,7 +230,7 @@ public final class EditorSmoke {
                 return false;
             }
             if (image.getWidth() > 1000 || viewport.getReadbackCount() <= beforeResize + 2) return false;
-            editor.doSave();
+            if (!editor.save()) throw new AssertionError("Save failed");
             if (!Files.readString(material).contains("Color")) throw new AssertionError("Missing saved color");
             System.out.println("Verified resized viewport and material save after " + viewport.getReadbackCount() + " readbacks");
             beforeResize = viewport.getReadbackCount();

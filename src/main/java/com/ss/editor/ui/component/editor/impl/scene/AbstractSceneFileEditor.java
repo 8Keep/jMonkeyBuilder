@@ -63,10 +63,10 @@ import com.ss.rlib.util.FileUtils;
 import com.ss.rlib.util.array.Array;
 import com.ss.rlib.util.array.ArrayFactory;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.geometry.Point2D;
@@ -131,12 +131,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
      */
     @NotNull
     private final UndoRedoOperationControl operationControl;
-
-    /**
-     * The changes counter.
-     */
-    @NotNull
-    private final AtomicInteger changeCounter;
 
     /**
      * The opened model.
@@ -274,7 +268,6 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
     public AbstractSceneFileEditor() {
         this.editorAppState = createEditorAppState();
         this.operationControl = new UndoRedoOperationControl(this);
-        this.changeCounter = new AtomicInteger();
         this.statsAppState = new StatsAppState(statsContainer);
         addEditorState(editorAppState);
         addEditorState(statsAppState);
@@ -907,16 +900,13 @@ public abstract class AbstractSceneFileEditor<IM extends AbstractSceneFileEditor
 
     @Override
     @FXThread
-    public void incrementChange() {
-        final int result = changeCounter.incrementAndGet();
-        setDirty(result != 0);
+    public void historyChanged(boolean dirty) {
+        setDirty(dirty);
     }
 
     @Override
-    @FXThread
-    public void decrementChange() {
-        final int result = changeCounter.decrementAndGet();
-        setDirty(result != 0);
+    protected void onSaved() {
+        operationControl.markSaved();
     }
 
     /**

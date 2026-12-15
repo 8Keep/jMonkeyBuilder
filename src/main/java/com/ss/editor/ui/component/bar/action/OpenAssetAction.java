@@ -7,6 +7,8 @@ import com.ss.editor.ui.event.FXEventManager;
 import com.ss.editor.ui.event.impl.ChangedCurrentAssetFolderEvent;
 import com.ss.editor.ui.scene.EditorFXScene;
 import java.io.File;
+import java.nio.file.Files;
+import com.ss.editor.ui.component.editor.area.EditorAreaComponent;
 import java.nio.file.Path;
 import javafx.scene.control.MenuItem;
 import javafx.stage.DirectoryChooser;
@@ -41,7 +43,7 @@ public class OpenAssetAction extends MenuItem {
         final Path currentAsset = config.getCurrentAsset();
         final File currentFolder = currentAsset == null ? null : currentAsset.toFile();
 
-        if (currentFolder == null) {
+        if (currentFolder == null || !currentFolder.isDirectory()) {
             chooser.setInitialDirectory(new File(System.getProperty("user.home")));
         } else {
             chooser.setInitialDirectory(currentFolder);
@@ -50,11 +52,14 @@ public class OpenAssetAction extends MenuItem {
         final EditorFXScene scene = JFX_APPLICATION.getScene();
         final File folder = chooser.showDialog(scene.getWindow());
 
-        if (folder == null) return;
+        if (folder != null) open(folder.toPath());
+    }
 
-        final Path newAsset = folder.toPath();
-        if (newAsset.equals(currentAsset)) return;
-
+    static void open(Path newAsset) {
+        EditorConfig config = EditorConfig.getInstance();
+        if (!Files.isDirectory(newAsset) || newAsset.equals(config.getCurrentAsset())) return;
+        EditorAreaComponent area = JFX_APPLICATION.getScene().findComponent(EditorAreaComponent.ID);
+        if (!area.confirmClose()) return;
         config.addOpenedAsset(newAsset);
         config.setCurrentAsset(newAsset);
         config.save();
